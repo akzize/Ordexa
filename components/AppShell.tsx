@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
@@ -159,6 +159,52 @@ export function AppShell({ children }: AppShellProps) {
     return { taskMatches, docMatches };
   }, [commandQuery, workspaceTasks, workspaceDocs]);
 
+  useEffect(() => {
+    if (!notifOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-notif-zone="true"]')) return;
+      setNotifOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotifOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notifOpen]);
+
+  useEffect(() => {
+    if (!wsDropdownOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-ws-zone="true"]')) return;
+      setWsDropdownOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setWsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [wsDropdownOpen]);
+
   if (isStandaloneWorkspacePicker) {
     return (
       <>
@@ -244,8 +290,10 @@ export function AppShell({ children }: AppShellProps) {
           </button>
           <button
             type="button"
+            data-notif-zone="true"
             onClick={() => setNotifOpen((p) => !p)}
             aria-label="Open notifications"
+            aria-expanded={notifOpen}
             className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
           >
             <Bell className="w-4 h-4" />
@@ -278,7 +326,7 @@ export function AppShell({ children }: AppShellProps) {
       >
         <div className="flex flex-col gap-4 p-3">
           {/* Workspace Switcher & Collapse */}
-          <div className="relative flex items-center justify-between gap-1">
+          <div data-ws-zone="true" className="relative flex items-center justify-between gap-1">
             <div
               className={`flex items-center gap-2.5 px-2 py-1 flex-1 min-w-0 ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
@@ -419,7 +467,12 @@ export function AppShell({ children }: AppShellProps) {
             />
             <button
               type="button"
-              onClick={() => setNotifOpen((p) => !p)}
+              data-notif-zone="true"
+              aria-expanded={notifOpen}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setNotifOpen((p) => !p);
+              }}
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
               }`}
@@ -802,8 +855,10 @@ export function AppShell({ children }: AppShellProps) {
             ) : (
               <button
                 type="button"
+                data-notif-zone="true"
                 onClick={() => setNotifOpen((p) => !p)}
                 aria-label="Open notifications"
+                aria-expanded={notifOpen}
                 className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0"
               >
                 <Bell className="w-4 h-4" />
@@ -822,7 +877,12 @@ export function AppShell({ children }: AppShellProps) {
 
             {/* Notification Inbox Popover */}
             {notifOpen && (
-              <div className="absolute right-0 top-12 w-80 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-40">
+              <div
+                data-notif-zone="true"
+                role="dialog"
+                aria-label="Inbox notifications"
+                className="absolute right-0 top-12 w-80 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-40"
+              >
                 <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
                   <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                     Inbox ({unreadCount})
@@ -882,7 +942,12 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Mobile Notification Popover */}
         {notifOpen && (
-          <div className="lg:hidden fixed right-4 top-16 w-[calc(100%-2rem)] max-w-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-50">
+          <div
+            data-notif-zone="true"
+            role="dialog"
+            aria-label="Inbox notifications"
+            className="lg:hidden fixed right-4 top-16 w-[calc(100%-2rem)] max-w-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-50"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
               <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Inbox ({unreadCount})
@@ -906,20 +971,30 @@ export function AppShell({ children }: AppShellProps) {
                   onClick={() => {
                     markNotificationRead(n.id);
                     setNotifOpen(false);
-                    if (n.taskKey) openTaskDrawer(n.taskKey);
+                    if (n.taskKey) {
+                      openTaskDrawer(n.taskKey);
+                    } else if (n.docId) {
+                      setActiveDocId(n.docId);
+                      router.push('/docs');
+                    } else {
+                      router.push(n.targetRoute);
+                    }
                   }}
-                  className="flex items-start gap-2.5 text-left"
+                  className="flex items-start gap-2.5 text-left rounded-lg p-1.5 hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors"
                 >
-                  <Avatar memberId={n.authorId} size="md" />
-                  <div className="min-w-0">
+                  <Avatar memberId={n.authorId} size="md" className="mt-0.5" />
+                  <div className="min-w-0 flex-1">
                     <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       {n.message}{' '}
-                      <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
-                        {n.highlight}
-                      </span>
+                      {n.highlight && (
+                        <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
+                          {n.highlight}
+                        </span>
+                      )}
                     </p>
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                       {n.timeAgo}
+                      {n.unread ? ' · Unread' : ''}
                     </span>
                   </div>
                 </button>
