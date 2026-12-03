@@ -1,0 +1,6 @@
+{
+  "name": "Ordexa",
+  "description": "Self-hosted team workspace for tasks, sprints, time tracking, and BlockNote documentation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

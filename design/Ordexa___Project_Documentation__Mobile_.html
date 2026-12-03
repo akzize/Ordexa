@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="en" class><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordexa — Project Documentation (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="80ef2da26fbac2c0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-brand': '#7C3AED',
+        'lavender': '#A78BFA',
+        'coral': '#FB7185',
+        'amber': '#FBBF24',
+        'mint': '#34D399',
+        'sky': '#60A5FA',
+        'primary-container': '#EDE9FE',
+        'on-primary-container': '#3F008E',
+        'coral-container': '#FFE4E8',
+        'on-coral-container': '#891933',
+        'amber-container': '#FEF3C7',
+        'on-amber-container': '#5C4300',
+        'mint-container': '#D1FAE5',
+        'on-mint-container': '#005137',
+        'sky-container': '#DBEAFE',
+        'on-sky-container': '#004883',
+        'light-background': '#F8F7FC',
+        'light-surface': '#FFFFFF',
+        'light-sidebar': '#F0EDF7',
+        'light-border': '#E5E1EF',
+        'light-on-surface': '#211D2E',
+        'light-on-surface-muted': '#5D576B',
+        'light-primary': '#7C3AED',
+        'light-on-primary': '#FFFFFF',
+        'light-surface-container': '#F3F0FA',
+        'light-on-surface-container': '#211D2E',
+        'light-on-background': '#211D2E',
+        'light-on-sidebar': '#211D2E',
+        'dark-background': '#14121B',
+        'dark-surface': '#1D1A27',
+        'dark-sidebar': '#191622',
+        'dark-border': '#332E40',
+        'dark-on-surface': '#F4F1FA',
+        'dark-on-surface-muted': '#A9A2B6',
+        'dark-primary': '#A78BFA',
+        'dark-on-primary': '#14121B',
+        'dark-surface-container': '#262233',
+        'dark-on-surface-container': '#F4F1FA',
+        'dark-on-background': '#F4F1FA',
+        'dark-on-sidebar': '#F4F1FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'hover-lift': '180ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+        'drawer-slide': '260ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'hover-lift': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'hover-lift': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'drawer-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Mobile Sticky Top Header -->
+    <header class="flex items-center justify-between px-lg py-md bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a href="../workspace-dashboard-mobile/WorkspaceDashboardMobile.html" aria-label="Back to dashboard" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="min-w-0">
+          <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface block truncate" data-design-text-token="title-md">API Auth RFC</span>
+          <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted block truncate" data-design-text-token="body-sm">Ordexa Core v2 • Docs</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <span class="px-sm py-0.5 rounded-full bg-mint-container text-on-mint-container font-label text-label-sm" data-design-text-token="label-sm">Saved</span>
+        <button onclick="toggleThemeMode()" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span class="material-symbols-outlined text-[19px] theme-icon" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Mobile BlockNote Reader/Editor -->
+    <main class="flex-1 w-full mx-auto px-lg py-lg pb-24 flex flex-col gap-lg">
+
+      <!-- Cover Badge -->
+      <div class="rounded-lg bg-primary-container/60 dark:bg-dark-surface-container border border-light-border dark:border-dark-border p-md flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <span class="w-9 h-9 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-primary dark:text-dark-primary inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">article</span>
+          </span>
+          <span class="font-label text-label-sm text-on-primary-container dark:text-dark-primary" data-design-text-token="label-sm">Engineering RFC • Approved</span>
+        </div>
+        <button type="button" onclick="showToast(&#39;Slash block menu&#39;)" class="px-sm py-xs rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm" data-design-text-token="mono-sm">/ Block</button>
+      </div>
+
+      <!-- Title & Meta -->
+      <header class="flex flex-col gap-sm">
+        <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">API Auth Architecture RFC</h1>
+        <div class="flex items-center gap-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya Lin" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+          <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-sm">Maya Lin</span>
+          <span class="font-body text-body-sm" data-design-text-token="body-sm">• 25m ago • 5 min read</span>
+        </div>
+      </header>
+
+      <!-- BlockNote Compact Formatting Bar -->
+      <div class="flex items-center gap-xs p-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-x-auto" role="toolbar" aria-label="Formatting">
+        <button type="button" onclick="showToast(&#39;Heading 2&#39;)" class="px-sm py-xs rounded-sm font-label text-label-sm" data-design-text-token="label-sm">H2</button>
+        <button type="button" onclick="showToast(&#39;Bold&#39;)" class="px-sm py-xs rounded-sm font-headline text-title-md" data-design-text-token="title-md">B</button>
+        <button type="button" onclick="showToast(&#39;Italic&#39;)" class="px-sm py-xs rounded-sm italic font-body text-body-md" data-design-text-token="body-md">I</button>
+        <button type="button" onclick="showToast(&#39;Code&#39;)" class="px-sm py-xs rounded-sm font-mono text-mono-sm" data-design-text-token="mono-sm">&lt;/&gt;</button>
+        <button type="button" onclick="showToast(&#39;Checklist&#39;)" class="px-sm py-xs rounded-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" aria-label="Checklist">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_box</span>
+        </button>
+      </div>
+
+      <!-- Content Blocks -->
+      <article class="flex flex-col gap-lg">
+        <section class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">1. Overview</h2>
+          <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">
+            Ordexa uses short-lived JWT access tokens paired with HTTP-only rotating refresh cookies so self-hosted Inertia.js pages load with zero client-side token exposure.
+          </p>
+        </section>
+
+        <div class="p-md rounded-md bg-sky-container/70 dark:bg-dark-surface-container border border-sky/40 flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[19px] text-on-sky-container dark:text-sky mt-0.5 shrink-0" aria-hidden="true">verified_user</span>
+          <p class="font-body text-body-sm text-on-sky-container dark:text-dark-on-surface" data-design-text-token="body-sm">
+            <strong>Security note:</strong> Self-hosted Docker instances rotate signing keys every 30 days via Redis.
+          </p>
+        </div>
+
+        <section class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">2. Checklist</h2>
+          <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg p-md flex flex-col gap-sm">
+            <label class="flex items-center gap-sm">
+              <input type="checkbox" checked class="rounded-sm border-light-border text-light-primary">
+              <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted line-through" data-design-text-token="body-sm">Add rotating refresh token schema</span>
+            </label>
+            <label class="flex items-center gap-sm">
+              <input type="checkbox" class="rounded-sm border-light-border text-light-primary">
+              <span class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-sm">Add OAuth callback rate-limit middleware</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">3. Middleware</h2>
+          <pre class="p-md rounded-md bg-dark-surface text-dark-on-surface border border-dark-border overflow-x-auto font-mono text-mono-sm leading-relaxed"><code>export async function verifySession(req) {
+  const token = req.cookies.get(&#34;ordexa&#34;);
+  return token ? verifyJwt(token) : null;
+}</code></pre>
+        </section>
+      </article>
+    </main>
+
+    <!-- Dedicated Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border px-md py-xs flex items-center justify-around">
+      <a href="../workspace-dashboard-mobile/WorkspaceDashboardMobile.html" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">space_dashboard</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../my-tasks-mobile/MyTasksMobile.html" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Tasks</span>
+      </a>
+      <button type="button" onclick="showToast(&#39;Inserted new BlockNote block&#39;)" class="flex items-center justify-center w-10 h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md" aria-label="Insert block">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+      </button>
+      <a href="#docs" aria-current="page" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">article</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Docs</span>
+      </a>
+      <a href="../workspace-selection-mobile/WorkspaceSelectionMobile.html" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Spaces</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 right-4 z-50 px-lg py-sm rounded-md bg-light-on-surface dark:bg-dark-surface text-light-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border shadow-lg flex items-center gap-sm">
+    <span class="material-symbols-outlined text-[18px] text-mint" aria-hidden="true">check_circle</span>
+    <span id="toast-message" class="font-label text-label-md" data-design-text-token="label-md">Action completed</span>
+  </div>
+
+  <script>
+    function toggleThemeMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.querySelectorAll('.theme-icon').forEach(el => { el.textContent = isDark ? 'light_mode' : 'dark_mode'; });
+      try { localStorage.setItem('ordexa-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+  </script>
+
+
+</body></html>

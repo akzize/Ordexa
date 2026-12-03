@@ -1,0 +1,931 @@
+<!DOCTYPE html><html lang="en" class><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordexa — My Tasks</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="80ef2da26fbac2c0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-brand': '#7C3AED',
+        'lavender': '#A78BFA',
+        'coral': '#FB7185',
+        'amber': '#FBBF24',
+        'mint': '#34D399',
+        'sky': '#60A5FA',
+        'primary-container': '#EDE9FE',
+        'on-primary-container': '#3F008E',
+        'coral-container': '#FFE4E8',
+        'on-coral-container': '#891933',
+        'amber-container': '#FEF3C7',
+        'on-amber-container': '#5C4300',
+        'mint-container': '#D1FAE5',
+        'on-mint-container': '#005137',
+        'sky-container': '#DBEAFE',
+        'on-sky-container': '#004883',
+        'light-background': '#F8F7FC',
+        'light-surface': '#FFFFFF',
+        'light-sidebar': '#F0EDF7',
+        'light-border': '#E5E1EF',
+        'light-on-surface': '#211D2E',
+        'light-on-surface-muted': '#5D576B',
+        'light-primary': '#7C3AED',
+        'light-on-primary': '#FFFFFF',
+        'light-surface-container': '#F3F0FA',
+        'light-on-surface-container': '#211D2E',
+        'light-on-background': '#211D2E',
+        'light-on-sidebar': '#211D2E',
+        'dark-background': '#14121B',
+        'dark-surface': '#1D1A27',
+        'dark-sidebar': '#191622',
+        'dark-border': '#332E40',
+        'dark-on-surface': '#F4F1FA',
+        'dark-on-surface-muted': '#A9A2B6',
+        'dark-primary': '#A78BFA',
+        'dark-on-primary': '#14121B',
+        'dark-surface-container': '#262233',
+        'dark-on-surface-container': '#F4F1FA',
+        'dark-on-background': '#F4F1FA',
+        'dark-on-sidebar': '#F4F1FA',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'section': '40px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'hover-lift': '180ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+        'drawer-slide': '260ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'hover-lift': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'hover-lift': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+        'drawer-slide': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    @keyframes checkPop {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .animate-check {
+      animation: checkPop 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    body.density-compact .density-card { padding: 12px; }
+    body.density-compact .density-gap { gap: 12px; }
+    body.density-compact .density-row { padding-top: 8px; padding-bottom: 8px; }
+
+    aside.sidebar-collapsed { width: 72px; }
+    aside.sidebar-collapsed .sidebar-label,
+    aside.sidebar-collapsed .sidebar-section-title,
+    aside.sidebar-collapsed .sidebar-badge,
+    aside.sidebar-collapsed .sidebar-chevron,
+    aside.sidebar-collapsed .sidebar-nested {
+      display: none;
+    }
+    aside.sidebar-collapsed .sidebar-center-collapsed {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Top Header -->
+    <header class="lg:hidden flex items-center justify-between px-lg py-md bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+        <div class="flex items-center gap-sm">
+          <span class="w-7 h-7 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </span>
+          <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Ordexa</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button onclick="openCommandPalette()" type="button" aria-label="Open command palette" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+        </button>
+        <button onclick="toggleThemeMode()" type="button" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span class="material-symbols-outlined text-[20px] theme-icon" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="mobile-backdrop" class="hidden fixed inset-0 bg-light-on-surface/30 z-40 lg:hidden" onclick="closeMobileSidebar()"></div>
+
+    <!-- Left Navigation Sidebar (Exact Shell Parity) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 w-[260px] min-h-screen bg-light-sidebar dark:bg-dark-sidebar border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-surface-enter ease-surface-enter -translate-x-full lg:translate-x-0 shrink-0">
+      <div class="flex flex-col gap-lg p-md">
+
+        <!-- Workspace Switcher & Collapse Button -->
+        <div class="flex items-center justify-between gap-xs">
+          <div class="flex items-center gap-sm px-sm py-xs flex-1 min-w-0 sidebar-center-collapsed">
+            <span class="w-8 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </span>
+            <div class="sidebar-label flex flex-col min-w-0 flex-1">
+              <button type="button" onclick="showToast(&#39;Switched to Acme Dev Lab workspace&#39;)" class="font-headline text-title-md text-light-on-sidebar dark:text-dark-on-sidebar truncate whitespace-nowrap text-left hover:text-light-primary dark:hover:text-dark-primary transition-colors" data-design-text-token="title-md">Acme Dev Lab</button>
+              <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate whitespace-nowrap" data-design-text-token="body-sm">Self-hosted • v2.4</span>
+            </div>
+          </div>
+
+          <button id="collapse-sidebar-btn" type="button" onclick="toggleSidebarCollapse()" aria-label="Collapse sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Command Palette Search Trigger -->
+        <button type="button" onclick="openCommandPalette()" class="flex items-center justify-between gap-sm px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+          <span class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+            <span class="font-body text-body-sm sidebar-label" data-design-text-token="body-sm">Jump to anything...</span>
+          </span>
+          <kbd class="sidebar-badge px-xs py-0.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">⌘K</kbd>
+        </button>
+
+        <!-- Primary Navigation (My tasks active) -->
+        <nav aria-label="Workspace navigation" class="flex flex-col gap-xs">
+          <a href="#global-overview" onclick="showToast(&#39;Global overview selected&#39;)" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">public</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Global overview</span>
+            </span>
+          </a>
+
+          <a href="../workspace-dashboard/WorkspaceDashboard.html" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Dashboard</span>
+            </span>
+          </a>
+
+          <a href="#my-tasks" aria-current="page" class="flex items-center justify-between gap-sm px-md py-sm rounded bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary border border-light-border dark:border-dark-border shadow-sm sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">My tasks</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="sidebar-badge inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-primary-container text-on-primary-container tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">6</span>
+            </span>
+          </a>
+
+          <a href="#inbox" onclick="toggleNotifications()" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inbox</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Inbox</span>
+            </span>
+            <span class="sidebar-badge inline-flex items-center gap-xs">
+              <span role="status" aria-label="Unread notifications" class="inline-block w-2 h-2 rounded-full bg-coral"></span>
+              <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums" data-design-text-token="mono-sm">3</span>
+            </span>
+          </a>
+
+          <a href="#calendar" onclick="showToast(&#39;Opening Calendar&#39;)" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">calendar_today</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Calendar</span>
+            </span>
+          </a>
+
+          <a href="#time-tracking" onclick="showToast(&#39;Opening Time tracking&#39;)" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">timer</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Time tracking</span>
+            </span>
+            <span class="sidebar-badge px-xs py-0.5 rounded-sm bg-mint-container text-on-mint-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Live</span>
+          </a>
+
+          <a href="#dev-journal" onclick="showToast(&#39;Opening Developer journal&#39;)" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu_book</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Dev journal</span>
+            </span>
+          </a>
+
+          <a href="#reports" onclick="showToast(&#39;Opening Reports&#39;)" class="flex items-center justify-between gap-sm px-md py-sm rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">insights</span>
+              <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Reports</span>
+            </span>
+          </a>
+        </nav>
+
+        <!-- Favorites Section -->
+        <div class="flex flex-col gap-xs pt-sm border-t border-light-border dark:border-dark-border">
+          <div class="px-md py-xs flex items-center justify-between sidebar-section-title">
+            <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Favorites</span>
+            <span class="material-symbols-outlined text-[15px] text-amber" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+          </div>
+          <a href="#fav-1" onclick="showToast(&#39;Opened Sprint 14 — BlockNote Sync&#39;)" class="flex items-center gap-sm px-md py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="w-2 h-2 rounded-full bg-primary-brand shrink-0"></span>
+            <span class="font-body text-body-sm sidebar-label truncate" data-design-text-token="body-sm">Sprint 14 — BlockNote Sync</span>
+          </a>
+          <a href="#fav-2" onclick="showToast(&#39;Opened API Auth Architecture RFC&#39;)" class="flex items-center gap-sm px-md py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="w-2 h-2 rounded-full bg-sky shrink-0"></span>
+            <span class="font-body text-body-sm sidebar-label truncate" data-design-text-token="body-sm">API Auth Architecture RFC</span>
+          </a>
+        </div>
+
+        <!-- Nested Projects Tree -->
+        <div class="flex flex-col gap-xs pt-sm border-t border-light-border dark:border-dark-border">
+          <div class="px-md py-xs flex items-center justify-between sidebar-section-title">
+            <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Projects</span>
+            <button type="button" onclick="showToast(&#39;New project modal triggered&#39;)" aria-label="Create project" class="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+
+          <div>
+            <button type="button" onclick="toggleProjectTree(&#39;proj-core&#39;)" class="w-full flex items-center justify-between gap-sm px-md py-xs rounded text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+              <span class="flex items-center gap-sm min-w-0">
+                <span class="w-5 h-5 rounded-sm bg-primary-container text-on-primary-container inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">rocket_launch</span>
+                </span>
+                <span class="font-label text-label-md sidebar-label truncate" data-design-text-token="label-md">Ordexa Core v2</span>
+              </span>
+              <span id="chevron-proj-core" class="material-symbols-outlined text-[16px] text-light-on-surface-muted dark:text-dark-on-surface-muted sidebar-chevron transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="proj-core" class="sidebar-nested pl-7 pr-xs pt-xs flex flex-col gap-0.5">
+              <a href="#core-overview" onclick="showToast(&#39;Ordexa Core v2 — Overview&#39;)" class="flex items-center gap-sm px-sm py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm" data-design-text-token="body-sm">Overview</a>
+              <a href="#core-tasks" class="flex items-center justify-between px-sm py-xs rounded text-light-primary dark:text-dark-primary bg-primary-container/50 font-label text-label-md" data-design-text-token="label-md">
+                <span>Tasks</span>
+                <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">18</span>
+              </a>
+              <a href="#core-bugs" onclick="showToast(&#39;Ordexa Core v2 — Bugs&#39;)" class="flex items-center justify-between px-sm py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm" data-design-text-token="body-sm">
+                <span>Bugs</span>
+                <span class="font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums" data-design-text-token="mono-sm">4</span>
+              </a>
+              <a href="#core-docs" onclick="showToast(&#39;Ordexa Core v2 — Documentation&#39;)" class="flex items-center gap-sm px-sm py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm" data-design-text-token="body-sm">Documentation</a>
+              <a href="#core-github" onclick="showToast(&#39;Ordexa Core v2 — GitHub Repos&#39;)" class="flex items-center gap-sm px-sm py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm" data-design-text-token="body-sm">GitHub repos</a>
+            </div>
+          </div>
+
+          <button type="button" onclick="showToast(&#39;Opened Acme Client Portal&#39;)" class="w-full flex items-center justify-between gap-sm px-md py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm min-w-0">
+              <span class="w-5 h-5 rounded-sm bg-sky-container text-on-sky-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">language</span>
+              </span>
+              <span class="font-label text-label-md sidebar-label truncate" data-design-text-token="label-md">Acme Client Portal</span>
+            </span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;Opened Raycast Extension&#39;)" class="w-full flex items-center justify-between gap-sm px-md py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+            <span class="flex items-center gap-sm min-w-0">
+              <span class="w-5 h-5 rounded-sm bg-mint-container text-on-mint-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">terminal</span>
+              </span>
+              <span class="font-label text-label-md sidebar-label truncate" data-design-text-token="label-md">Raycast Extension</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-md border-t border-light-border dark:border-dark-border flex flex-col gap-sm">
+        <a href="#settings" onclick="showToast(&#39;Opening Workspace settings&#39;)" class="flex items-center gap-sm px-md py-xs rounded text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change sidebar-center-collapsed">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+          <span class="font-label text-label-lg sidebar-label" data-design-text-token="label-lg">Settings</span>
+        </a>
+        <div class="flex items-center gap-sm px-sm py-xs rounded sidebar-center-collapsed">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya Lin" class="w-8 h-8 rounded-full object-cover border border-light-border dark:border-dark-border shrink-0" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-label text-label-md text-light-on-sidebar dark:text-dark-on-sidebar truncate" data-design-text-token="label-md">Maya Lin</span>
+            <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate" data-design-text-token="body-sm">Staff Engineer</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Desktop Top Utility Bar -->
+      <header class="hidden lg:flex items-center justify-between px-2xl py-md bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border sticky top-0 z-20">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-sm">
+          <a href="../workspace-dashboard/WorkspaceDashboard.html" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface" data-design-text-token="body-sm">Acme Dev Lab</a>
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted dark:text-dark-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">My Tasks</span>
+        </nav>
+
+        <div class="flex items-center gap-md relative">
+          <div class="inline-flex items-center p-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-xs" role="group" aria-label="Interface density">
+            <button id="density-comfortable" type="button" onclick="setDensity(&#39;comfortable&#39;)" class="px-sm py-xs rounded-sm bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-sm" data-design-text-token="label-sm">Comfortable</button>
+            <button id="density-compact" type="button" onclick="setDensity(&#39;compact&#39;)" class="px-sm py-xs rounded-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm" data-design-text-token="label-sm">Compact</button>
+          </div>
+
+          <button type="button" onclick="toggleThemeMode()" aria-label="Switch theme mode" class="inline-flex items-center gap-xs px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] theme-icon" aria-hidden="true">dark_mode</span>
+            <span class="font-label text-label-md theme-label" data-design-text-token="label-md">Dark</span>
+          </button>
+
+          <button id="notif-btn" type="button" onclick="toggleNotifications()" aria-label="Open notifications" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-coral"></span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;Created new task draft&#39;)" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">New task</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main My Tasks Workspace -->
+      <main class="flex-1 max-w-[1400px] w-full mx-auto px-lg lg:px-2xl py-xl pb-24 lg:pb-xl flex flex-col gap-xl density-gap">
+
+        <!-- Page Header + View Switcher + Filters -->
+        <section class="flex flex-col gap-lg">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center gap-md">
+                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">My tasks</h1>
+                <span class="px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6 open • 2 due today</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">All tasks assigned to Maya Lin across professional, freelance, and personal projects.</p>
+            </div>
+
+            <!-- View Switcher Tabs (List vs Kanban) -->
+            <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
+              <div role="tablist" aria-label="Task view mode" class="inline-flex items-center p-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-xs">
+                <button role="tab" id="view-list-btn" aria-selected="true" onclick="switchTaskView(&#39;list&#39;)" class="inline-flex items-center gap-xs px-md py-xs rounded-sm bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-md" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_rows</span>
+                  <span>List</span>
+                </button>
+                <button role="tab" id="view-kanban-btn" aria-selected="false" onclick="switchTaskView(&#39;kanban&#39;)" class="inline-flex items-center gap-xs px-md py-xs rounded-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_kanban</span>
+                  <span>Kanban</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <div class="flex flex-wrap items-center gap-sm" role="group" aria-label="Task filters">
+              <button type="button" onclick="filterTasks(&#39;all&#39;, this)" class="filter-pill px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md" data-design-text-token="label-md">All (6)</button>
+              <button type="button" onclick="filterTasks(&#39;today&#39;, this)" class="filter-pill px-md py-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Due today (2)</button>
+              <button type="button" onclick="filterTasks(&#39;in-progress&#39;, this)" class="filter-pill px-md py-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface font-label text-label-md" data-design-text-token="label-md">In progress (2)</button>
+              <button type="button" onclick="filterTasks(&#39;in-review&#39;, this)" class="filter-pill px-md py-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface font-label text-label-md" data-design-text-token="label-md">In review (2)</button>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Sorted by:</span>
+              <span class="px-md py-xs rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Due date ↑</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- LIST VIEW (Data Table) -->
+        <section id="panel-list" class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-border dark:border-dark-border bg-light-surface-container/60 dark:bg-dark-surface-container/60">
+                  <th class="py-md px-lg w-10"></th>
+                  <th class="py-md px-md font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Key</th>
+                  <th class="py-md px-md font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Task</th>
+                  <th class="py-md px-md font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Project</th>
+                  <th class="py-md px-md font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Status</th>
+                  <th class="py-md px-md font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Priority</th>
+                  <th class="py-md px-lg font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider text-right" data-design-text-token="label-sm">Due</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-border dark:divide-dark-border">
+
+                <!-- Row 1 -->
+                <tr data-status="in-progress" data-due="today" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;ORD-251&#39;)" aria-label="Complete ORD-251" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-light-primary dark:text-dark-primary whitespace-nowrap" data-design-text-token="mono-sm">ORD-251</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;ORD-251&#39;, &#39;Ship BlockNote slash-command menu&#39;, &#39;Ordexa Core v2&#39;, &#39;In progress&#39;, &#39;Today, 17:00&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Ship BlockNote slash-command menu</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">3/4 subtasks • Keyboard isolation</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Ordexa Core v2</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">In progress</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-coral-container text-on-coral-container font-label text-label-sm" data-design-text-token="label-sm">Urgent</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Today</td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr data-status="in-progress" data-due="today" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;ORD-248&#39;)" aria-label="Complete ORD-248" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-on-coral-container dark:text-coral whitespace-nowrap" data-design-text-token="mono-sm">ORD-248</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;ORD-248&#39;, &#39;Fix Safari drag-and-drop Kanban card snap-back&#39;, &#39;Ordexa Core v2&#39;, &#39;In progress&#39;, &#39;Today, 18:00&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Fix Safari drag-and-drop Kanban card snap-back</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Bug fix • Motion spring physics</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Ordexa Core v2</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">In progress</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-coral-container text-on-coral-container font-label text-label-sm" data-design-text-token="label-sm">High</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Today</td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr data-status="in-review" data-due="upcoming" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;ACM-124&#39;)" aria-label="Complete ACM-124" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap" data-design-text-token="mono-sm">ACM-124</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;ACM-124&#39;, &#39;Finalize client invoice PDF template&#39;, &#39;Acme Client Portal&#39;, &#39;In review&#39;, &#39;Dec 2, 12:00&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Finalize client invoice PDF template</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">PR #88 awaiting Alex review</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-sky-container text-on-sky-container font-label text-label-sm" data-design-text-token="label-sm">Acme Portal</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">In review</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">Medium</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Dec 2</td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr data-status="in-review" data-due="upcoming" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;RAY-042&#39;)" aria-label="Complete RAY-042" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap" data-design-text-token="mono-sm">RAY-042</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;RAY-042&#39;, &#39;Publish Raycast store screenshots &amp; README&#39;, &#39;Raycast Extension&#39;, &#39;In review&#39;, &#39;Dec 4&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Publish Raycast store screenshots &amp; README</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">v1.2 Beta release checklist</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-mint-container text-on-mint-container font-label text-label-sm" data-design-text-token="label-sm">Raycast Ext</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">In review</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Low</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Dec 4</td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr data-status="todo" data-due="upcoming" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;DOC-089&#39;)" aria-label="Complete DOC-089" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap" data-design-text-token="mono-sm">DOC-089</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;DOC-089&#39;, &#39;Update self-hosting Docker Compose guide&#39;, &#39;API Docs &amp; SDK&#39;, &#39;Todo&#39;, &#39;Dec 6&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Update self-hosting Docker Compose guide</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Add Postgres 17 &amp; Redis env vars</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">API Docs</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Todo</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">Medium</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Dec 6</td>
+                </tr>
+
+                <!-- Row 6 -->
+                <tr data-status="todo" data-due="upcoming" class="task-row hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 transition-colors">
+                  <td class="py-md px-lg density-row">
+                    <button type="button" onclick="toggleTaskComplete(this, &#39;ORD-255&#39;)" aria-label="Complete ORD-255" class="w-5 h-5 rounded-sm border-2 border-light-border dark:border-dark-border hover:border-light-primary inline-flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[14px] hidden text-light-on-primary dark:text-dark-on-primary" aria-hidden="true">check</span>
+                    </button>
+                  </td>
+                  <td class="py-md px-md density-row font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap" data-design-text-token="mono-sm">ORD-255</td>
+                  <td class="py-md px-md density-row">
+                    <button type="button" onclick="openTaskDrawer(&#39;ORD-255&#39;, &#39;Add weekly time-tracking CSV &amp; PDF report export&#39;, &#39;Ordexa Core v2&#39;, &#39;Todo&#39;, &#39;Dec 8&#39;)" class="text-left font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="label-md">Add weekly time-tracking CSV &amp; PDF report export</button>
+                    <span class="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Reports module • Inertia stream</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Ordexa Core v2</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Todo</span>
+                  </td>
+                  <td class="py-md px-md density-row whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Low</span>
+                  </td>
+                  <td class="py-md px-lg density-row text-right font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">Dec 8</td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- KANBAN VIEW (4-Column Board, hidden by default) -->
+        <section id="panel-kanban" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-lg items-start">
+          <!-- Column: Todo -->
+          <div class="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-lg p-md flex flex-col gap-md">
+            <div class="flex items-center justify-between px-xs">
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Todo</span>
+              <span class="px-sm py-0.5 rounded-full bg-light-surface dark:bg-dark-surface font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums" data-design-text-token="mono-sm">2</span>
+            </div>
+            <div class="flex flex-col gap-sm">
+              <button type="button" onclick="openTaskDrawer(&#39;DOC-089&#39;, &#39;Update self-hosting Docker Compose guide&#39;, &#39;API Docs &amp; SDK&#39;, &#39;Todo&#39;, &#39;Dec 6&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">DOC-089</span>
+                  <span class="px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">Medium</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Update self-hosting Docker Compose guide</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">Dec 6</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+                </div>
+              </button>
+
+              <button type="button" onclick="openTaskDrawer(&#39;ORD-255&#39;, &#39;Add weekly time-tracking CSV &amp; PDF report export&#39;, &#39;Ordexa Core v2&#39;, &#39;Todo&#39;, &#39;Dec 8&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">ORD-255</span>
+                  <span class="px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Low</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Add weekly time-tracking CSV &amp; PDF export</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">Dec 8</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Column: In Progress -->
+          <div class="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-lg p-md flex flex-col gap-md">
+            <div class="flex items-center justify-between px-xs">
+              <span class="font-label text-label-md text-light-primary dark:text-dark-primary" data-design-text-token="label-md">In progress</span>
+              <span class="px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+            </div>
+            <div class="flex flex-col gap-sm">
+              <button type="button" onclick="openTaskDrawer(&#39;ORD-251&#39;, &#39;Ship BlockNote slash-command menu&#39;, &#39;Ordexa Core v2&#39;, &#39;In progress&#39;, &#39;Today, 17:00&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">ORD-251</span>
+                  <span class="px-sm py-0.5 rounded-full bg-coral-container text-on-coral-container font-label text-label-sm" data-design-text-token="label-sm">Urgent</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Ship BlockNote slash-command menu</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-on-coral-container dark:text-coral" data-design-text-token="mono-sm">Today</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+                </div>
+              </button>
+
+              <button type="button" onclick="openTaskDrawer(&#39;ORD-248&#39;, &#39;Fix Safari drag-and-drop Kanban card snap-back&#39;, &#39;Ordexa Core v2&#39;, &#39;In progress&#39;, &#39;Today, 18:00&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-on-coral-container dark:text-coral" data-design-text-token="mono-sm">ORD-248</span>
+                  <span class="px-sm py-0.5 rounded-full bg-coral-container text-on-coral-container font-label text-label-sm" data-design-text-token="label-sm">High</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Fix Safari drag-and-drop Kanban snap-back</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-on-coral-container dark:text-coral" data-design-text-token="mono-sm">Today</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBV_82SKlMyn28OgpV4uX8-_oT25DAevBN8RJDfY1xblSEyjgAFJeZ6zgTD0IDdJxFVITI4RHY6Q2FAV-ECuQkpD7Mx7OSmEEYyrH09UOjQrxN9nLbWV4FW61nduzMENvb9Uv-diuy4D30HPivrx-DFU5gCd1Qtb1QkL8T1Ch2w60Mg3sKYH-EpA-2PFN0m11DGeiNEeL89pHepJEt7Nk_jccOL1FwGZu5dvKViFvw1xlqnJ6s" alt="Alex" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="f8e0447851f5a5b2===../../images/avatar_alex.jpg">
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Column: In Review -->
+          <div class="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-lg p-md flex flex-col gap-md">
+            <div class="flex items-center justify-between px-xs">
+              <span class="font-label text-label-md text-on-amber-container dark:text-amber" data-design-text-token="label-md">In review</span>
+              <span class="px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+            </div>
+            <div class="flex flex-col gap-sm">
+              <button type="button" onclick="openTaskDrawer(&#39;ACM-124&#39;, &#39;Finalize client invoice PDF template&#39;, &#39;Acme Client Portal&#39;, &#39;In review&#39;, &#39;Dec 2, 12:00&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">ACM-124</span>
+                  <span class="px-sm py-0.5 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm" data-design-text-token="label-sm">Medium</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Finalize client invoice PDF template</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">Dec 2</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+                </div>
+              </button>
+
+              <button type="button" onclick="openTaskDrawer(&#39;RAY-042&#39;, &#39;Publish Raycast store screenshots &amp; README&#39;, &#39;Raycast Extension&#39;, &#39;In review&#39;, &#39;Dec 4&#39;)" class="text-left bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-md hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">RAY-042</span>
+                  <span class="px-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Low</span>
+                </div>
+                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Publish Raycast store screenshots</span>
+                <div class="flex items-center justify-between pt-xs">
+                  <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">Dec 4</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o" alt="Maya" class="w-5 h-5 rounded-full object-cover" data-stitch-original-src="11abd74e1c7f0ed7===../../images/avatar_maya.jpg">
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Column: Done (Playful Empty/Recent State) -->
+          <div class="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-lg p-md flex flex-col gap-md">
+            <div class="flex items-center justify-between px-xs">
+              <span class="font-label text-label-md text-on-mint-container dark:text-mint" data-design-text-token="label-md">Done this week</span>
+              <span class="px-sm py-0.5 rounded-full bg-mint-container text-on-mint-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">14</span>
+            </div>
+            <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md p-lg flex flex-col items-center text-center gap-sm">
+              <span class="w-10 h-10 rounded-full bg-mint-container text-on-mint-container inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+              </span>
+              <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">14 tasks shipped!</span>
+              <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Completed items archive automatically on Monday.</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Dedicated Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border px-md py-xs flex items-center justify-around">
+      <a href="../workspace-dashboard-mobile/WorkspaceDashboardMobile.html" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">space_dashboard</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="#my-tasks" aria-current="page" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Tasks</span>
+      </a>
+      <button type="button" onclick="openCommandPalette()" class="flex items-center justify-center w-10 h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md" aria-label="Command palette">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bolt</span>
+      </button>
+      <a href="#inbox" onclick="toggleNotifications()" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inbox</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Inbox</span>
+      </a>
+      <a href="#projects" onclick="showToast(&#39;Opening Projects&#39;)" class="flex flex-col items-center gap-0.5 px-sm py-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Projects</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="command-palette" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-20 px-lg bg-light-on-surface/40">
+    <div role="dialog" aria-modal="true" aria-label="Command palette" class="w-full max-w-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-lg shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-sm px-lg py-md border-b border-light-border dark:border-dark-border">
+        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">search</span>
+        <input id="command-input" type="text" placeholder="Type a command or search tasks..." class="w-full bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+        <button type="button" onclick="closeCommandPalette()" class="px-xs py-0.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">ESC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sliding Task Detail Drawer -->
+  <aside id="task-drawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-md bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border shadow-2xl p-xl flex flex-col justify-between">
+    <div class="flex flex-col gap-lg">
+      <div class="flex items-center justify-between pb-md border-b border-light-border dark:border-dark-border">
+        <span id="drawer-key" class="font-mono text-mono-md text-light-primary dark:text-dark-primary" data-design-text-token="mono-md">ORD-251</span>
+        <button type="button" onclick="closeTaskDrawer()" aria-label="Close detail drawer" class="w-8 h-8 rounded inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="flex flex-col gap-sm">
+        <h3 id="drawer-title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Ship BlockNote slash-command menu</h3>
+        <p id="drawer-meta" class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-sm">Ordexa Core v2 • Due Today, 17:00</p>
+      </div>
+      <div class="p-md rounded-md bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
+        <span class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-md">Status</span>
+        <span id="drawer-status" class="px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">In progress</span>
+      </div>
+    </div>
+    <div class="pt-lg border-t border-light-border dark:border-dark-border flex items-center justify-end gap-sm">
+      <button type="button" onclick="closeTaskDrawer()" class="px-md py-sm rounded border border-light-border dark:border-dark-border font-label text-label-md" data-design-text-token="label-md">Close</button>
+      <button type="button" onclick="closeTaskDrawer(); showToast(&#39;Task marked complete!&#39;)" class="px-lg py-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md" data-design-text-token="label-md">Mark complete</button>
+    </div>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 lg:bottom-6 right-6 z-50 px-lg py-md rounded-md bg-light-on-surface dark:bg-dark-surface text-light-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border shadow-lg flex items-center gap-sm">
+    <span class="material-symbols-outlined text-[18px] text-mint" aria-hidden="true">check_circle</span>
+    <span id="toast-message" class="font-label text-label-md" data-design-text-token="label-md">Action completed</span>
+  </div>
+
+  <script>
+    function switchTaskView(mode) {
+      const listPanel = document.getElementById('panel-list');
+      const kanbanPanel = document.getElementById('panel-kanban');
+      const listBtn = document.getElementById('view-list-btn');
+      const kanbanBtn = document.getElementById('view-kanban-btn');
+      const active = ['bg-light-surface', 'dark:bg-dark-surface', 'text-light-on-surface', 'dark:text-dark-on-surface', 'shadow-sm'];
+      const inactive = ['text-light-on-surface-muted', 'dark:text-dark-on-surface-muted'];
+
+      if (mode === 'list') {
+        listPanel.classList.remove('hidden'); kanbanPanel.classList.add('hidden');
+        listBtn.setAttribute('aria-selected', 'true'); kanbanBtn.setAttribute('aria-selected', 'false');
+        listBtn.classList.add(...active); listBtn.classList.remove(...inactive);
+        kanbanBtn.classList.remove(...active); kanbanBtn.classList.add(...inactive);
+      } else {
+        kanbanPanel.classList.remove('hidden'); listPanel.classList.add('hidden');
+        kanbanBtn.setAttribute('aria-selected', 'true'); listBtn.setAttribute('aria-selected', 'false');
+        kanbanBtn.classList.add(...active); kanbanBtn.classList.remove(...inactive);
+        listBtn.classList.remove(...active); listBtn.classList.add(...inactive);
+      }
+    }
+
+    function filterTasks(filter, btn) {
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.remove('bg-light-primary', 'dark:bg-dark-primary', 'text-light-on-primary', 'dark:text-dark-on-primary');
+        p.classList.add('bg-light-surface', 'dark:bg-dark-surface', 'border', 'border-light-border', 'dark:border-dark-border', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+      });
+      btn.classList.add('bg-light-primary', 'dark:bg-dark-primary', 'text-light-on-primary', 'dark:text-dark-on-primary');
+      btn.classList.remove('bg-light-surface', 'dark:bg-dark-surface', 'border', 'border-light-border', 'dark:border-dark-border', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+
+      document.querySelectorAll('.task-row').forEach(row => {
+        const show = filter === 'all' || (filter === 'today' && row.dataset.due === 'today') || row.dataset.status === filter;
+        row.classList.toggle('hidden', !show);
+      });
+    }
+
+    function toggleThemeMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.querySelectorAll('.theme-icon').forEach(el => { el.textContent = isDark ? 'light_mode' : 'dark_mode'; });
+      document.querySelectorAll('.theme-label').forEach(el => { el.textContent = isDark ? 'Light' : 'Dark'; });
+      try { localStorage.setItem('ordexa-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    function setDensity(mode) {
+      const body = document.body;
+      const comfBtn = document.getElementById('density-comfortable');
+      const compBtn = document.getElementById('density-compact');
+      const active = ['bg-light-surface', 'dark:bg-dark-surface', 'text-light-on-surface', 'dark:text-dark-on-surface', 'shadow-sm'];
+      const inactive = ['text-light-on-surface-muted', 'dark:text-dark-on-surface-muted'];
+      if (mode === 'compact') {
+        body.classList.add('density-compact');
+        compBtn.classList.add(...active); compBtn.classList.remove(...inactive);
+        comfBtn.classList.remove(...active); comfBtn.classList.add(...inactive);
+      } else {
+        body.classList.remove('density-compact');
+        comfBtn.classList.add(...active); comfBtn.classList.remove(...inactive);
+        compBtn.classList.remove(...active); compBtn.classList.add(...inactive);
+      }
+    }
+
+    function toggleSidebarCollapse() { document.getElementById('app-sidebar').classList.toggle('sidebar-collapsed'); }
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('app-sidebar').classList.remove('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.remove('hidden');
+    });
+    function closeMobileSidebar() {
+      document.getElementById('app-sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.add('hidden');
+    }
+    function toggleProjectTree(id) {
+      const el = document.getElementById(id);
+      const chevron = document.getElementById('chevron-' + id);
+      el.classList.toggle('hidden');
+      chevron.style.transform = el.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    function openCommandPalette() { document.getElementById('command-palette').classList.remove('hidden'); document.getElementById('command-input').focus(); }
+    function closeCommandPalette() { document.getElementById('command-palette').classList.add('hidden'); }
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandPalette(); }
+      else if (e.key === 'Escape') { closeCommandPalette(); closeTaskDrawer(); }
+    });
+
+    function toggleTaskComplete(btn, key) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const isDone = btn.classList.toggle('bg-mint');
+      btn.classList.toggle('border-mint', isDone);
+      icon.classList.toggle('hidden', !isDone);
+      if (isDone) { btn.classList.add('animate-check'); showToast(`Completed ${key}!`); }
+    }
+
+    function openTaskDrawer(key, title, project, status, due) {
+      document.getElementById('drawer-key').textContent = key;
+      document.getElementById('drawer-title').textContent = title;
+      document.getElementById('drawer-meta').textContent = `${project} • ${due}`;
+      document.getElementById('drawer-status').textContent = status;
+      document.getElementById('task-drawer').classList.remove('hidden');
+    }
+    function closeTaskDrawer() { document.getElementById('task-drawer').classList.add('hidden'); }
+    function toggleNotifications() { showToast('Inbox: 3 unread notifications'); }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+  </script>
+
+
+</body></html>

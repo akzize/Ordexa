@@ -1,0 +1,57 @@
+import type { Metadata } from 'next';
+import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import './globals.css';
+import { OrdexaProvider } from '@/context/OrdexaContext';
+import { AppShell } from '@/components/AppShell';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-jakarta',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-dm-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-jetbrains-mono',
+});
+
+export const metadata: Metadata = {
+  title: 'Ordexa — Team Workspace & Docs',
+  description: 'Self-hosted team workspace for tasks, sprints, time tracking, and BlockNote documentation.',
+  openGraph: {
+    title: 'Ordexa — Team Workspace & Docs',
+    description: 'Self-hosted team workspace for tasks, sprints, time tracking, and BlockNote documentation.',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Ordexa — Team Workspace & Docs',
+    description: 'Self-hosted team workspace for tasks, sprints, time tracking, and BlockNote documentation.',
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body
+        className="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container"
+        suppressHydrationWarning
+      >
+        <OrdexaProvider>
+          <AppShell>{children}</AppShell>
+        </OrdexaProvider>
+      </body>
+    </html>
+  );
+}

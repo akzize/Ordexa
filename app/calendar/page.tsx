@@ -1,0 +1,172 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { useOrdexa } from '@/context/OrdexaContext';
+
+export default function CalendarPage() {
+  const { calendarEvents, addCalendarEvent } = useOrdexa();
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(1);
+  const [newTitle, setNewTitle] = useState('');
+  const [newTime, setNewTime] = useState('10:00');
+
+  const calDate = new Date(2026, 11 + monthOffset, 1);
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  const days = useMemo(() => {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+    const cells: { day: number | null }[] = [];
+    for (let i = 0; i < firstWeekday; i++) cells.push({ day: null });
+    for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d });
+    return cells;
+  }, [year, month]);
+
+  const selectedDayEvents = calendarEvents.filter(
+    (e) => e.day === selectedDay && e.month === month && e.year === year
+  );
+
+  return (
+    <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 lg:px-6 py-5 pb-24 lg:pb-8 flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+            Sprint Calendar
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            Milestones, reviews, and standup schedule for {monthNames[month]} {year}.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMonthOffset((m) => m - 1)}
+            aria-label="Previous month"
+            className="p-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:border-lavender"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="font-title text-title-md min-w-[140px] text-center">
+            {monthNames[month]} {year}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMonthOffset((m) => m + 1)}
+            aria-label="Next month"
+            className="p-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:border-lavender"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <section className="lg:col-span-8 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5">
+          <div className="grid grid-cols-7 gap-2 text-center mb-2">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+              <span key={d} className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted py-1">
+                {d}
+              </span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-2">
+            {days.map((cell, idx) => {
+              if (!cell.day) return <div key={`empty-${idx}`} className="h-20" />;
+              const dayEvs = calendarEvents.filter(
+                (e) => e.day === cell.day && e.month === month && e.year === year
+              );
+              const isSelected = cell.day === selectedDay;
+              return (
+                <button
+                  key={cell.day}
+                  type="button"
+                  onClick={() => setSelectedDay(cell.day!)}
+                  className={`h-20 p-2 rounded-xl border text-left flex flex-col justify-between transition-colors ${
+                    isSelected
+                      ? 'border-light-primary dark:border-dark-primary bg-primary-container/30'
+                      : 'border-light-border dark:border-dark-border hover:bg-light-surface-container/50 dark:hover:bg-dark-surface-container/50'
+                  }`}
+                >
+                  <span className="font-mono text-mono-sm tabular-nums">{cell.day}</span>
+                  <div className="flex flex-col gap-0.5 overflow-hidden">
+                    {dayEvs.slice(0, 2).map((ev) => (
+                      <span
+                        key={ev.id}
+                        className="truncate font-label text-[10px] px-1.5 py-0.5 rounded bg-primary-container text-on-primary-container"
+                      >
+                        {ev.title}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="lg:col-span-4 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col gap-4">
+          <h2 className="font-title text-title-lg">
+            {monthNames[month]} {selectedDay}, {year}
+          </h2>
+          <div className="flex flex-col gap-2">
+            {selectedDayEvents.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                No events scheduled for this day.
+              </p>
+            ) : (
+              selectedDayEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="p-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between gap-2"
+                >
+                  <span className="font-label text-label-md truncate">{ev.title}</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                    {ev.time}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newTitle.trim()) return;
+              addCalendarEvent(selectedDay, month, year, newTitle, newTime);
+              setNewTitle('');
+            }}
+            className="flex flex-col gap-2 pt-3 border-t border-light-border dark:border-dark-border"
+          >
+            <input
+              type="text"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Add event title..."
+              className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-sm"
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="time"
+                value={newTime}
+                onChange={(e) => setNewTime(e.target.value)}
+                className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-mono text-mono-sm"
+              />
+              <button
+                type="submit"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add event</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  );
+}
