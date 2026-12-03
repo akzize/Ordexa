@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
   ArrowRight,
   Briefcase,
@@ -24,7 +24,7 @@ import { StyledSelect } from '@/components/ui/select';
 import { WorkspaceCategory } from '@/types/ordexa';
 
 export function WorkspaceSelectionView() {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const { theme, toggleTheme, workspaces, switchWorkspace, createWorkspace, joinWorkspaceByCode, showToast } =
     useOrdexa();
 

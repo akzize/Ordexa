@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -39,7 +39,7 @@ function formatHoursMinutes(sec: number) {
 }
 
 export function WorkspaceDashboardView() {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const {
     activeWorkspace,
     workspaceProjects,

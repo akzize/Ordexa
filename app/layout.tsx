@@ -3,6 +3,7 @@ import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { OrdexaProvider } from '@/context/OrdexaContext';
 import { AppShell } from '@/components/AppShell';
+import { RouteProgressBar, RouteTransitionProvider } from '@/components/RouteTransitionManager';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -49,7 +50,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
       >
         <OrdexaProvider>
-          <AppShell>{children}</AppShell>
+          <RouteTransitionProvider>
+            <RouteProgressBar />
+            <AppShell>{children}</AppShell>
+          </RouteTransitionProvider>
         </OrdexaProvider>
       </body>
     </html>

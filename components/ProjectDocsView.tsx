@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
   BookOpen,
   Container,
@@ -18,7 +18,7 @@ import { StyledSelect } from '@/components/ui/select';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
 
 export function ProjectDocsView() {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const {
     workspaceDocs,
     activeDoc,

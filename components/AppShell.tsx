@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
@@ -46,6 +46,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { RoutePageViewport } from '@/components/RouteTransitionManager';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
 import { TaskPriority, TaskStatus, WorkspaceCategory } from '@/types/ordexa';
 
@@ -64,7 +66,7 @@ const ROUTE_TITLES: Record<string, string> = {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
+  const router = useTransitionRouter();
   const {
     theme,
     toggleTheme,
@@ -208,7 +210,7 @@ export function AppShell({ children }: AppShellProps) {
   if (isStandaloneWorkspacePicker) {
     return (
       <>
-        {children}
+        <RoutePageViewport fullscreen>{children}</RoutePageViewport>
         <ToastBanner message={toastMessage} />
       </>
     );
@@ -1004,7 +1006,7 @@ export function AppShell({ children }: AppShellProps) {
         )}
 
         {/* Active Page Viewport */}
-        {children}
+        <RoutePageViewport>{children}</RoutePageViewport>
       </div>
 
       {/* Mobile Bottom Navigation */}

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
   ArrowLeft,
   Bug,
@@ -28,7 +28,7 @@ interface TaskPageViewProps {
 }
 
 export function TaskPageView({ taskKey }: TaskPageViewProps) {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const {
     tasks,
     workspaceTasks,

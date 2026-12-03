@@ -1,7 +1,8 @@
 'use client';
 
 import React, { Suspense, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
   ArrowUpDown,
   Check,
@@ -29,7 +30,7 @@ const PRIORITY_WEIGHT: Record<string, number> = {
 };
 
 function MyTasksContent() {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const searchParams = useSearchParams();
   const initialFilterParam = searchParams.get('filter');
 
