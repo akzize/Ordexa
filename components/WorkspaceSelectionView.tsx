@@ -19,6 +19,8 @@ import {
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
 import { FolderDoodleIllustration } from '@/components/Doodles';
+import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
 import { WorkspaceCategory } from '@/types/ordexa';
 
 export function WorkspaceSelectionView() {
@@ -113,13 +115,13 @@ export function WorkspaceSelectionView() {
         {/* Search + Create Workspace Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter workspaces..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted focus:outline-none focus:border-lavender"
+              className="pl-9 pr-4 h-10 bg-light-surface dark:bg-dark-surface"
             />
           </div>
 
@@ -281,36 +283,36 @@ export function WorkspaceSelectionView() {
             >
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Workspace name</span>
-                <input
+                <Input
                   type="text"
                   required
                   autoFocus
                   value={wsName}
                   onChange={(e) => setWsName(e.target.value)}
                   placeholder="e.g. Studio Violet"
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Category</span>
-                <select
+                <StyledSelect
+                  ariaLabel="Workspace category"
                   value={wsCategory}
-                  onChange={(e) => setWsCategory(e.target.value as WorkspaceCategory)}
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
-                >
-                  <option value="Professional">Professional</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Personal">Personal</option>
-                </select>
-              </label>
+                  onValueChange={(v) => setWsCategory(v as WorkspaceCategory)}
+                  className="w-full bg-light-background dark:bg-dark-background"
+                  options={[
+                    { value: 'Professional', label: 'Professional' },
+                    { value: 'Freelance', label: 'Freelance' },
+                    { value: 'Personal', label: 'Personal' },
+                  ]}
+                />
+              </div>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Description</span>
-                <input
+                <Input
                   type="text"
                   value={wsDesc}
                   onChange={(e) => setWsDesc(e.target.value)}
                   placeholder="Optional focus area..."
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
@@ -372,14 +374,14 @@ export function WorkspaceSelectionView() {
             >
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Invite code</span>
-                <input
+                <Input
                   type="text"
                   required
                   autoFocus
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
                   placeholder="Try ACME-2026 or NORTH-88"
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-mono text-mono-md uppercase"
+                  className="font-mono text-mono-md uppercase"
                 />
               </label>
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">

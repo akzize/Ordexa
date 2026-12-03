@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { Input } from '@/components/ui/input';
 
 export default function CalendarPage() {
   const { calendarEvents, addCalendarEvent } = useOrdexa();
@@ -142,19 +143,19 @@ export default function CalendarPage() {
             }}
             className="flex flex-col gap-2 pt-3 border-t border-light-border dark:border-dark-border"
           >
-            <input
+            <Input
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Add event title..."
-              className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-sm"
+              className="text-body-sm"
             />
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type="time"
                 value={newTime}
                 onChange={(e) => setNewTime(e.target.value)}
-                className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-mono text-mono-sm"
+                className="w-32 font-mono text-mono-sm"
               />
               <button
                 type="submit"

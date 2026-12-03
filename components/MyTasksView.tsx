@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
+import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
 import { TaskItem, TaskStatus } from '@/types/ordexa';
 
 type FilterMode = 'all' | 'today' | 'in-progress' | 'in-review' | 'bugs';
@@ -203,27 +205,28 @@ function MyTasksContent() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search tasks..."
-                className="pl-9 pr-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-body text-body-sm w-44 sm:w-52 focus:outline-none focus:border-lavender"
+                className="pl-9 w-44 sm:w-52 bg-light-surface dark:bg-dark-surface text-body-sm"
               />
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+            <div className="inline-flex items-center gap-1.5">
               <ArrowUpDown className="w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
-              <select
-                aria-label="Sort tasks"
+              <StyledSelect
+                ariaLabel="Sort tasks"
                 value={sortMode}
-                onChange={(e) => setSortMode(e.target.value as SortMode)}
-                className="bg-transparent font-label text-label-md text-light-on-surface dark:text-dark-on-surface focus:outline-none"
-              >
-                <option value="due">Due date</option>
-                <option value="priority">Priority</option>
-                <option value="project">Project</option>
-              </select>
+                onValueChange={(v) => setSortMode(v as SortMode)}
+                className="min-w-[120px]"
+                options={[
+                  { value: 'due', label: 'Due date' },
+                  { value: 'priority', label: 'Priority' },
+                  { value: 'project', label: 'Project' },
+                ]}
+              />
             </div>
           </div>
         </div>

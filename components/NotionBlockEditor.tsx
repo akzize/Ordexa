@@ -19,6 +19,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { DocBlock, DocBlockType, TaskItem } from '@/types/ordexa';
+import { Checkbox } from '@/components/ui/checkbox';
+import { StyledSelect } from '@/components/ui/select';
 
 interface SlashCommandOption {
   type: DocBlockType;
@@ -981,16 +983,15 @@ export function NotionBlockEditor({
                 <div className="relative flex-1 min-w-0 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 flex flex-col gap-2">
                   {items.map((item, itemIdx) => (
                     <div key={item.id} className="flex items-center gap-2.5">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={item.checked}
-                        onChange={() => {
+                        onCheckedChange={() => {
                           const nextItems = items.map((it) =>
                             it.id === item.id ? { ...it, checked: !it.checked } : it
                           );
                           updateBlock(block.id, { checklistItems: nextItems });
                         }}
-                        className="rounded border-light-border text-light-primary focus:ring-lavender shrink-0"
+                        aria-label={`Toggle ${item.text || 'to-do item'}`}
                       />
                       <input
                         ref={(el) => {
@@ -1064,19 +1065,21 @@ export function NotionBlockEditor({
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <select
-                      aria-label="Code language"
+                    <StyledSelect
+                      ariaLabel="Code language"
+                      size="xs"
                       value={block.language || 'typescript'}
-                      onChange={(e) => updateBlock(block.id, { language: e.target.value })}
-                      className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md px-2 py-0.5 font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
-                    >
-                      <option value="typescript">typescript</option>
-                      <option value="javascript">javascript</option>
-                      <option value="bash">bash</option>
-                      <option value="sql">sql</option>
-                      <option value="yaml">yaml</option>
-                      <option value="json">json</option>
-                    </select>
+                      onValueChange={(val) => updateBlock(block.id, { language: val })}
+                      className="min-w-[115px]"
+                      options={[
+                        { value: 'typescript', label: 'typescript' },
+                        { value: 'javascript', label: 'javascript' },
+                        { value: 'bash', label: 'bash' },
+                        { value: 'sql', label: 'sql' },
+                        { value: 'yaml', label: 'yaml' },
+                        { value: 'json', label: 'json' },
+                      ]}
+                    />
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -1161,18 +1164,14 @@ export function NotionBlockEditor({
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <select
-                      aria-label="Choose linked task"
+                    <StyledSelect
+                      ariaLabel="Choose linked task"
+                      size="xs"
                       value={linked.key}
-                      onChange={(e) => updateBlock(block.id, { embeddedTaskKey: e.target.value })}
-                      className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-mono text-mono-sm"
-                    >
-                      {tasks.map((t) => (
-                        <option key={t.id} value={t.key}>
-                          {t.key}
-                        </option>
-                      ))}
-                    </select>
+                      onValueChange={(val) => updateBlock(block.id, { embeddedTaskKey: val })}
+                      className="min-w-[100px] bg-light-surface-container dark:bg-dark-surface-container"
+                      options={tasks.map((t) => ({ value: t.key, label: t.key }))}
+                    />
                     {onNavigateTaskPage && (
                       <button
                         type="button"

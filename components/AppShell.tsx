@@ -42,6 +42,10 @@ import {
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
 import { TaskPriority, TaskStatus, WorkspaceCategory } from '@/types/ordexa';
 
@@ -1225,44 +1229,50 @@ export function AppShell({ children }: AppShellProps) {
 
                 {/* Status & Priority Selectors */}
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1">
+                  <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
                     <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                       Status
                     </span>
-                    <select
+                    <StyledSelect
+                      ariaLabel="Task status"
+                      size="sm"
                       value={selectedTask.status}
-                      onChange={(e) => updateTaskStatus(selectedTask.id, e.target.value as TaskStatus)}
-                      className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
-                    >
-                      <option value="todo">Todo</option>
-                      <option value="in-progress">In progress</option>
-                      <option value="in-review">In review</option>
-                      <option value="done">Done</option>
-                    </select>
-                  </label>
-                  <label className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1">
+                      onValueChange={(v) => updateTaskStatus(selectedTask.id, v as TaskStatus)}
+                      className="w-full"
+                      options={[
+                        { value: 'todo', label: 'Todo' },
+                        { value: 'in-progress', label: 'In progress' },
+                        { value: 'in-review', label: 'In review' },
+                        { value: 'done', label: 'Done' },
+                      ]}
+                    />
+                  </div>
+                  <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
                     <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                       Priority
                     </span>
-                    <select
+                    <StyledSelect
+                      ariaLabel="Task priority"
+                      size="sm"
                       value={selectedTask.priority}
-                      onChange={(e) => updateTaskPriority(selectedTask.id, e.target.value as TaskPriority)}
-                      className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
-                    >
-                      <option value="Urgent">Urgent</option>
-                      <option value="High">High</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Low">Low</option>
-                    </select>
-                  </label>
+                      onValueChange={(v) => updateTaskPriority(selectedTask.id, v as TaskPriority)}
+                      className="w-full"
+                      options={[
+                        { value: 'Urgent', label: 'Urgent' },
+                        { value: 'High', label: 'High' },
+                        { value: 'Medium', label: 'Medium' },
+                        { value: 'Low', label: 'Low' },
+                      ]}
+                    />
+                  </div>
                 </div>
 
-                <textarea
+                <Textarea
                   rows={3}
                   value={selectedTask.description}
                   onChange={(e) => updateTaskMeta(selectedTask.id, { description: e.target.value })}
                   aria-label="Task summary"
-                  className="w-full resize-none rounded-lg bg-light-surface-container/50 dark:bg-dark-surface-container/50 border border-light-border dark:border-dark-border p-3 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-lavender"
+                  className="resize-none bg-light-surface-container/50 dark:bg-dark-surface-container/50"
                 />
 
                 <button
@@ -1293,12 +1303,11 @@ export function AppShell({ children }: AppShellProps) {
                     </span>
                     <div className="flex flex-col gap-1.5 bg-light-surface-container/60 dark:bg-dark-surface-container/60 p-3 rounded-lg border border-light-border dark:border-dark-border">
                       {selectedTask.subtasks.map((st) => (
-                        <label key={st.id} className="flex items-start gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
+                        <label key={st.id} className="flex items-start gap-2.5 cursor-pointer">
+                          <Checkbox
                             checked={st.done}
-                            onChange={() => toggleSubtask(selectedTask.id, st.id)}
-                            className="mt-0.5 rounded border-light-border text-light-primary focus:ring-lavender"
+                            onCheckedChange={() => toggleSubtask(selectedTask.id, st.id)}
+                            className="mt-0.5"
                           />
                           <span
                             className={`font-body text-body-sm ${
@@ -1351,12 +1360,12 @@ export function AppShell({ children }: AppShellProps) {
                     }}
                     className="flex items-center gap-2"
                   >
-                    <input
+                    <Input
                       type="text"
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
                       placeholder="Add a comment..."
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-sm focus:outline-none focus:border-lavender"
+                      className="flex-1 h-8 text-body-sm"
                     />
                     <button
                       type="submit"
@@ -1445,7 +1454,7 @@ export function AppShell({ children }: AppShellProps) {
             >
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Title</span>
-                <input
+                <Input
                   type="text"
                   required
                   autoFocus
@@ -1456,59 +1465,57 @@ export function AppShell({ children }: AppShellProps) {
                       ? 'e.g. Fix OAuth redirect on Safari'
                       : 'e.g. Ship sprint velocity chart'
                   }
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md">Project</span>
-                  <select
-                    value={newTaskProject || workspaceProjects[0]?.id || ''}
-                    onChange={(e) => setNewTaskProject(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
-                  >
-                    {workspaceProjects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1">
+                  <StyledSelect
+                    ariaLabel="Project"
+                    value={newTaskProject || workspaceProjects[0]?.id || 'proj-core'}
+                    onValueChange={setNewTaskProject}
+                    className="w-full bg-light-background dark:bg-dark-background"
+                    options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
                   <span className="font-label text-label-md">Priority</span>
-                  <select
+                  <StyledSelect
+                    ariaLabel="Priority"
                     value={newTaskPriority}
-                    onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
-                    className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
-                  >
-                    <option value="Urgent">Urgent</option>
-                    <option value="High">High</option>
-                    <option value="Medium">Medium</option>
-                    <option value="Low">Low</option>
-                  </select>
-                </label>
+                    onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
+                    className="w-full bg-light-background dark:bg-dark-background"
+                    options={[
+                      { value: 'Urgent', label: 'Urgent' },
+                      { value: 'High', label: 'High' },
+                      { value: 'Medium', label: 'Medium' },
+                      { value: 'Low', label: 'Low' },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md">Due</span>
+                <StyledSelect
+                  ariaLabel="Due date"
+                  value={newTaskDue}
+                  onValueChange={setNewTaskDue}
+                  className="w-full bg-light-background dark:bg-dark-background"
+                  options={[
+                    { value: 'Today', label: 'Today' },
+                    { value: 'Dec 4', label: 'Dec 4' },
+                    { value: 'Dec 6', label: 'Dec 6' },
+                    { value: 'Dec 10', label: 'Dec 10' },
+                  ]}
+                />
               </div>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Due</span>
-                <select
-                  value={newTaskDue}
-                  onChange={(e) => setNewTaskDue(e.target.value)}
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
-                >
-                  <option value="Today">Today</option>
-                  <option value="Dec 4">Dec 4</option>
-                  <option value="Dec 6">Dec 6</option>
-                  <option value="Dec 10">Dec 10</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Notes</span>
-                <textarea
+                <Textarea
                   rows={2}
                   value={newTaskDesc}
                   onChange={(e) => setNewTaskDesc(e.target.value)}
                   placeholder="Optional details or acceptance criteria..."
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
@@ -1572,36 +1579,36 @@ export function AppShell({ children }: AppShellProps) {
             >
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Project name</span>
-                <input
+                <Input
                   type="text"
                   required
                   autoFocus
                   value={newProjName}
                   onChange={(e) => setNewProjName(e.target.value)}
                   placeholder="e.g. Mobile Sync Daemon"
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
-              <label className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Category</span>
-                <select
+                <StyledSelect
+                  ariaLabel="Project category"
                   value={newProjCategory}
-                  onChange={(e) => setNewProjCategory(e.target.value as WorkspaceCategory)}
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
-                >
-                  <option value="Professional">Professional</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Personal">Personal</option>
-                </select>
-              </label>
+                  onValueChange={(v) => setNewProjCategory(v as WorkspaceCategory)}
+                  className="w-full bg-light-background dark:bg-dark-background"
+                  options={[
+                    { value: 'Professional', label: 'Professional' },
+                    { value: 'Freelance', label: 'Freelance' },
+                    { value: 'Personal', label: 'Personal' },
+                  ]}
+                />
+              </div>
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md">Description</span>
-                <textarea
+                <Textarea
                   rows={2}
                   value={newProjDesc}
                   onChange={(e) => setNewProjDesc(e.target.value)}
                   placeholder="Short summary of project deliverables..."
-                  className="px-3 py-2 rounded-lg bg-light-background dark:bg-dark-background border border-light-border dark:border-dark-border font-body text-body-md"
                 />
               </label>
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">

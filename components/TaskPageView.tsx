@@ -17,6 +17,9 @@ import {
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
 
@@ -168,85 +171,85 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
           aria-label="Task properties"
           className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Status</span>
             </span>
-            <select
+            <StyledSelect
+              ariaLabel="Status"
+              size="sm"
               value={task.status}
-              onChange={(e) => updateTaskMeta(task.id, { status: e.target.value as TaskStatus })}
-              className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-            >
-              <option value="todo">Todo</option>
-              <option value="in-progress">In progress</option>
-              <option value="in-review">In review</option>
-              <option value="done">Done</option>
-            </select>
-          </label>
+              onValueChange={(v) => updateTaskMeta(task.id, { status: v as TaskStatus })}
+              className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
+              options={[
+                { value: 'todo', label: 'Todo' },
+                { value: 'in-progress', label: 'In progress' },
+                { value: 'in-review', label: 'In review' },
+                { value: 'done', label: 'Done' },
+              ]}
+            />
+          </div>
 
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Layers className="w-3.5 h-3.5" />
               <span>Priority</span>
             </span>
-            <select
+            <StyledSelect
+              ariaLabel="Priority"
+              size="sm"
               value={task.priority}
-              onChange={(e) => updateTaskMeta(task.id, { priority: e.target.value as TaskPriority })}
-              className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-            >
-              <option value="Urgent">Urgent</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-          </label>
+              onValueChange={(v) => updateTaskMeta(task.id, { priority: v as TaskPriority })}
+              className="min-w-[104px] bg-light-surface-container dark:bg-dark-surface-container"
+              options={[
+                { value: 'Urgent', label: 'Urgent' },
+                { value: 'High', label: 'High' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Low', label: 'Low' },
+              ]}
+            />
+          </div>
 
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <User className="w-3.5 h-3.5" />
               <span>Assignee</span>
             </span>
             <div className="flex items-center gap-1.5">
               <Avatar memberId={task.assigneeId} size="xs" />
-              <select
+              <StyledSelect
+                ariaLabel="Assignee"
+                size="sm"
                 value={task.assigneeId}
-                onChange={(e) => updateTaskMeta(task.id, { assigneeId: e.target.value })}
-                className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-              >
-                {Object.values(TEAM_MEMBERS).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => updateTaskMeta(task.id, { assigneeId: v })}
+                className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
+                options={Object.values(TEAM_MEMBERS).map((m) => ({ value: m.id, label: m.name }))}
+              />
             </div>
-          </label>
+          </div>
 
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Folder className="w-3.5 h-3.5" />
               <span>Project</span>
             </span>
-            <select
+            <StyledSelect
+              ariaLabel="Project"
+              size="sm"
               value={task.projectId}
-              onChange={(e) => updateTaskMeta(task.id, { projectId: e.target.value })}
-              className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface max-w-[140px]"
-            >
-              {workspaceProjects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={(v) => updateTaskMeta(task.id, { projectId: v })}
+              className="max-w-[144px] bg-light-surface-container dark:bg-dark-surface-container"
+              options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
+            />
+          </div>
 
           <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Calendar className="w-3.5 h-3.5" />
               <span>Due</span>
             </span>
-            <input
+            <Input
               type="text"
               value={task.dueLabel}
               onChange={(e) =>
@@ -256,24 +259,27 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
                   dueToday: e.target.value.trim().toLowerCase() === 'today',
                 })
               }
-              className="w-28 bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface text-right"
+              className="w-28 h-8 px-2 py-1 bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-right"
             />
           </label>
 
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Bug className="w-3.5 h-3.5" />
               <span>Type</span>
             </span>
-            <select
+            <StyledSelect
+              ariaLabel="Type"
+              size="sm"
               value={task.kind}
-              onChange={(e) => updateTaskMeta(task.id, { kind: e.target.value as TaskKind })}
-              className="bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border rounded-md px-2 py-1 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface"
-            >
-              <option value="task">Task</option>
-              <option value="bug">Bug</option>
-            </select>
-          </label>
+              onValueChange={(v) => updateTaskMeta(task.id, { kind: v as TaskKind })}
+              className="min-w-[92px] bg-light-surface-container dark:bg-dark-surface-container"
+              options={[
+                { value: 'task', label: 'Task' },
+                { value: 'bug', label: 'Bug' },
+              ]}
+            />
+          </div>
         </section>
 
         {/* Full Notion-Style Block Editor Canvas */}
@@ -304,11 +310,10 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               ) : (
                 task.subtasks.map((st) => (
                   <label key={st.id} className="flex items-start gap-2.5 cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={st.done}
-                      onChange={() => toggleSubtask(task.id, st.id)}
-                      className="mt-0.5 rounded border-light-border text-light-primary focus:ring-lavender"
+                      onCheckedChange={() => toggleSubtask(task.id, st.id)}
+                      className="mt-0.5"
                     />
                     <span
                       className={`font-body text-body-sm ${

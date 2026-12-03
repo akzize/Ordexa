@@ -14,6 +14,7 @@ import {
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
+import { StyledSelect } from '@/components/ui/select';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
 
 export function ProjectDocsView() {
@@ -190,29 +191,28 @@ export function ProjectDocsView() {
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 lg:px-8 py-6 pb-24 lg:pb-12 flex flex-col gap-5">
         {/* Mobile Page Switcher */}
         <div className="md:hidden flex items-center gap-2">
-          <select
-            aria-label="Select documentation or journal page"
-            value={activeDoc.id}
-            onChange={(e) => setActiveDocId(e.target.value)}
-            className="flex-1 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-md"
-          >
-            {journalPages.length > 0 && (
-              <optgroup label="Developer Journal">
-                {journalPages.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <optgroup label="Project Docs">
-              {docPages.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+          <div className="flex-1 min-w-0">
+            <StyledSelect
+              ariaLabel="Select documentation or journal page"
+              value={activeDoc.id}
+              onValueChange={setActiveDocId}
+              className="w-full"
+              groups={[
+                ...(journalPages.length > 0
+                  ? [
+                      {
+                        label: 'Developer Journal',
+                        options: journalPages.map((d) => ({ value: d.id, label: d.title })),
+                      },
+                    ]
+                  : []),
+                {
+                  label: 'Project Docs',
+                  options: docPages.map((d) => ({ value: d.id, label: d.title })),
+                },
+              ]}
+            />
+          </div>
           <button
             type="button"
             onClick={() => createDocPage(undefined, isJournal ? 'journal' : 'doc')}
