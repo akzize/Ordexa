@@ -46,6 +46,22 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { RoutePageViewport } from '@/components/RouteTransitionManager';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
@@ -184,29 +200,6 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, [notifOpen]);
 
-  useEffect(() => {
-    if (!wsDropdownOpen) return;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('[data-ws-zone="true"]')) return;
-      setWsDropdownOpen(false);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setWsDropdownOpen(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown, true);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown, true);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [wsDropdownOpen]);
-
   if (isStandaloneWorkspacePicker) {
     return (
       <>
@@ -327,58 +320,59 @@ export function AppShell({ children }: AppShellProps) {
         } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         <div className="flex flex-col gap-4 p-3">
-          {/* Workspace Switcher & Collapse */}
-          <div data-ws-zone="true" className="relative flex items-center justify-between gap-1">
-            <div
-              className={`flex items-center gap-2.5 px-2 py-1 flex-1 min-w-0 ${
-                sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setWsDropdownOpen((p) => !p)}
-                title={activeWorkspace.name}
-                className="w-8 h-8 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center shrink-0"
-              >
-                <Hexagon className="w-4 h-4 stroke-[2.2]" />
-              </button>
-              {!sidebarCollapsed && (
-                <div className="flex flex-col min-w-0 flex-1">
+          {/* Workspace Switcher & Collapse (shadcn Popover) */}
+          <Popover open={wsDropdownOpen} onOpenChange={setWsDropdownOpen}>
+            <div className="relative flex items-center justify-between gap-1">
+              <PopoverAnchor asChild>
+                <div
+                  className={`flex items-center gap-2.5 px-2 py-1 flex-1 min-w-0 ${
+                    sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => setWsDropdownOpen((p) => !p)}
-                    className="flex items-center gap-1 font-headline text-title-md text-light-on-sidebar dark:text-dark-on-sidebar truncate whitespace-nowrap text-left hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+                    title={activeWorkspace.name}
+                    className="w-8 h-8 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center shrink-0"
                   >
-                    <span className="truncate">{activeWorkspace.name}</span>
-                    <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                    <Hexagon className="w-4 h-4 stroke-[2.2]" />
                   </button>
-                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate whitespace-nowrap">
-                    {activeWorkspace.category} · Self-hosted
-                  </span>
+                  {!sidebarCollapsed && (
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setWsDropdownOpen((p) => !p)}
+                        className="flex items-center gap-1 font-headline text-title-md text-light-on-sidebar dark:text-dark-on-sidebar truncate whitespace-nowrap text-left hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+                      >
+                        <span className="truncate">{activeWorkspace.name}</span>
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                      </button>
+                      <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate whitespace-nowrap">
+                        {activeWorkspace.category} · Self-hosted
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </PopoverAnchor>
 
-            <button
-              type="button"
-              onClick={toggleSidebarCollapsed}
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
-            >
-              {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close navigation drawer"
-              className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
+              >
+                {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation drawer"
+                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted"
+              >
+                <X className="w-4 h-4" />
+              </button>
 
-            {/* Workspace Switcher Popover */}
-            {wsDropdownOpen && (
-              <div className="absolute left-0 top-12 w-60 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-2 z-50 flex flex-col gap-1">
+              <PopoverContent align="start" sideOffset={8} className="w-60 p-2 flex flex-col gap-1">
                 <span className="px-2 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                   Switch workspace
                 </span>
@@ -413,9 +407,9 @@ export function AppShell({ children }: AppShellProps) {
                     <span>All workspaces</span>
                   </Link>
                 </div>
-              </div>
-            )}
-          </div>
+              </PopoverContent>
+            </div>
+          </Popover>
 
           {/* Command Palette Trigger */}
           <button
@@ -1064,208 +1058,175 @@ export function AppShell({ children }: AppShellProps) {
         </Link>
       </nav>
 
-      {/* Command Palette Modal (Cmd+K) */}
-      <AnimatePresence>
-        {commandPaletteOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={closeCommandPalette}
-            className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-light-on-surface/40"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Command palette"
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl overflow-hidden"
+      {/* Command Palette Modal (Cmd+K, shadcn Dialog) */}
+      <Dialog open={commandPaletteOpen} onOpenChange={(open) => (!open ? closeCommandPalette() : openCommandPalette())}>
+        <DialogContent
+          hideClose
+          aria-label="Command palette"
+          className="top-[14%] translate-y-0 max-w-xl p-0 gap-0 overflow-hidden"
+        >
+          <DialogTitle className="sr-only">Command palette</DialogTitle>
+          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-light-border dark:border-dark-border">
+            <Search className="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" />
+            <input
+              type="text"
+              autoFocus
+              value={commandQuery}
+              onChange={(e) => setCommandQuery(e.target.value)}
+              placeholder="Type a command or search projects, tasks, docs..."
+              className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted"
+            />
+            <button
+              type="button"
+              onClick={closeCommandPalette}
+              className="px-2 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
             >
-              <div className="flex items-center gap-2.5 px-4 py-3 border-b border-light-border dark:border-dark-border">
-                <Search className="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" />
-                <input
-                  type="text"
-                  autoFocus
-                  value={commandQuery}
-                  onChange={(e) => setCommandQuery(e.target.value)}
-                  placeholder="Type a command or search projects, tasks, docs..."
-                  className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted"
-                />
-                <button
-                  type="button"
-                  onClick={closeCommandPalette}
-                  className="px-2 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
-                >
-                  ESC
-                </button>
-              </div>
-              <div className="p-2 flex flex-col gap-1 max-h-80 overflow-y-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeCommandPalette();
-                    openCreateTaskModal('task');
-                  }}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <CirclePlus className="w-4 h-4 text-light-primary dark:text-dark-primary" />
-                    <span className="font-label text-label-md">Create new task</span>
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    C
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeCommandPalette();
-                    toggleTheme();
-                  }}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Contrast className="w-4 h-4 text-amber" />
-                    <span className="font-label text-label-md">Toggle Light / Dark theme</span>
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    ⌘T
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeCommandPalette();
-                    toggleTimer();
-                  }}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Timer className="w-4 h-4 text-mint" />
-                    <span className="font-label text-label-md">Toggle active timer</span>
-                  </span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    ⌘⇧S
-                  </span>
-                </button>
+              ESC
+            </button>
+          </div>
+          <div className="p-2 flex flex-col gap-1 max-h-80 overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => {
+                closeCommandPalette();
+                openCreateTaskModal('task');
+              }}
+              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <CirclePlus className="w-4 h-4 text-light-primary dark:text-dark-primary" />
+                <span className="font-label text-label-md">Create new task</span>
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                C
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                closeCommandPalette();
+                toggleTheme();
+              }}
+              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <Contrast className="w-4 h-4 text-amber" />
+                <span className="font-label text-label-md">Toggle Light / Dark theme</span>
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                ⌘T
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                closeCommandPalette();
+                toggleTimer();
+              }}
+              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
+            >
+              <span className="flex items-center gap-2.5">
+                <Timer className="w-4 h-4 text-mint" />
+                <span className="font-label text-label-md">Toggle active timer</span>
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                ⌘⇧S
+              </span>
+            </button>
 
-                {commandResults.taskMatches.length > 0 && (
-                  <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
-                    <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Tasks
-                    </span>
-                    {commandResults.taskMatches.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            closeCommandPalette();
-                            router.push(`/tasks/${t.key}`);
-                          }}
-                          className="flex items-center gap-2.5 min-w-0 flex-1 text-left py-0.5"
-                        >
-                          <Rocket className="w-4 h-4 text-sky shrink-0" />
-                          <span className="font-label text-label-md truncate">
-                            {t.key}: {t.title}
-                          </span>
-                        </button>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              closeCommandPalette();
-                              openTaskDrawer(t.key);
-                            }}
-                            className="px-2 py-0.5 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary"
-                          >
-                            Peek
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              closeCommandPalette();
-                              router.push(`/tasks/${t.key}`);
-                            }}
-                            className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-mono text-mono-sm"
-                          >
-                            Page
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {commandResults.docMatches.length > 0 && (
-                  <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
-                    <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Docs
-                    </span>
-                    {commandResults.docMatches.map((d) => (
+            {commandResults.taskMatches.length > 0 && (
+              <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
+                <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Tasks
+                </span>
+                {commandResults.taskMatches.map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeCommandPalette();
+                        router.push(`/tasks/${t.key}`);
+                      }}
+                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left py-0.5"
+                    >
+                      <Rocket className="w-4 h-4 text-sky shrink-0" />
+                      <span className="font-label text-label-md truncate">
+                        {t.key}: {t.title}
+                      </span>
+                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
-                        key={d.id}
                         type="button"
                         onClick={() => {
-                          setActiveDocId(d.id);
                           closeCommandPalette();
-                          router.push('/docs');
+                          openTaskDrawer(t.key);
                         }}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
+                        className="px-2 py-0.5 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary"
                       >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <FileText className="w-4 h-4 text-lavender shrink-0" />
-                          <span className="font-label text-label-md truncate">{d.title}</span>
-                        </span>
-                        <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0">
-                          Doc
-                        </span>
+                        Peek
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeCommandPalette();
+                          router.push(`/tasks/${t.key}`);
+                        }}
+                        className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-mono text-mono-sm"
+                      >
+                        Page
+                      </button>
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
 
-      {/* Sliding Task Detail Drawer */}
-      <AnimatePresence>
-        {selectedTask && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closeTaskDrawer}
-              className="fixed inset-0 z-40 bg-light-on-surface/30"
-            />
-            <motion.aside
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-light-surface dark:bg-dark-surface border-l border-light-border dark:border-dark-border shadow-2xl p-6 flex flex-col justify-between overflow-y-auto"
-            >
+            {commandResults.docMatches.length > 0 && (
+              <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
+                <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Docs
+                </span>
+                {commandResults.docMatches.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveDocId(d.id);
+                      closeCommandPalette();
+                      router.push('/docs');
+                    }}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <FileText className="w-4 h-4 text-lavender shrink-0" />
+                      <span className="font-label text-label-md truncate">{d.title}</span>
+                    </span>
+                    <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0">
+                      Doc
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Sliding Task Detail Drawer (shadcn Sheet) */}
+      <Sheet open={Boolean(selectedTask)} onOpenChange={(open) => (!open ? closeTaskDrawer() : undefined)}>
+        <SheetContent hideClose aria-label="Task detail drawer">
+          {selectedTask && (
+            <>
               <div className="flex flex-col gap-5">
                 <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary">
                       {selectedTask.key}
                     </span>
-                    {selectedTask.kind === 'bug' && (
-                      <span className="px-2 py-0.5 rounded bg-coral-container text-on-coral-container font-label text-label-sm">
-                        Bug
-                      </span>
-                    )}
+                    {selectedTask.kind === 'bug' && <Badge variant="coral">Bug</Badge>}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -1292,6 +1253,7 @@ export function AppShell({ children }: AppShellProps) {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
+                  <SheetTitle className="sr-only">{selectedTask.title}</SheetTitle>
                   <input
                     type="text"
                     value={selectedTask.title}
@@ -1299,9 +1261,9 @@ export function AppShell({ children }: AppShellProps) {
                     aria-label="Task title"
                     className="w-full bg-transparent border-0 focus:outline-none font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
                   />
-                  <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  <SheetDescription>
                     {selectedTask.projectName} · {selectedTask.dueDetail}
-                  </p>
+                  </SheetDescription>
                 </div>
 
                 {/* Status & Priority Selectors */}
@@ -1404,7 +1366,7 @@ export function AppShell({ children }: AppShellProps) {
                 {/* Comments */}
                 <div className="flex flex-col gap-2.5">
                   <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                    Activity & comments
+                    Activity &amp; comments
                   </span>
                   {selectedTask.comments.map((c) => {
                     const author = TEAM_MEMBERS[c.authorId] || TEAM_MEMBERS.maya;
@@ -1444,361 +1406,276 @@ export function AppShell({ children }: AppShellProps) {
                       placeholder="Add a comment..."
                       className="flex-1 h-8 text-body-sm"
                     />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-label text-label-sm hover:border-lavender"
-                    >
+                    <Button type="submit" variant="outline" size="sm">
                       Post
-                    </button>
+                    </Button>
                   </form>
                 </div>
               </div>
 
               <div className="pt-4 mt-4 border-t border-light-border dark:border-dark-border flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={closeTaskDrawer}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-                >
+                <Button variant="outline" onClick={closeTaskDrawer}>
                   Close
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   onClick={() => {
                     toggleTaskComplete(selectedTask.id);
                     closeTaskDrawer();
                   }}
-                  className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90"
                 >
                   {selectedTask.completed ? 'Reopen task' : 'Mark complete'}
-                </button>
+                </Button>
               </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
 
-      {/* Create Task / Bug Modal */}
-      {createTaskModalOpen && (
-        <div
-          onClick={closeCreateTaskModal}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/40"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl p-5 flex flex-col gap-4"
+      {/* Create Task / Bug Modal (shadcn Dialog) */}
+      <Dialog
+        open={createTaskModalOpen}
+        onOpenChange={(open) => (!open ? closeCreateTaskModal() : openCreateTaskModal(createTaskModalDefaultKind))}
+      >
+        <DialogContent aria-label={createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 pr-8">
+              {createTaskModalDefaultKind === 'bug' ? (
+                <Bug className="w-5 h-5 text-coral" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+              )}
+              <span>{createTaskModalDefaultKind === 'bug' ? 'Log bug report' : 'Create new task'}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newTaskTitle.trim()) return;
+              createTask({
+                title: newTaskTitle,
+                description: newTaskDesc,
+                projectId: newTaskProject || workspaceProjects[0]?.id || 'proj-core',
+                priority: newTaskPriority,
+                kind: createTaskModalDefaultKind,
+                dueLabel: newTaskDue,
+              });
+              setNewTaskTitle('');
+              setNewTaskDesc('');
+              closeCreateTaskModal();
+            }}
+            className="flex flex-col gap-3"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {createTaskModalDefaultKind === 'bug' ? (
-                  <Bug className="w-5 h-5 text-coral" />
-                ) : (
-                  <CheckCircle2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
-                )}
-                <h2 className="font-headline text-headline-md">
-                  {createTaskModalDefaultKind === 'bug' ? 'Log bug report' : 'Create new task'}
-                </h2>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Title</span>
+              <Input
+                type="text"
+                required
+                autoFocus
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                placeholder={
+                  createTaskModalDefaultKind === 'bug'
+                    ? 'e.g. Fix OAuth redirect on Safari'
+                    : 'e.g. Ship sprint velocity chart'
+                }
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md">Project</span>
+                <StyledSelect
+                  ariaLabel="Project"
+                  value={newTaskProject || workspaceProjects[0]?.id || 'proj-core'}
+                  onValueChange={setNewTaskProject}
+                  className="w-full bg-light-background dark:bg-dark-background"
+                  options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
+                />
               </div>
-              <button
-                type="button"
-                onClick={closeCreateTaskModal}
-                aria-label="Close modal"
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md">Priority</span>
+                <StyledSelect
+                  ariaLabel="Priority"
+                  value={newTaskPriority}
+                  onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
+                  className="w-full bg-light-background dark:bg-dark-background"
+                  options={[
+                    { value: 'Urgent', label: 'Urgent' },
+                    { value: 'High', label: 'High' },
+                    { value: 'Medium', label: 'Medium' },
+                    { value: 'Low', label: 'Low' },
+                  ]}
+                />
+              </div>
             </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newTaskTitle.trim()) return;
-                createTask({
-                  title: newTaskTitle,
-                  description: newTaskDesc,
-                  projectId: newTaskProject || workspaceProjects[0]?.id || 'proj-core',
-                  priority: newTaskPriority,
-                  kind: createTaskModalDefaultKind,
-                  dueLabel: newTaskDue,
-                });
-                setNewTaskTitle('');
-                setNewTaskDesc('');
-                closeCreateTaskModal();
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Title</span>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder={
-                    createTaskModalDefaultKind === 'bug'
-                      ? 'e.g. Fix OAuth redirect on Safari'
-                      : 'e.g. Ship sprint velocity chart'
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Due</span>
+              <StyledSelect
+                ariaLabel="Due date"
+                value={newTaskDue}
+                onValueChange={setNewTaskDue}
+                className="w-full bg-light-background dark:bg-dark-background"
+                options={[
+                  { value: 'Today', label: 'Today' },
+                  { value: 'Dec 4', label: 'Dec 4' },
+                  { value: 'Dec 6', label: 'Dec 6' },
+                  { value: 'Dec 10', label: 'Dec 10' },
+                ]}
+              />
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Notes</span>
+              <Textarea
+                rows={2}
+                value={newTaskDesc}
+                onChange={(e) => setNewTaskDesc(e.target.value)}
+                placeholder="Optional details or acceptance criteria..."
+              />
+            </label>
+            <DialogFooter>
+              <Button variant="outline" onClick={closeCreateTaskModal}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                {createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Project Modal (shadcn Dialog) */}
+      <Dialog
+        open={createProjectModalOpen}
+        onOpenChange={(open) => (!open ? closeCreateProjectModal() : openCreateProjectModal())}
+      >
+        <DialogContent aria-label="Create project">
+          <DialogHeader>
+            <DialogTitle className="pr-8">Create project</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newProjName.trim()) return;
+              createProject({
+                name: newProjName,
+                category: newProjCategory,
+                description: newProjDesc,
+              });
+              setNewProjName('');
+              setNewProjDesc('');
+              closeCreateProjectModal();
+            }}
+            className="flex flex-col gap-3"
+          >
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Project name</span>
+              <Input
+                type="text"
+                required
+                autoFocus
+                value={newProjName}
+                onChange={(e) => setNewProjName(e.target.value)}
+                placeholder="e.g. Mobile Sync Daemon"
+              />
+            </label>
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Category</span>
+              <StyledSelect
+                ariaLabel="Project category"
+                value={newProjCategory}
+                onValueChange={(v) => setNewProjCategory(v as WorkspaceCategory)}
+                className="w-full bg-light-background dark:bg-dark-background"
+                options={[
+                  { value: 'Professional', label: 'Professional' },
+                  { value: 'Freelance', label: 'Freelance' },
+                  { value: 'Personal', label: 'Personal' },
+                ]}
+              />
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Description</span>
+              <Textarea
+                rows={2}
+                value={newProjDesc}
+                onChange={(e) => setNewProjDesc(e.target.value)}
+                placeholder="Short summary of project deliverables..."
+              />
+            </label>
+            <DialogFooter>
+              <Button variant="outline" onClick={closeCreateProjectModal}>
+                Cancel
+              </Button>
+              <Button type="submit">Create project</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Workspace Settings Modal (shadcn Dialog) */}
+      <Dialog
+        open={settingsModalOpen}
+        onOpenChange={(open) => (!open ? closeSettingsModal() : openSettingsModal())}
+      >
+        <DialogContent aria-label="Workspace settings">
+          <DialogHeader>
+            <DialogTitle className="pr-8">Workspace settings</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
+              <div>
+                <span className="font-label text-label-md block">Workspace Invite Code</span>
+                <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  {activeWorkspace.inviteCode}
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(activeWorkspace.inviteCode).catch(() => {});
                   }
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md">Project</span>
-                  <StyledSelect
-                    ariaLabel="Project"
-                    value={newTaskProject || workspaceProjects[0]?.id || 'proj-core'}
-                    onValueChange={setNewTaskProject}
-                    className="w-full bg-light-background dark:bg-dark-background"
-                    options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md">Priority</span>
-                  <StyledSelect
-                    ariaLabel="Priority"
-                    value={newTaskPriority}
-                    onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
-                    className="w-full bg-light-background dark:bg-dark-background"
-                    options={[
-                      { value: 'Urgent', label: 'Urgent' },
-                      { value: 'High', label: 'High' },
-                      { value: 'Medium', label: 'Medium' },
-                      { value: 'Low', label: 'Low' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Due</span>
-                <StyledSelect
-                  ariaLabel="Due date"
-                  value={newTaskDue}
-                  onValueChange={setNewTaskDue}
-                  className="w-full bg-light-background dark:bg-dark-background"
-                  options={[
-                    { value: 'Today', label: 'Today' },
-                    { value: 'Dec 4', label: 'Dec 4' },
-                    { value: 'Dec 6', label: 'Dec 6' },
-                    { value: 'Dec 10', label: 'Dec 10' },
-                  ]}
-                />
-              </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Notes</span>
-                <Textarea
-                  rows={2}
-                  value={newTaskDesc}
-                  onChange={(e) => setNewTaskDesc(e.target.value)}
-                  placeholder="Optional details or acceptance criteria..."
-                />
-              </label>
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
-                <button
-                  type="button"
-                  onClick={closeCreateTaskModal}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-                >
-                  {createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Create Project Modal */}
-      {createProjectModalOpen && (
-        <div
-          onClick={closeCreateProjectModal}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/40"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create project"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl p-5 flex flex-col gap-4"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Create project</h2>
-              <button
-                type="button"
-                onClick={closeCreateProjectModal}
-                aria-label="Close modal"
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
+                  showToast('Copied invite code');
+                }}
               >
-                <X className="w-5 h-5" />
-              </button>
+                Copy
+              </Button>
             </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newProjName.trim()) return;
-                createProject({
-                  name: newProjName,
-                  category: newProjCategory,
-                  description: newProjDesc,
-                });
-                setNewProjName('');
-                setNewProjDesc('');
-                closeCreateProjectModal();
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Project name</span>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  value={newProjName}
-                  onChange={(e) => setNewProjName(e.target.value)}
-                  placeholder="e.g. Mobile Sync Daemon"
-                />
-              </label>
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Category</span>
-                <StyledSelect
-                  ariaLabel="Project category"
-                  value={newProjCategory}
-                  onValueChange={(v) => setNewProjCategory(v as WorkspaceCategory)}
-                  className="w-full bg-light-background dark:bg-dark-background"
-                  options={[
-                    { value: 'Professional', label: 'Professional' },
-                    { value: 'Freelance', label: 'Freelance' },
-                    { value: 'Personal', label: 'Personal' },
-                  ]}
-                />
+            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
+              <div>
+                <span className="font-label text-label-md block">Appearance</span>
+                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Current theme: {theme === 'dark' ? 'Dark mode' : 'Light mode'}
+                </span>
               </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Description</span>
-                <Textarea
-                  rows={2}
-                  value={newProjDesc}
-                  onChange={(e) => setNewProjDesc(e.target.value)}
-                  placeholder="Short summary of project deliverables..."
-                />
-              </label>
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
-                <button
-                  type="button"
-                  onClick={closeCreateProjectModal}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-                >
-                  Create project
-                </button>
+              <Button variant="outline" size="sm" onClick={toggleTheme}>
+                Switch
+              </Button>
+            </div>
+            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
+              <div>
+                <span className="font-label text-label-md block">Demo Workspace Data</span>
+                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Restore initial tasks, docs, and projects
+                </span>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Workspace Settings Modal */}
-      {settingsModalOpen && (
-        <div
-          onClick={closeSettingsModal}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/40"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Workspace settings"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl p-5 flex flex-col gap-4"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Workspace settings</h2>
-              <button
-                type="button"
-                onClick={closeSettingsModal}
-                aria-label="Close settings"
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  resetDemoData();
+                  closeSettingsModal();
+                }}
               >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex flex-col gap-3">
-              <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-                <div>
-                  <span className="font-label text-label-md block">Workspace Invite Code</span>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {activeWorkspace.inviteCode}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                      navigator.clipboard.writeText(activeWorkspace.inviteCode).catch(() => {});
-                    }
-                    showToast('Copied invite code');
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm"
-                >
-                  Copy
-                </button>
-              </div>
-              <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-                <div>
-                  <span className="font-label text-label-md block">Appearance</span>
-                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    Current theme: {theme === 'dark' ? 'Dark mode' : 'Light mode'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm"
-                >
-                  Switch
-                </button>
-              </div>
-              <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-                <div>
-                  <span className="font-label text-label-md block">Demo Workspace Data</span>
-                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    Restore initial tasks, docs, and projects
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetDemoData();
-                    closeSettingsModal();
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-coral/50 text-on-coral-container dark:text-coral font-label text-label-sm"
-                >
-                  Reset
-                </button>
-              </div>
-            </div>
-            <div className="flex justify-end pt-3 border-t border-light-border dark:border-dark-border">
-              <button
-                type="button"
-                onClick={closeSettingsModal}
-                className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-              >
-                Done
-              </button>
+                Reset
+              </Button>
             </div>
           </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button onClick={closeSettingsModal}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ToastBanner message={toastMessage} />
     </div>

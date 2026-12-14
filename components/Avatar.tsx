@@ -1,8 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
+import mayaAvatarImg from '@/src/assets/images/avatar_maya_lin_1797246021329.jpg';
+import alexAvatarImg from '@/src/assets/images/avatar_alex_rivera_1797246021115.jpg';
+import samiraAvatarImg from '@/src/assets/images/avatar_samira_okafor_1797246021757.jpg';
 import { TEAM_MEMBERS } from '@/lib/seed-data';
+
+const LOCAL_AVATARS: Record<string, StaticImageData> = {
+  maya: mayaAvatarImg,
+  alex: alexAvatarImg,
+  samira: samiraAvatarImg,
+};
 
 interface AvatarProps {
   memberId: string;
@@ -31,8 +40,9 @@ export function Avatar({ memberId, size = 'md', ring = false, className = '' }: 
   const sizeClass = SIZE_CLASSES[size];
   const sizePx = SIZE_PX[size];
   const ringClass = ring ? 'ring-2 ring-light-surface dark:ring-dark-surface' : 'border border-light-border dark:border-dark-border';
+  const avatarSrc = LOCAL_AVATARS[member.id] || member.avatarUrl;
 
-  if (imgError || !member.avatarUrl) {
+  if (imgError || !avatarSrc) {
     return (
       <span
         title={member.name}
@@ -45,7 +55,7 @@ export function Avatar({ memberId, size = 'md', ring = false, className = '' }: 
 
   return (
     <Image
-      src={member.avatarUrl}
+      src={avatarSrc}
       alt={member.name}
       width={sizePx}
       height={sizePx}

@@ -10,12 +10,9 @@ import {
   WorkspaceItem,
 } from '@/types/ordexa';
 
-export const AVATAR_MAYA =
-  'https://lh3.googleusercontent.com/aida/ALJJyrAMkDXs5HYAWzvAzK9I2oM2HKj6kXMShJMYvInwqlXFE019E90WauzDcax0ABLs7bi6ypai8k41ZpXlUBr_Hhn5qd6AZkJ5kajiBd4YyvGYa9bLlMcQxocxL0kQ3UJpHz7WUPfZtfZejnDHdODEzFolJ8X1rnflONTLNQvWrruR1beBN0dtkJf1QVI5lANKRU6jcE9xH3ryJ24R3jBqW6gfoALQYXobSiopquEXbVhS63PYt2o';
-export const AVATAR_ALEX =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBV_82SKlMyn28OgpV4uX8-_oT25DAevBN8RJDfY1xblSEyjgAFJeZ6zgTD0IDdJxFVITI4RHY6Q2FAV-ECuQkpD7Mx7OSmEEYyrH09UOjQrxN9nLbWV4FW61nduzMENvb9Uv-diuy4D30HPivrx-DFU5gCd1Qtb1QkL8T1Ch2w60Mg3sKYH-EpA-2PFN0m11DGeiNEeL89pHepJEt7Nk_jccOL1FwGZu5dvKViFvw1xlqnJ6s';
-export const AVATAR_SAMIRA =
-  'https://lh3.googleusercontent.com/aida/ALJJyrDfVr0W-K5Ty_vkk3Pb0ROfD-iBAAyPqqhxRaKtPCaDTUAPyI9OvXQa416WKf5pWWMQbjjRw0KPvmcNmy9zN7ZZuJ_bSST0xAFBdpC_gNSBRR9fjul_hRXtCLjgx4yBfvJTBpIHTbzn49f6o3Dv22pPsDjvUv5GWxk5WyNcy84d-FmL52101jJjLccKdjR4OJizTCBIy_SoSolUFRgJh-N9CvhbzuTUJ8X92L_b9_xdKtfz1MQ';
+export const AVATAR_MAYA = '';
+export const AVATAR_ALEX = '';
+export const AVATAR_SAMIRA = '';
 
 export const TEAM_MEMBERS: Record<string, TeamMember> = {
   maya: {

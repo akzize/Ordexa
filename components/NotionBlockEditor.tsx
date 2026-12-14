@@ -240,7 +240,7 @@ export function NotionBlockEditor({
   useEffect(() => {
     if (!slashState || !slashMenuListRef.current) return;
     const item = slashMenuListRef.current.querySelector<HTMLElement>(`[data-slash-idx="${clampedSlashIdx}"]`);
-    if (item) {
+    if (item && typeof item.scrollIntoView === 'function') {
       item.scrollIntoView({ block: 'nearest' });
     }
   }, [clampedSlashIdx, slashState]);

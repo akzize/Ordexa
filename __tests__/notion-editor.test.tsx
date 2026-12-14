@@ -1,0 +1,63 @@
+import React, { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { NotionBlockEditor } from '@/components/NotionBlockEditor';
+import { INITIAL_TASKS } from '@/lib/seed-data';
+import { DocBlock } from '@/types/ordexa';
+
+describe('NotionBlockEditor', () => {
+  it('filters slash commands as user types and converts block to Heading 1 on Enter', () => {
+    function EditorHarness() {
+      const [blocks, setBlocks] = useState<DocBlock[]>([
+        { id: 'b-1', type: 'paragraph', content: '' },
+      ]);
+
+      return (
+        <div>
+          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={INITIAL_TASKS} />
+          <span data-testid="block-type">{blocks[0]?.type}</span>
+        </div>
+      );
+    }
+
+    render(<EditorHarness />);
+
+    const input = screen.getByPlaceholderText("Type '/' for commands, or start writing...");
+    fireEvent.change(input, { target: { value: '/h1', selectionStart: 3 } });
+
+    expect(screen.getByText('Heading 1')).toBeInTheDocument();
+    expect(screen.queryByText('Callout')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByTestId('block-type')).toHaveTextContent('heading1');
+  });
+
+  it('toggles checklist item state via shadcn Checkbox', () => {
+    function ChecklistHarness() {
+      const [blocks, setBlocks] = useState<DocBlock[]>([
+        {
+          id: 'c-1',
+          type: 'checklist',
+          content: '',
+          checklistItems: [{ id: 'chk-1', text: 'Verify Vitest run', checked: false }],
+        },
+      ]);
+
+      return (
+        <div>
+          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={INITIAL_TASKS} />
+          <span data-testid="todo-done">
+            {blocks[0]?.checklistItems?.[0]?.checked ? 'true' : 'false'}
+          </span>
+        </div>
+      );
+    }
+
+    render(<ChecklistHarness />);
+
+    expect(screen.getByTestId('todo-done')).toHaveTextContent('false');
+    const checkbox = screen.getByRole('checkbox');
+    fireEvent.click(checkbox);
+    expect(screen.getByTestId('todo-done')).toHaveTextContent('true');
+  });
+});

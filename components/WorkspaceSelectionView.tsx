@@ -14,13 +14,20 @@ import {
   Search,
   Sun,
   Terminal,
-  X,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
 import { FolderDoodleIllustration } from '@/components/Doodles';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { WorkspaceCategory } from '@/types/ordexa';
 
 export function WorkspaceSelectionView() {
@@ -245,164 +252,108 @@ export function WorkspaceSelectionView() {
         </div>
       </footer>
 
-      {/* Create Workspace Modal */}
-      {createOpen && (
-        <div
-          onClick={() => setCreateOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/40"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create workspace"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl p-5 flex flex-col gap-4"
+      {/* Create Workspace Modal (shadcn Dialog) */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent aria-label="Create workspace">
+          <DialogHeader>
+            <DialogTitle className="pr-8">Create workspace</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!wsName.trim()) return;
+              createWorkspace(wsName, wsCategory, wsDesc);
+              setCreateOpen(false);
+              setWsName('');
+              setWsDesc('');
+              router.push('/');
+            }}
+            className="flex flex-col gap-3"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Create workspace</h2>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                aria-label="Close modal"
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Workspace name</span>
+              <Input
+                type="text"
+                required
+                autoFocus
+                value={wsName}
+                onChange={(e) => setWsName(e.target.value)}
+                placeholder="e.g. Studio Violet"
+              />
+            </label>
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Category</span>
+              <StyledSelect
+                ariaLabel="Workspace category"
+                value={wsCategory}
+                onValueChange={(v) => setWsCategory(v as WorkspaceCategory)}
+                className="w-full bg-light-background dark:bg-dark-background"
+                options={[
+                  { value: 'Professional', label: 'Professional' },
+                  { value: 'Freelance', label: 'Freelance' },
+                  { value: 'Personal', label: 'Personal' },
+                ]}
+              />
             </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!wsName.trim()) return;
-                createWorkspace(wsName, wsCategory, wsDesc);
-                setCreateOpen(false);
-                setWsName('');
-                setWsDesc('');
-                router.push('/');
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Workspace name</span>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  value={wsName}
-                  onChange={(e) => setWsName(e.target.value)}
-                  placeholder="e.g. Studio Violet"
-                />
-              </label>
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Category</span>
-                <StyledSelect
-                  ariaLabel="Workspace category"
-                  value={wsCategory}
-                  onValueChange={(v) => setWsCategory(v as WorkspaceCategory)}
-                  className="w-full bg-light-background dark:bg-dark-background"
-                  options={[
-                    { value: 'Professional', label: 'Professional' },
-                    { value: 'Freelance', label: 'Freelance' },
-                    { value: 'Personal', label: 'Personal' },
-                  ]}
-                />
-              </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Description</span>
-                <Input
-                  type="text"
-                  value={wsDesc}
-                  onChange={(e) => setWsDesc(e.target.value)}
-                  placeholder="Optional focus area..."
-                />
-              </label>
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-                >
-                  Create workspace
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Description</span>
+              <Input
+                type="text"
+                value={wsDesc}
+                onChange={(e) => setWsDesc(e.target.value)}
+                placeholder="Optional focus area..."
+              />
+            </label>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Create workspace</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Join with Invite Code Modal */}
-      {joinOpen && (
-        <div
-          onClick={() => setJoinOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-on-surface/40"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Join workspace with invite code"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl p-5 flex flex-col gap-4"
+      {/* Join with Invite Code Modal (shadcn Dialog) */}
+      <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
+        <DialogContent aria-label="Join workspace with invite code">
+          <DialogHeader>
+            <DialogTitle className="pr-8">Join with invite code</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (joinWorkspaceByCode(inviteCode)) {
+                setJoinOpen(false);
+                setInviteCode('');
+                router.push('/');
+              } else {
+                showToast('Enter at least 4 characters');
+              }
+            }}
+            className="flex flex-col gap-3"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-md">Join with invite code</h2>
-              <button
-                type="button"
-                onClick={() => setJoinOpen(false)}
-                aria-label="Close modal"
-                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (joinWorkspaceByCode(inviteCode)) {
-                  setJoinOpen(false);
-                  setInviteCode('');
-                  router.push('/');
-                } else {
-                  showToast('Enter at least 4 characters');
-                }
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Invite code</span>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="Try ACME-2026 or NORTH-88"
-                  className="font-mono text-mono-md uppercase"
-                />
-              </label>
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
-                <button
-                  type="button"
-                  onClick={() => setJoinOpen(false)}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
-                >
-                  Join workspace
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-md">Invite code</span>
+              <Input
+                type="text"
+                required
+                autoFocus
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Try ACME-2026 or NORTH-88"
+                className="font-mono text-mono-md uppercase"
+              />
+            </label>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setJoinOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">Join workspace</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
