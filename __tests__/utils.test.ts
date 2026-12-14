@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { cn } from '@/lib/utils';
 import { emitRouteTransitionStart, ROUTE_START_EVENT } from '@/lib/useTransitionRouter';
@@ -14,6 +15,18 @@ describe('cn utility', () => {
   it('merges conditional classes and resolves conflicting Tailwind utilities', () => {
     expect(cn('px-2 py-1', false && 'hidden', 'px-4')).toBe('py-1 px-4');
     expect(cn('text-sm', undefined, null, 'font-semibold')).toBe('text-sm font-semibold');
+  });
+
+  it('treats every typography token in globals.css as a size, not a color', () => {
+    const css = readFileSync('app/globals.css', 'utf8');
+    const sizes = [...css.matchAll(/^\.(text-[a-z-]+) \{/gm)].map((m) => m[1]);
+    expect(sizes.length).toBeGreaterThan(0);
+
+    for (const size of sizes) {
+      expect(cn(size, 'text-light-on-primary')).toBe(`${size} text-light-on-primary`);
+      expect(cn('text-light-on-primary', size)).toBe(`text-light-on-primary ${size}`);
+    }
+    expect(cn('text-label-md', 'text-label-sm')).toBe('text-label-sm');
   });
 });
 
