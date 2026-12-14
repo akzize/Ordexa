@@ -152,6 +152,7 @@ export interface CalendarEvent {
 
 export interface NotificationItem {
   id: string;
+  workspaceId: string;
   authorId: string;
   message: string;
   highlight?: string;
@@ -164,6 +165,7 @@ export interface NotificationItem {
 
 export interface ActivityItem {
   id: string;
+  workspaceId: string;
   actorId: string;
   actionPrefix: string;
   highlight: string;

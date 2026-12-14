@@ -38,6 +38,14 @@ function formatHoursMinutes(sec: number) {
   return `${hrs}h ${mins}m`;
 }
 
+function EmptyNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="py-1 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+      {children}
+    </p>
+  );
+}
+
 export function WorkspaceDashboardView() {
   const router = useTransitionRouter();
   const {
@@ -463,6 +471,7 @@ export function WorkspaceDashboardView() {
 
           {/* Project Time Breakdown */}
           <div className="flex flex-col gap-2.5">
+            {timeEntries.length === 0 && <EmptyNote>No time logged yet</EmptyNote>}
             {timeEntries.slice(0, 3).map((entry) => {
               const pct = Math.min(100, Math.round((entry.durationSeconds / Math.max(1, activeTimeTotalSeconds)) * 100));
               const barCls =
@@ -512,6 +521,7 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="divide-y divide-light-border dark:divide-dark-border">
+              {upcomingTasks.length === 0 && <EmptyNote>No tasks yet</EmptyNote>}
               {upcomingTasks.map((task) => {
                 const statusText =
                   task.status === 'in-progress'
@@ -607,6 +617,7 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="flex flex-col gap-2">
+              {openBugs.length === 0 && <EmptyNote>No open bugs</EmptyNote>}
               {openBugs.map((bug) => {
                 const keyColor =
                   bug.priority === 'High' || bug.priority === 'Urgent'
@@ -776,6 +787,7 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="flex flex-col gap-1.5">
+              {workspaceDocs.length === 0 && <EmptyNote>No documents yet</EmptyNote>}
               {workspaceDocs.slice(0, 2).map((doc, idx) => (
                 <button
                   key={doc.id}
@@ -823,6 +835,7 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="flex flex-col gap-3">
+              {activities.length === 0 && <EmptyNote>No activity yet</EmptyNote>}
               {activities.slice(0, 4).map((act) => (
                 <div key={act.id} className="flex items-start gap-2.5">
                   <Avatar memberId={act.actorId} size="md" className="mt-0.5" />

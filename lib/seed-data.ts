@@ -892,6 +892,7 @@ export const INITIAL_CALENDAR_EVENTS: CalendarEvent[] = [
 export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif-1',
+    workspaceId: 'ws-acme',
     authorId: 'alex',
     message: 'Alex mentioned you in',
     highlight: 'ORD-248',
@@ -902,6 +903,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'notif-2',
+    workspaceId: 'ws-acme',
     authorId: 'samira',
     message: 'Samira merged PR #412 into',
     highlight: 'main',
@@ -911,6 +913,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: 'notif-3',
+    workspaceId: 'ws-acme',
     authorId: 'maya',
     message: 'API Auth Architecture RFC approved in',
     highlight: 'Docs',
@@ -924,6 +927,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 export const INITIAL_ACTIVITY: ActivityItem[] = [
   {
     id: 'act-1',
+    workspaceId: 'ws-acme',
     actorId: 'samira',
     actionPrefix: 'Samira merged',
     highlight: 'PR #412',
@@ -933,6 +937,7 @@ export const INITIAL_ACTIVITY: ActivityItem[] = [
   },
   {
     id: 'act-2',
+    workspaceId: 'ws-acme',
     actorId: 'alex',
     actionPrefix: 'Alex completed',
     highlight: 'Empty state doodles',
@@ -942,6 +947,7 @@ export const INITIAL_ACTIVITY: ActivityItem[] = [
   },
   {
     id: 'act-3',
+    workspaceId: 'ws-acme',
     actorId: 'maya',
     actionPrefix: 'Maya logged',
     highlight: '2h 15m',

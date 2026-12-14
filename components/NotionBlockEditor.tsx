@@ -1143,7 +1143,27 @@ export function NotionBlockEditor({
 
           if (block.type === 'task-embed') {
             const linked = tasks.find((t) => t.key === block.embeddedTaskKey) || tasks[0];
-            if (!linked) return null;
+            if (!linked) {
+              return (
+                <div key={block.id} className="group relative flex items-start gap-1.5">
+                  {renderBlockGutter(block, idx)}
+                  <div className="relative flex-1 min-w-0 p-4 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center justify-between gap-3">
+                    <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                      No tasks in this workspace to link yet
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteBlock(block.id)}
+                      aria-label="Delete task embed"
+                      className="p-1 rounded text-light-on-surface-muted hover:text-coral"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    {renderSlashMenu(block.id)}
+                  </div>
+                </div>
+              );
+            }
             return (
               <div key={block.id} className="group relative flex items-start gap-1.5">
                 {renderBlockGutter(block, idx)}

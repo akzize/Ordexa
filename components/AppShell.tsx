@@ -529,8 +529,8 @@ export function AppShell({ children }: AppShellProps) {
             />
           </nav>
 
-          {/* Favorites */}
-          {!sidebarCollapsed && (
+          {/* Favorites (demo links, only where the linked doc exists) */}
+          {!sidebarCollapsed && workspaceDocs.some((d) => d.id === 'doc-auth-rfc') && (
             <div className="flex flex-col gap-1 pt-2 border-t border-light-border dark:border-dark-border">
               <div className="px-3 py-1 flex items-center justify-between">
                 <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
@@ -755,7 +755,7 @@ export function AppShell({ children }: AppShellProps) {
               href="/workspaces"
               className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap"
             >
-              {pathname === '/docs' ? 'Ordexa Core v2' : activeWorkspace.name}
+              {activeWorkspace.name}
             </Link>
             <ChevronRight className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
             {pathname === '/docs' ? (
@@ -765,7 +765,7 @@ export function AppShell({ children }: AppShellProps) {
                 </span>
                 <ChevronRight className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
                 <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                  {activeDoc?.title || 'API Auth Architecture RFC'}
+                  {activeDoc ? activeDoc.title || 'Untitled page' : 'No pages yet'}
                 </span>
               </>
             ) : isTaskDetailRoute ? (
@@ -895,6 +895,11 @@ export function AppShell({ children }: AppShellProps) {
                   </button>
                 </div>
                 <div className="flex flex-col gap-3 pt-3">
+                  {notifications.length === 0 && (
+                    <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                      No notifications yet
+                    </p>
+                  )}
                   {notifications.map((n) => (
                     <button
                       key={n.id}
@@ -960,6 +965,11 @@ export function AppShell({ children }: AppShellProps) {
               </button>
             </div>
             <div className="flex flex-col gap-3 pt-3">
+              {notifications.length === 0 && (
+                <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  No notifications yet
+                </p>
+              )}
               {notifications.map((n) => (
                 <button
                   key={n.id}
