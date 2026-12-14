@@ -66,6 +66,12 @@ const DEFAULT_STATE: PersistedState = {
   timerTaskTitle: 'Auth middleware refactor',
 };
 
+// Notifications and activity saved before they had a workspaceId came from the demo workspace.
+function withWorkspaceId<T extends { workspaceId: string }>(items: T[]): T[] {
+  return items.map((item) => (item.workspaceId ? item : { ...item, workspaceId: 'ws-acme' }));
+}
+
+// timeEntries, calendarEvents, notifications and activities are limited to the active workspace.
 interface OrdexaContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
@@ -216,10 +222,14 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         const savedState = localStorage.getItem(STORAGE_KEY);
         if (savedState) {
           const parsed = JSON.parse(savedState) as Partial<PersistedState>;
-          setState((prev) => ({
-            ...prev,
-            ...parsed,
-          }));
+          setState((prev) => {
+            const merged = { ...prev, ...parsed };
+            return {
+              ...merged,
+              notifications: withWorkspaceId(merged.notifications),
+              activities: withWorkspaceId(merged.activities),
+            };
+          });
         }
         const savedTheme = localStorage.getItem('ordexa-theme');
         if (savedTheme === 'dark') {
@@ -436,20 +446,40 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     [state.workspaces, switchWorkspace, createWorkspace]
   );
 
-  const workspaceProjects = useMemo(() => {
-    const filtered = state.projects.filter((p) => p.workspaceId === activeWorkspace.id);
-    return filtered.length > 0 ? filtered : state.projects;
-  }, [state.projects, activeWorkspace.id]);
+  const workspaceProjects = useMemo(
+    () => state.projects.filter((p) => p.workspaceId === activeWorkspace.id),
+    [state.projects, activeWorkspace.id]
+  );
 
-  const workspaceTasks = useMemo(() => {
-    const filtered = state.tasks.filter((t) => t.workspaceId === activeWorkspace.id);
-    return filtered.length > 0 ? filtered : state.tasks;
-  }, [state.tasks, activeWorkspace.id]);
+  const workspaceTasks = useMemo(
+    () => state.tasks.filter((t) => t.workspaceId === activeWorkspace.id),
+    [state.tasks, activeWorkspace.id]
+  );
 
-  const workspaceDocs = useMemo(() => {
-    const filtered = state.docs.filter((d) => d.workspaceId === activeWorkspace.id);
-    return filtered.length > 0 ? filtered : state.docs;
-  }, [state.docs, activeWorkspace.id]);
+  const workspaceDocs = useMemo(
+    () => state.docs.filter((d) => d.workspaceId === activeWorkspace.id),
+    [state.docs, activeWorkspace.id]
+  );
+
+  const timeEntries = useMemo(
+    () => state.timeEntries.filter((e) => e.workspaceId === activeWorkspace.id),
+    [state.timeEntries, activeWorkspace.id]
+  );
+
+  const calendarEvents = useMemo(
+    () => state.calendarEvents.filter((e) => e.workspaceId === activeWorkspace.id),
+    [state.calendarEvents, activeWorkspace.id]
+  );
+
+  const notifications = useMemo(
+    () => state.notifications.filter((n) => n.workspaceId === activeWorkspace.id),
+    [state.notifications, activeWorkspace.id]
+  );
+
+  const activities = useMemo(
+    () => state.activities.filter((a) => a.workspaceId === activeWorkspace.id),
+    [state.activities, activeWorkspace.id]
+  );
 
   const activeDoc = useMemo(
     () => workspaceDocs.find((d) => d.id === state.activeDocId) || workspaceDocs[0] || null,
@@ -481,6 +511,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         activities: [
           {
             id: `act-${Date.now()}`,
+            workspaceId: activeWorkspace.id,
             actorId: 'maya',
             actionPrefix: 'Maya created project',
             highlight: newProj.name,
@@ -718,6 +749,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         activities: [
           {
             id: `act-${Date.now()}`,
+            workspaceId: activeWorkspace.id,
             actorId: 'maya',
             actionPrefix: input.kind === 'bug' ? 'Maya logged bug' : 'Maya created',
             highlight: newTask.key,
@@ -998,14 +1030,16 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
   );
 
   const unreadCount = useMemo(
-    () => state.notifications.filter((n) => n.unread).length,
-    [state.notifications]
+    () => notifications.filter((n) => n.unread).length,
+    [notifications]
   );
 
   const markAllNotificationsRead = useCallback(() => {
     setState((prev) => ({
       ...prev,
-      notifications: prev.notifications.map((n) => ({ ...n, unread: false })),
+      notifications: prev.notifications.map((n) =>
+        n.workspaceId === prev.activeWorkspaceId ? { ...n, unread: false } : n
+      ),
     }));
     showToast('All inbox notifications marked read');
   }, [showToast]);
@@ -1066,20 +1100,20 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     deleteDocBlock,
     toggleDocChecklistItem,
     addDocChecklistItem,
-    timeEntries: state.timeEntries,
+    timeEntries,
     timerSeconds: state.timerSeconds,
     timerRunning: state.timerRunning,
     timerProjectName: state.timerProjectName,
     timerTaskTitle: state.timerTaskTitle,
     toggleTimer,
     logTimerSession,
-    calendarEvents: state.calendarEvents,
+    calendarEvents,
     addCalendarEvent,
-    notifications: state.notifications,
+    notifications,
     unreadCount,
     markAllNotificationsRead,
     markNotificationRead,
-    activities: state.activities,
+    activities,
     selectedTaskKey,
     openTaskDrawer: (key) => setSelectedTaskKey(key),
     closeTaskDrawer: () => setSelectedTaskKey(null),

@@ -97,6 +97,16 @@ export default function TimeTrackingPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border">
+              {timeEntries.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-6 px-4 text-center font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted"
+                  >
+                    No time logged in this workspace yet
+                  </td>
+                </tr>
+              )}
               {timeEntries.map((entry) => (
                 <tr key={entry.id} className="hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40">
                   <td className="py-3 px-4 font-label text-label-md">{entry.projectName}</td>
