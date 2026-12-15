@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). It is a client-side prototype: Next.js 15 App Router, React 19, TypeScript, Tailwind 4. There is no backend, API, database or authentication.
+Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). Next.js 15 App Router, React 19, TypeScript, Tailwind 4.
+
+The Laravel API lives in a separate repo, `Ordexa-backend`. Accounts, workspaces, projects, members and invitations come from it. Tasks, docs, the calendar and everything else still live in the browser (see State below) and are moving to the API step by step.
 
 ## Commands
 
@@ -27,27 +29,42 @@ bunx vitest run -t "switches workspaces"        # by test name
 
 ## Architecture
 
-### State: one context holds everything
+### Sign-in and the API
 
-`context/OrdexaContext.tsx` is the whole data layer. `useOrdexa()` exposes all data, every mutation, and global UI state (modals, task drawer, command palette, toast).
+- `lib/api.ts` is the only place that calls the API: `api(method, path, body)`. It handles cookies and the CSRF token, and throws an `ApiError` with `status` and `fieldErrors`. The address comes from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
+- Run the API with `php artisan serve` and open this app at `http://localhost:3000`. The API refuses other origins, including `127.0.0.1`.
+- `useAuth()` (`context/AuthContext.tsx`) holds the signed-in person. `components/AuthGate.tsx` decides between the sign-in page, a public page and `AppShell`. A new page that opens without signing in must be added to `lib/auth-routes.ts`.
+- The sign-in pages are in `components/auth/`, built from `AuthCard`. Every form that calls the API uses `ApiForm` and `ApiField` (`components/ApiForm.tsx`), which show the server's 422 messages on the right field.
+- Any 401 answer signs the person out in the app, through an event from `lib/api.ts` to `AuthContext`.
 
-- **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v1` on every change. Theme and density have their own keys. Other UI state is plain `useState` and is not saved.
-- **Initial data** comes from `lib/seed-data.ts` and renders first. Saved state is then shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a task, a doc) is not migrated.
+### Workspaces, projects and members
+
+- `useWorkspaces()` (`context/WorkspaceContext.tsx`) holds the list of workspaces, and the projects and members of the active one. Nothing is shown until all three have loaded, and a failed switch keeps the open workspace.
+- API ids are numbers. They become strings in `WorkspaceContext` (`toWorkspace`, `toProject`, `toMember`), and the rest of the app only sees strings.
+- `AuthGate` waits for the workspaces before showing the app, so `activeWorkspace` is null only on `/workspaces` and the public pages.
+- Show people with `<Avatar memberId>` and `memberName(id)`. Both handle someone who has left the workspace.
+
+### State: tasks, docs and the rest are in the browser
+
+`context/OrdexaContext.tsx` holds everything that has not moved to the API. `useOrdexa()` exposes that data, its mutations, and global UI state (modals, task drawer, command palette, toast).
+
+- **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v2` on every change. Theme and density have their own keys. Other UI state is plain `useState` and is not saved.
+- **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a task, a doc) is not migrated.
 - **To add a mutation**, update three places: the `OrdexaContextValue` interface, the callback, and the `value` object at the bottom of the provider.
 - While the timer runs, state changes every second, so every `useOrdexa()` consumer re-renders and localStorage is rewritten each second.
 
 Behaviours to know before changing data code:
 
-- Only `tasks`, `projects` and `docs` are exposed unfiltered. `workspaceTasks`, `workspaceProjects`, `workspaceDocs`, `timeEntries`, `calendarEvents`, `notifications` and `activities` contain only the active workspace's items, so they can be empty and `activeDoc` can be null. Every new item needs a `workspaceId`.
+- Every list contains only the active workspace's items, so it can be empty and `activeDoc` can be null. Every new item needs a `workspaceId`.
 - Tasks store copies of project fields (`projectName`, `projectShortName`, `projectTone`). `updateTaskMeta` refreshes them when `projectId` changes.
 - `completed` and `status === 'done'` must agree. Change them through the context mutations, which keep them in sync.
-- Most task mutations accept an id or a key (`ORD-251`), but `toggleSubtask`, `addTaskSubtask` and `addTaskComment` accept only the id.
-- The current user is hardcoded as `'maya'`. Dates are mostly display strings (`dueLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
+- Two workspaces can hold the same task key, so look tasks up in `workspaceTasks`. Most task mutations accept an id or a key (`WEB-12`), but `toggleSubtask`, `addTaskSubtask` and `addTaskComment` accept only the id.
+- Dates are mostly display strings (`dueLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
 
 ### Routing and layout
 
 - Files in `app/` are mostly thin wrappers around a `components/*View.tsx`. Calendar, time and reports are implemented directly in their `page.tsx`.
-- `components/AppShell.tsx` wraps every route and contains the sidebar, headers, command palette, task drawer, create-task and create-project dialogs, and settings. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
+- `components/AppShell.tsx` wraps every route except the public ones and contains the sidebar, headers, command palette, task drawer, the create-task dialog, and the create-project and settings dialogs from `components/WorkspaceDialogs.tsx`. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
 - A task can be shown in two places: the drawer in `AppShell` and the full page at `/tasks/[key]` (`TaskPageView`). Changes to task fields often need both.
 - For programmatic navigation use `useTransitionRouter()` from `lib/useTransitionRouter.ts`, not Next's `useRouter`, so the route progress bar starts. Normal links are detected automatically.
 - A new route needs entries in `ROUTE_TITLES` (`AppShell.tsx`) and `resolveRouteLabel` (`RouteTransitionManager.tsx`), plus the navigation links in `AppShell`.
@@ -67,5 +84,6 @@ Behaviours to know before changing data code:
 
 ## Placeholder features
 
-- GitHub sync only displays the `githubRepo` string. Joining with an unknown invite code (4+ characters) creates a new local workspace.
+- GitHub is not connected. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
+- Removing a member, changing a role and cancelling an invitation exist in the API but have no screen yet.
 - `@google/genai`, `@hookform/resolvers` and `firebase-tools` are installed but unused, as is `GEMINI_API_KEY`. They are left over from the Google AI Studio template, as is the `DISABLE_HMR` block in `next.config.ts`, which is marked "do not modify".

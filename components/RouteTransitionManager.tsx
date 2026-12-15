@@ -32,6 +32,7 @@ function resolveRouteLabel(path: string): string {
   if (path === '/time') return 'Time tracking';
   if (path === '/reports') return 'Reports';
   if (path === '/workspaces') return 'Workspaces';
+  if (path === '/login') return 'Sign in';
   return 'page';
 }
 

@@ -7,7 +7,8 @@ import {
   ArrowRight,
   Briefcase,
   Hexagon,
-  KeyRound,
+  Layers,
+  Link2,
   Moon,
   Plus,
   Rocket,
@@ -16,33 +17,22 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
-import { Avatar } from '@/components/Avatar';
+import { useWorkspaces } from '@/context/WorkspaceContext';
+import { AccountBadge } from '@/components/auth/AccountBadge';
+import { CreateWorkspaceDialog, JoinWorkspaceDialog } from '@/components/WorkspaceDialogs';
 import { FolderDoodleIllustration } from '@/components/Doodles';
 import { Input } from '@/components/ui/input';
-import { StyledSelect } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { WorkspaceCategory } from '@/types/ordexa';
 
 export function WorkspaceSelectionView() {
   const router = useTransitionRouter();
-  const { theme, toggleTheme, workspaces, switchWorkspace, createWorkspace, joinWorkspaceByCode, showToast } =
-    useOrdexa();
+  const { theme, toggleTheme, showToast } = useOrdexa();
+  const { workspaces, switchWorkspace } = useWorkspaces();
 
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
 
-  const [wsName, setWsName] = useState('');
-  const [wsCategory, setWsCategory] = useState<WorkspaceCategory>('Professional');
-  const [wsDesc, setWsDesc] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   const filteredWorkspaces = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,9 +45,15 @@ export function WorkspaceSelectionView() {
     );
   }, [workspaces, query]);
 
-  const handleOpenWorkspace = (id: string) => {
-    switchWorkspace(id);
-    router.push('/');
+  const handleOpenWorkspace = async (id: string) => {
+    setOpeningId(id);
+    try {
+      await switchWorkspace(id);
+      router.push('/');
+    } catch {
+      showToast("Couldn't open that workspace. Try again.");
+      setOpeningId(null);
+    }
   };
 
   return (
@@ -73,12 +69,6 @@ export function WorkspaceSelectionView() {
           </Link>
 
           <div className="flex items-center gap-3 shrink-0">
-            <Link
-              href="/"
-              className="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap"
-            >
-              Global overview
-            </Link>
             <button
               type="button"
               onClick={toggleTheme}
@@ -88,11 +78,8 @@ export function WorkspaceSelectionView() {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               <span className="font-label text-label-md">{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            <div className="flex items-center gap-2 pl-2 border-l border-light-border dark:border-dark-border">
-              <Avatar memberId="maya" size="lg" />
-              <span className="hidden sm:inline font-label text-label-md text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
-                Maya Lin
-              </span>
+            <div className="pl-3 border-l border-light-border dark:border-dark-border">
+              <AccountBadge nameClassName="hidden sm:flex" />
             </div>
           </div>
         </div>
@@ -103,14 +90,13 @@ export function WorkspaceSelectionView() {
         {/* Hero Banner with Folder Doodle */}
         <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-6 md:p-8 flex items-center justify-between gap-6">
           <div className="flex flex-col gap-2.5 max-w-xl">
-            <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
-              {workspaces.length} workspaces available · Self-hosted edition
-            </span>
             <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Choose a workspace
+              {workspaces.length === 0 ? 'Create your first workspace' : 'Choose a workspace'}
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
-              Jump back into your self-hosted teams, freelance client portals, or personal developer lab.
+              {workspaces.length === 0
+                ? 'A workspace holds your projects, tasks and the people you share them with. If someone invited you, join with the link they sent.'
+                : 'Each workspace has its own projects, tasks and people.'}
             </p>
           </div>
 
@@ -121,16 +107,18 @@ export function WorkspaceSelectionView() {
 
         {/* Search + Create Workspace Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter workspaces..."
-              className="pl-9 pr-4 h-10 bg-light-surface dark:bg-dark-surface"
-            />
-          </div>
+          {workspaces.length > 0 && (
+            <div className="relative flex-1 min-w-[240px] max-w-md">
+              <Search className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter workspaces..."
+                className="pl-9 pr-4 h-10 bg-light-surface dark:bg-dark-surface"
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <button
@@ -138,8 +126,8 @@ export function WorkspaceSelectionView() {
               onClick={() => setJoinOpen(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
             >
-              <KeyRound className="w-4 h-4" />
-              <span className="font-label text-label-lg">Join with code</span>
+              <Link2 className="w-4 h-4" />
+              <span className="font-label text-label-lg">Join with a link</span>
             </button>
             <button
               type="button"
@@ -153,7 +141,7 @@ export function WorkspaceSelectionView() {
         </div>
 
         {/* Workspace Cards Grid */}
-        {filteredWorkspaces.length === 0 ? (
+        {workspaces.length === 0 ? null : filteredWorkspaces.length === 0 ? (
           <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-10 text-center flex flex-col items-center gap-3">
             <p className="font-title text-title-lg">No matching workspaces</p>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -171,18 +159,20 @@ export function WorkspaceSelectionView() {
           <section className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
             {filteredWorkspaces.map((ws) => {
               const IconComp =
-                ws.icon === 'rocket' ? Rocket : ws.icon === 'briefcase' ? Briefcase : Terminal;
+                ws.icon === 'rocket'
+                  ? Rocket
+                  : ws.icon === 'briefcase'
+                  ? Briefcase
+                  : ws.icon === 'layers'
+                  ? Layers
+                  : Terminal;
               const iconTone =
                 ws.tone === 'primary'
                   ? 'bg-primary-container text-on-primary-container'
                   : ws.tone === 'sky'
                   ? 'bg-sky-container text-on-sky-container'
-                  : 'bg-mint-container text-on-mint-container';
-              const statusTone =
-                ws.statusTone === 'mint'
+                  : ws.tone === 'mint'
                   ? 'bg-mint-container text-on-mint-container'
-                  : ws.statusTone === 'sky'
-                  ? 'bg-sky-container text-on-sky-container'
                   : 'bg-amber-container text-on-amber-container';
 
               return (
@@ -190,6 +180,7 @@ export function WorkspaceSelectionView() {
                   key={ws.id}
                   type="button"
                   onClick={() => handleOpenWorkspace(ws.id)}
+                  disabled={openingId !== null}
                   className="text-left h-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col justify-between gap-5 hover:-translate-y-0.5 hover:border-lavender transition-all"
                 >
                   <div className="flex flex-col gap-3">
@@ -197,8 +188,8 @@ export function WorkspaceSelectionView() {
                       <span className={`w-12 h-12 rounded-xl inline-flex items-center justify-center shrink-0 ${iconTone}`}>
                         <IconComp className="w-6 h-6" />
                       </span>
-                      <span className={`px-2.5 py-0.5 rounded-md font-label text-label-sm whitespace-nowrap ${statusTone}`}>
-                        {ws.statusLabel}
+                      <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        {ws.role === 'owner' ? 'Owner' : 'Member'}
                       </span>
                     </div>
                     <div>
@@ -206,7 +197,7 @@ export function WorkspaceSelectionView() {
                         {ws.name}
                       </h2>
                       <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {ws.lastActiveLabel}
+                        {ws.category}
                       </span>
                     </div>
                     <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -215,13 +206,12 @@ export function WorkspaceSelectionView() {
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-light-border dark:border-dark-border w-full">
-                    <div className="flex -space-x-2">
-                      {ws.memberIds.map((mId) => (
-                        <Avatar key={mId} memberId={mId} size="md" ring />
-                      ))}
-                    </div>
+                    <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                      {ws.projectsCount} {ws.projectsCount === 1 ? 'project' : 'projects'} · {ws.membersCount}{' '}
+                      {ws.membersCount === 1 ? 'person' : 'people'}
+                    </span>
                     <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary">
-                      <span>Open</span>
+                      <span>{openingId === ws.id ? 'Opening…' : 'Open'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </span>
                   </div>
@@ -252,108 +242,8 @@ export function WorkspaceSelectionView() {
         </div>
       </footer>
 
-      {/* Create Workspace Modal (shadcn Dialog) */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent aria-label="Create workspace">
-          <DialogHeader>
-            <DialogTitle className="pr-8">Create workspace</DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!wsName.trim()) return;
-              createWorkspace(wsName, wsCategory, wsDesc);
-              setCreateOpen(false);
-              setWsName('');
-              setWsDesc('');
-              router.push('/');
-            }}
-            className="flex flex-col gap-3"
-          >
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Workspace name</span>
-              <Input
-                type="text"
-                required
-                autoFocus
-                value={wsName}
-                onChange={(e) => setWsName(e.target.value)}
-                placeholder="e.g. Studio Violet"
-              />
-            </label>
-            <div className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Category</span>
-              <StyledSelect
-                ariaLabel="Workspace category"
-                value={wsCategory}
-                onValueChange={(v) => setWsCategory(v as WorkspaceCategory)}
-                className="w-full bg-light-background dark:bg-dark-background"
-                options={[
-                  { value: 'Professional', label: 'Professional' },
-                  { value: 'Freelance', label: 'Freelance' },
-                  { value: 'Personal', label: 'Personal' },
-                ]}
-              />
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Description</span>
-              <Input
-                type="text"
-                value={wsDesc}
-                onChange={(e) => setWsDesc(e.target.value)}
-                placeholder="Optional focus area..."
-              />
-            </label>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">Create workspace</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Join with Invite Code Modal (shadcn Dialog) */}
-      <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
-        <DialogContent aria-label="Join workspace with invite code">
-          <DialogHeader>
-            <DialogTitle className="pr-8">Join with invite code</DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (joinWorkspaceByCode(inviteCode)) {
-                setJoinOpen(false);
-                setInviteCode('');
-                router.push('/');
-              } else {
-                showToast('Enter at least 4 characters');
-              }
-            }}
-            className="flex flex-col gap-3"
-          >
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Invite code</span>
-              <Input
-                type="text"
-                required
-                autoFocus
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="Try ACME-2026 or NORTH-88"
-                className="font-mono text-mono-md uppercase"
-              />
-            </label>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setJoinOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">Join workspace</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateWorkspaceDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      <JoinWorkspaceDialog open={joinOpen} onClose={() => setJoinOpen(false)} />
     </div>
   );
 }

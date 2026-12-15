@@ -1,0 +1,80 @@
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+
+/** Sent when the API says nobody is signed in, for example because the session ended. */
+export const SIGNED_OUT_EVENT = 'ordexa:signed-out';
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/** `status` is 0 when the server could not be reached. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    /** The first problem with each field, for a 422 answer. */
+    readonly fieldErrors: Record<string, string> = {}
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function send(path: string, init: RequestInit): Promise<Response> {
+  try {
+    // Laravel redirects guest-only requests (such as signing in) when you are already signed in.
+    return await fetch(`${API_URL}${path}`, { ...init, credentials: 'include', redirect: 'manual' });
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+  }
+}
+
+function readCsrfToken(): string | null {
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  if (response.type === 'opaqueredirect') {
+    return new ApiError(409, "You're already signed in. Reload the page to continue.");
+  }
+  if (response.status === 429) {
+    return new ApiError(429, 'Too many attempts. Wait a minute and try again.');
+  }
+  if (response.status >= 500) {
+    return new ApiError(response.status, 'Something went wrong on the server. Try again in a moment.');
+  }
+
+  const body = (await response.json().catch(() => null)) as {
+    message?: string;
+    errors?: Record<string, string[]>;
+  } | null;
+  const fieldErrors = Object.fromEntries(
+    Object.entries(body?.errors ?? {}).map(([field, messages]) => [field, messages[0]])
+  );
+  return new ApiError(response.status, body?.message || 'Something went wrong. Try again.', fieldErrors);
+}
+
+/** Call the Laravel API as the signed-in person. Throws an ApiError when it fails. */
+export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
+  const request = () => {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const csrfToken = readCsrfToken();
+    if (method !== 'GET' && csrfToken) headers['X-XSRF-TOKEN'] = csrfToken;
+    return send(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  };
+
+  if (method !== 'GET' && !readCsrfToken()) await send('/sanctum/csrf-cookie', {});
+  let response = await request();
+
+  // 419: the CSRF token expired. Get a new one and try once more.
+  if (response.status === 419) {
+    await send('/sanctum/csrf-cookie', {});
+    response = await request();
+  }
+
+  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  if (!response.ok) throw await toApiError(response);
+
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}

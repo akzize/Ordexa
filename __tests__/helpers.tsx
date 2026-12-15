@@ -1,0 +1,82 @@
+import React from 'react';
+import { vi } from 'vitest';
+import { AuthProvider } from '@/context/AuthContext';
+import { OrdexaProvider } from '@/context/OrdexaContext';
+import { WorkspaceProvider } from '@/context/WorkspaceContext';
+
+export type Answer = { status: number; body?: unknown } | 'offline';
+
+/** Answers by "METHOD /path". A list is used up in order, and its last answer repeats. */
+export function mockApi(answers: Record<string, Answer | Answer[]>) {
+  const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+    const key = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
+    if (key === 'GET /sanctum/csrf-cookie') {
+      document.cookie = 'XSRF-TOKEN=fresh%3D';
+      return new Response(null, { status: 204 });
+    }
+    const entry = answers[key];
+    if (!entry) throw new Error(`Unexpected request: ${key}`);
+    const answer = Array.isArray(entry) ? (entry.length > 1 ? entry.shift()! : entry[0]) : entry;
+    if (answer === 'offline') throw new TypeError('Failed to fetch');
+    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  return {
+    sent: (key: string) =>
+      fetchMock.mock.calls
+        .filter(([url, init]) => `${init?.method ?? 'GET'} ${new URL(url).pathname}` === key)
+        .map(([, init]) => init!),
+  };
+}
+
+export const ok = (data: unknown): Answer => ({ status: 200, body: { data } });
+
+export const SAM = ok({ id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null });
+
+export const apiWorkspace = (id: number, name: string, role = 'owner') => ({
+  id,
+  name,
+  category: 'Professional',
+  description: null,
+  icon: 'rocket',
+  tone: 'primary',
+  role,
+  projects_count: 1,
+  members_count: 2,
+});
+
+export const apiProject = (id: number, workspaceId: number, name: string, prefix: string) => ({
+  id,
+  workspace_id: workspaceId,
+  name,
+  prefix,
+  description: null,
+  icon: 'rocket',
+  tone: 'primary',
+});
+
+const MEMBERS = [
+  { id: 1, name: 'Sam Reed', email: 'sam@example.com', role: 'owner' },
+  { id: 2, name: 'Olive Hart', email: 'olive@example.com', role: 'member' },
+];
+
+/** Sam is signed in, with the workspaces Agency (project Website) and Studio (project Posters). */
+export const TWO_WORKSPACES: Record<string, Answer> = {
+  'GET /api/user': SAM,
+  'GET /api/workspaces': ok([apiWorkspace(1, 'Agency'), apiWorkspace(2, 'Studio', 'member')]),
+  'GET /api/workspaces/1/projects': ok([apiProject(10, 1, 'Website', 'WEB')]),
+  'GET /api/workspaces/1/members': ok(MEMBERS),
+  'GET /api/workspaces/2/projects': ok([apiProject(20, 2, 'Posters', 'WEB')]),
+  'GET /api/workspaces/2/members': ok([MEMBERS[0]]),
+};
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthProvider>
+      <WorkspaceProvider>
+        <OrdexaProvider>{children}</OrdexaProvider>
+      </WorkspaceProvider>
+    </AuthProvider>
+  );
+}

@@ -4,13 +4,13 @@ export type TaskStatus = 'todo' | 'in-progress' | 'in-review' | 'done';
 export type TaskPriority = 'Urgent' | 'High' | 'Medium' | 'Low';
 export type TaskKind = 'task' | 'bug';
 
-export interface TeamMember {
+export type WorkspaceRole = 'owner' | 'member';
+
+export interface Member {
   id: string;
   name: string;
-  role: string;
-  initials: string;
-  avatarUrl: string;
-  colorClass: string;
+  email: string;
+  role: WorkspaceRole;
 }
 
 export interface Subtask {
@@ -55,33 +55,24 @@ export interface ProjectItem {
   id: string;
   workspaceId: string;
   name: string;
-  category: WorkspaceCategory;
-  statusLabel: string;
-  statusTone: 'mint' | 'amber' | 'primary' | 'sky';
+  /** Starts every task key in the project, such as WEB in WEB-12. */
+  prefix: string;
   description: string;
-  milestoneLabel: string;
-  progress: number;
   icon: 'rocket' | 'globe' | 'terminal' | 'file';
   tone: 'primary' | 'sky' | 'mint' | 'amber';
-  memberIds: string[];
-  githubRepo: string;
-  openTasksCount: number;
-  openBugsCount: number;
 }
 
 export interface WorkspaceItem {
   id: string;
   name: string;
   category: WorkspaceCategory;
-  projectsCount: number;
-  statusLabel: string;
-  statusTone: 'mint' | 'sky' | 'amber';
-  lastActiveLabel: string;
   description: string;
   icon: 'rocket' | 'briefcase' | 'terminal' | 'layers';
   tone: 'primary' | 'sky' | 'mint' | 'amber';
-  memberIds: string[];
-  inviteCode: string;
+  /** The signed-in person's role. */
+  role: WorkspaceRole;
+  projectsCount: number;
+  membersCount: number;
 }
 
 export type DocBlockType =

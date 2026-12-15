@@ -14,6 +14,7 @@ import {
   TableProperties,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
@@ -41,6 +42,7 @@ function MyTasksContent() {
     openTaskDrawer,
     openCreateTaskModal,
   } = useOrdexa();
+  const { activeWorkspace } = useWorkspaces();
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [filterMode, setFilterMode] = useState<FilterMode>(
@@ -115,7 +117,7 @@ function MyTasksContent() {
     },
     {
       id: 'done',
-      title: 'Done this week',
+      title: 'Done',
       titleTone: 'text-on-mint-container dark:text-mint',
       countTone: 'bg-mint-container text-on-mint-container',
     },
@@ -136,7 +138,7 @@ function MyTasksContent() {
               </span>
             </div>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              All tasks assigned to Maya Lin across professional, freelance, and personal projects.
+              Every task in {activeWorkspace?.name}.
             </p>
           </div>
 
@@ -238,7 +240,7 @@ function MyTasksContent() {
         <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-10 flex flex-col items-center text-center gap-3">
           <h2 className="font-headline text-headline-md">No tasks match this filter</h2>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-md">
-            Clear your search or create a new task to add it to this sprint queue.
+            Clear your search or create a new task.
           </p>
           <div className="flex items-center gap-2 pt-1">
             <button

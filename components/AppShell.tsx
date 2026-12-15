@@ -15,7 +15,6 @@ import {
   ChevronDown,
   ChevronRight,
   CirclePlus,
-  Clock,
   Contrast,
   FileText,
   Folder,
@@ -33,14 +32,15 @@ import {
   Search,
   Settings,
   Share2,
-  Star,
   Sun,
   Terminal,
-  Timer,
+  UserPlus,
   X,
   Zap,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
+import { AccountBadge } from '@/components/auth/AccountBadge';
 import { Avatar } from '@/components/Avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -64,8 +64,8 @@ import {
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { RoutePageViewport } from '@/components/RouteTransitionManager';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
-import { TEAM_MEMBERS } from '@/lib/seed-data';
-import { TaskPriority, TaskStatus, WorkspaceCategory } from '@/types/ordexa';
+import { CreateProjectDialog, WorkspaceSettingsDialog } from '@/components/WorkspaceDialogs';
+import { TaskPriority, TaskStatus } from '@/types/ordexa';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -90,16 +90,11 @@ export function AppShell({ children }: AppShellProps) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaces,
-    activeWorkspace,
-    switchWorkspace,
-    workspaceProjects,
     workspaceTasks,
     workspaceDocs,
     activeDoc,
     setActiveDocId,
     createDocPage,
-    createProject,
     createTask,
     toggleTaskComplete,
     updateTaskStatus,
@@ -107,8 +102,6 @@ export function AppShell({ children }: AppShellProps) {
     updateTaskMeta,
     toggleSubtask,
     addTaskComment,
-    timerRunning,
-    toggleTimer,
     notifications,
     unreadCount,
     markAllNotificationsRead,
@@ -129,10 +122,10 @@ export function AppShell({ children }: AppShellProps) {
     settingsModalOpen,
     openSettingsModal,
     closeSettingsModal,
-    resetDemoData,
     toastMessage,
     showToast,
   } = useOrdexa();
+  const { workspaces, activeWorkspace, projects, switchWorkspace, memberName } = useWorkspaces();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -147,11 +140,6 @@ export function AppShell({ children }: AppShellProps) {
   const [newTaskProject, setNewTaskProject] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>('Medium');
   const [newTaskDue, setNewTaskDue] = useState('Today');
-
-  // Create Project Form State
-  const [newProjName, setNewProjName] = useState('');
-  const [newProjCategory, setNewProjCategory] = useState<WorkspaceCategory>('Professional');
-  const [newProjDesc, setNewProjDesc] = useState('');
 
   const isStandaloneWorkspacePicker = pathname === '/workspaces';
 
@@ -200,7 +188,7 @@ export function AppShell({ children }: AppShellProps) {
     };
   }, [notifOpen]);
 
-  if (isStandaloneWorkspacePicker) {
+  if (isStandaloneWorkspacePicker || !activeWorkspace) {
     return (
       <>
         <RoutePageViewport fullscreen>{children}</RoutePageViewport>
@@ -214,6 +202,17 @@ export function AppShell({ children }: AppShellProps) {
   const pageBreadcrumb = isTaskDetailRoute ? activeTaskRouteKey || 'Task' : ROUTE_TITLES[pathname] || 'Workspace';
   const isJournalDocActive =
     pathname === '/docs' && (activeDoc?.docKind === 'journal' || activeDoc?.icon === 'book');
+
+  const taskProjectId = projects.find((p) => p.id === newTaskProject)?.id ?? projects[0]?.id ?? '';
+
+  const handleSwitchWorkspace = async (id: string) => {
+    setWsDropdownOpen(false);
+    try {
+      await switchWorkspace(id);
+    } catch {
+      showToast("Couldn't open that workspace. Try again.");
+    }
+  };
 
   const handlePrimaryCta = () => {
     if (pathname === '/tasks' || isTaskDetailRoute) {
@@ -348,7 +347,7 @@ export function AppShell({ children }: AppShellProps) {
                         <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
                       </button>
                       <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate whitespace-nowrap">
-                        {activeWorkspace.category} · Self-hosted
+                        {activeWorkspace.category}
                       </span>
                     </div>
                   )}
@@ -380,10 +379,7 @@ export function AppShell({ children }: AppShellProps) {
                   <button
                     key={ws.id}
                     type="button"
-                    onClick={() => {
-                      switchWorkspace(ws.id);
-                      setWsDropdownOpen(false);
-                    }}
+                    onClick={() => handleSwitchWorkspace(ws.id)}
                     className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors ${
                       ws.id === activeWorkspace.id
                         ? 'bg-primary-container text-on-primary-container font-semibold'
@@ -395,6 +391,20 @@ export function AppShell({ children }: AppShellProps) {
                   </button>
                 ))}
                 <div className="border-t border-light-border dark:border-dark-border mt-1 pt-1">
+                  {activeWorkspace.role === 'owner' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWsDropdownOpen(false);
+                        setMobileMenuOpen(false);
+                        openSettingsModal();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>Invite people</span>
+                    </button>
+                  )}
                   <Link
                     href="/workspaces"
                     onClick={() => {
@@ -493,21 +503,6 @@ export function AppShell({ children }: AppShellProps) {
               onClick={() => setMobileMenuOpen(false)}
             />
             <SidebarLink
-              href="/time"
-              icon={<Timer className="w-[18px] h-[18px] shrink-0" />}
-              label="Time tracking"
-              active={pathname === '/time'}
-              collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
-              badge={
-                timerRunning ? (
-                  <span className="px-1.5 py-0.5 rounded bg-mint-container text-on-mint-container font-mono text-mono-sm">
-                    Live
-                  </span>
-                ) : null
-              }
-            />
-            <SidebarLink
               href="/docs"
               icon={<BookOpen className="w-[18px] h-[18px] shrink-0" />}
               label="Dev journal"
@@ -529,37 +524,6 @@ export function AppShell({ children }: AppShellProps) {
             />
           </nav>
 
-          {/* Favorites (demo links, only where the linked doc exists) */}
-          {!sidebarCollapsed && workspaceDocs.some((d) => d.id === 'doc-auth-rfc') && (
-            <div className="flex flex-col gap-1 pt-2 border-t border-light-border dark:border-dark-border">
-              <div className="px-3 py-1 flex items-center justify-between">
-                <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-                  Favorites
-                </span>
-                <Star className="w-3.5 h-3.5 text-amber fill-amber" />
-              </div>
-              <Link
-                href="/tasks"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-primary-brand shrink-0" />
-                <span className="font-body text-body-sm truncate">Sprint 14 — BlockNote Sync</span>
-              </Link>
-              <Link
-                href="/docs"
-                onClick={() => {
-                  setActiveDocId('doc-auth-rfc');
-                  setMobileMenuOpen(false);
-                }}
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
-              >
-                <span className="w-2 h-2 rounded-full bg-sky shrink-0" />
-                <span className="font-body text-body-sm truncate">API Auth Architecture RFC</span>
-              </Link>
-            </div>
-          )}
-
           {/* Nested Projects Tree */}
           <div className="flex flex-col gap-1 pt-2 border-t border-light-border dark:border-dark-border">
             {!sidebarCollapsed && (
@@ -578,7 +542,7 @@ export function AppShell({ children }: AppShellProps) {
               </div>
             )}
 
-            {workspaceProjects.map((proj, idx) => {
+            {projects.map((proj, idx) => {
               const isPrimaryProj = idx === 0;
               const IconComp =
                 proj.icon === 'rocket'
@@ -677,13 +641,6 @@ export function AppShell({ children }: AppShellProps) {
                         >
                           Documentation
                         </Link>
-                        <Link
-                          href="/reports"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm"
-                        >
-                          GitHub repos
-                        </Link>
                       </div>
                     )}
                   </div>
@@ -726,22 +683,8 @@ export function AppShell({ children }: AppShellProps) {
             <Settings className="w-[18px] h-[18px] shrink-0" />
             {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Settings</span>}
           </button>
-          <div
-            className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg ${
-              sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <Avatar memberId="maya" size="lg" />
-            {!sidebarCollapsed && (
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-md text-light-on-sidebar dark:text-dark-on-sidebar truncate">
-                  Maya Lin
-                </span>
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-                  Staff Engineer
-                </span>
-              </div>
-            )}
+          <div className={`px-2 py-1.5 ${sidebarCollapsed ? 'lg:px-0' : ''}`}>
+            <AccountBadge collapsed={sidebarCollapsed} />
           </div>
         </div>
       </aside>
@@ -1127,22 +1070,6 @@ export function AppShell({ children }: AppShellProps) {
                 ⌘T
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                closeCommandPalette();
-                toggleTimer();
-              }}
-              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-            >
-              <span className="flex items-center gap-2.5">
-                <Timer className="w-4 h-4 text-mint" />
-                <span className="font-label text-label-md">Toggle active timer</span>
-              </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                ⌘⇧S
-              </span>
-            </button>
 
             {commandResults.taskMatches.length > 0 && (
               <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
@@ -1379,7 +1306,6 @@ export function AppShell({ children }: AppShellProps) {
                     Activity &amp; comments
                   </span>
                   {selectedTask.comments.map((c) => {
-                    const author = TEAM_MEMBERS[c.authorId] || TEAM_MEMBERS.maya;
                     return (
                       <div
                         key={c.id}
@@ -1388,7 +1314,7 @@ export function AppShell({ children }: AppShellProps) {
                         <Avatar memberId={c.authorId} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-label text-label-sm">{author.name}</span>
+                            <span className="font-label text-label-sm">{memberName(c.authorId)}</span>
                             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                               {c.timestamp}
                             </span>
@@ -1457,235 +1383,120 @@ export function AppShell({ children }: AppShellProps) {
               <span>{createTaskModalDefaultKind === 'bug' ? 'Log bug report' : 'Create new task'}</span>
             </DialogTitle>
           </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newTaskTitle.trim()) return;
-              createTask({
-                title: newTaskTitle,
-                description: newTaskDesc,
-                projectId: newTaskProject || workspaceProjects[0]?.id || 'proj-core',
-                priority: newTaskPriority,
-                kind: createTaskModalDefaultKind,
-                dueLabel: newTaskDue,
-              });
-              setNewTaskTitle('');
-              setNewTaskDesc('');
-              closeCreateTaskModal();
-            }}
-            className="flex flex-col gap-3"
-          >
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Title</span>
-              <Input
-                type="text"
-                required
-                autoFocus
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                placeholder={
-                  createTaskModalDefaultKind === 'bug'
-                    ? 'e.g. Fix OAuth redirect on Safari'
-                    : 'e.g. Ship sprint velocity chart'
-                }
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Project</span>
-                <StyledSelect
-                  ariaLabel="Project"
-                  value={newTaskProject || workspaceProjects[0]?.id || 'proj-core'}
-                  onValueChange={setNewTaskProject}
-                  className="w-full bg-light-background dark:bg-dark-background"
-                  options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
+          {projects.length === 0 ? (
+            <div className="flex flex-col items-start gap-4">
+              <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Every task belongs to a project, and {activeWorkspace.name} has none yet.
+              </p>
+              <Button
+                onClick={() => {
+                  closeCreateTaskModal();
+                  openCreateProjectModal();
+                }}
+              >
+                Create a project
+              </Button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newTaskTitle.trim()) return;
+                createTask({
+                  title: newTaskTitle,
+                  description: newTaskDesc,
+                  projectId: taskProjectId,
+                  priority: newTaskPriority,
+                  kind: createTaskModalDefaultKind,
+                  dueLabel: newTaskDue,
+                });
+                setNewTaskTitle('');
+                setNewTaskDesc('');
+                closeCreateTaskModal();
+              }}
+              className="flex flex-col gap-3"
+            >
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md">Title</span>
+                <Input
+                  type="text"
+                  required
+                  autoFocus
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  placeholder={
+                    createTaskModalDefaultKind === 'bug'
+                      ? 'e.g. Fix OAuth redirect on Safari'
+                      : 'e.g. Write the welcome email'
+                  }
                 />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md">Project</span>
+                  <StyledSelect
+                    ariaLabel="Project"
+                    value={taskProjectId}
+                    onValueChange={setNewTaskProject}
+                    className="w-full bg-light-background dark:bg-dark-background"
+                    options={projects.map((p) => ({ value: p.id, label: p.name }))}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-md">Priority</span>
+                  <StyledSelect
+                    ariaLabel="Priority"
+                    value={newTaskPriority}
+                    onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
+                    className="w-full bg-light-background dark:bg-dark-background"
+                    options={[
+                      { value: 'Urgent', label: 'Urgent' },
+                      { value: 'High', label: 'High' },
+                      { value: 'Medium', label: 'Medium' },
+                      { value: 'Low', label: 'Low' },
+                    ]}
+                  />
+                </div>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Priority</span>
+                <span className="font-label text-label-md">Due</span>
                 <StyledSelect
-                  ariaLabel="Priority"
-                  value={newTaskPriority}
-                  onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
+                  ariaLabel="Due date"
+                  value={newTaskDue}
+                  onValueChange={setNewTaskDue}
                   className="w-full bg-light-background dark:bg-dark-background"
                   options={[
-                    { value: 'Urgent', label: 'Urgent' },
-                    { value: 'High', label: 'High' },
-                    { value: 'Medium', label: 'Medium' },
-                    { value: 'Low', label: 'Low' },
+                    { value: 'Today', label: 'Today' },
+                    { value: 'Dec 4', label: 'Dec 4' },
+                    { value: 'Dec 6', label: 'Dec 6' },
+                    { value: 'Dec 10', label: 'Dec 10' },
                   ]}
                 />
               </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Due</span>
-              <StyledSelect
-                ariaLabel="Due date"
-                value={newTaskDue}
-                onValueChange={setNewTaskDue}
-                className="w-full bg-light-background dark:bg-dark-background"
-                options={[
-                  { value: 'Today', label: 'Today' },
-                  { value: 'Dec 4', label: 'Dec 4' },
-                  { value: 'Dec 6', label: 'Dec 6' },
-                  { value: 'Dec 10', label: 'Dec 10' },
-                ]}
-              />
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Notes</span>
-              <Textarea
-                rows={2}
-                value={newTaskDesc}
-                onChange={(e) => setNewTaskDesc(e.target.value)}
-                placeholder="Optional details or acceptance criteria..."
-              />
-            </label>
-            <DialogFooter>
-              <Button variant="outline" onClick={closeCreateTaskModal}>
-                Cancel
-              </Button>
-              <Button type="submit">
-                {createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
-              </Button>
-            </DialogFooter>
-          </form>
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md">Notes</span>
+                <Textarea
+                  rows={2}
+                  value={newTaskDesc}
+                  onChange={(e) => setNewTaskDesc(e.target.value)}
+                  placeholder="Optional details or acceptance criteria..."
+                />
+              </label>
+              <DialogFooter>
+                <Button variant="outline" onClick={closeCreateTaskModal}>
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  {createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 
-      {/* Create Project Modal (shadcn Dialog) */}
-      <Dialog
-        open={createProjectModalOpen}
-        onOpenChange={(open) => (!open ? closeCreateProjectModal() : openCreateProjectModal())}
-      >
-        <DialogContent aria-label="Create project">
-          <DialogHeader>
-            <DialogTitle className="pr-8">Create project</DialogTitle>
-          </DialogHeader>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newProjName.trim()) return;
-              createProject({
-                name: newProjName,
-                category: newProjCategory,
-                description: newProjDesc,
-              });
-              setNewProjName('');
-              setNewProjDesc('');
-              closeCreateProjectModal();
-            }}
-            className="flex flex-col gap-3"
-          >
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Project name</span>
-              <Input
-                type="text"
-                required
-                autoFocus
-                value={newProjName}
-                onChange={(e) => setNewProjName(e.target.value)}
-                placeholder="e.g. Mobile Sync Daemon"
-              />
-            </label>
-            <div className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Category</span>
-              <StyledSelect
-                ariaLabel="Project category"
-                value={newProjCategory}
-                onValueChange={(v) => setNewProjCategory(v as WorkspaceCategory)}
-                className="w-full bg-light-background dark:bg-dark-background"
-                options={[
-                  { value: 'Professional', label: 'Professional' },
-                  { value: 'Freelance', label: 'Freelance' },
-                  { value: 'Personal', label: 'Personal' },
-                ]}
-              />
-            </div>
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Description</span>
-              <Textarea
-                rows={2}
-                value={newProjDesc}
-                onChange={(e) => setNewProjDesc(e.target.value)}
-                placeholder="Short summary of project deliverables..."
-              />
-            </label>
-            <DialogFooter>
-              <Button variant="outline" onClick={closeCreateProjectModal}>
-                Cancel
-              </Button>
-              <Button type="submit">Create project</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Workspace Settings Modal (shadcn Dialog) */}
-      <Dialog
-        open={settingsModalOpen}
-        onOpenChange={(open) => (!open ? closeSettingsModal() : openSettingsModal())}
-      >
-        <DialogContent aria-label="Workspace settings">
-          <DialogHeader>
-            <DialogTitle className="pr-8">Workspace settings</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-              <div>
-                <span className="font-label text-label-md block">Workspace Invite Code</span>
-                <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  {activeWorkspace.inviteCode}
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                    navigator.clipboard.writeText(activeWorkspace.inviteCode).catch(() => {});
-                  }
-                  showToast('Copied invite code');
-                }}
-              >
-                Copy
-              </Button>
-            </div>
-            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-              <div>
-                <span className="font-label text-label-md block">Appearance</span>
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Current theme: {theme === 'dark' ? 'Dark mode' : 'Light mode'}
-                </span>
-              </div>
-              <Button variant="outline" size="sm" onClick={toggleTheme}>
-                Switch
-              </Button>
-            </div>
-            <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-between">
-              <div>
-                <span className="font-label text-label-md block">Demo Workspace Data</span>
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Restore initial tasks, docs, and projects
-                </span>
-              </div>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  resetDemoData();
-                  closeSettingsModal();
-                }}
-              >
-                Reset
-              </Button>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={closeSettingsModal}>Done</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateProjectDialog open={createProjectModalOpen} onClose={closeCreateProjectModal} />
+      <WorkspaceSettingsDialog open={settingsModalOpen} onClose={closeSettingsModal} />
 
       <ToastBanner message={toastMessage} />
     </div>
