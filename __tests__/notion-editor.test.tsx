@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
-import { DocBlock } from '@/types/ordexa';
+import { DocBlock, TaskItem } from '@/types/ordexa';
 
 describe('NotionBlockEditor', () => {
   it('filters slash commands as user types and converts block to Heading 1 on Enter', () => {
@@ -58,6 +58,19 @@ describe('NotionBlockEditor', () => {
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);
     expect(screen.getByTestId('todo-done')).toHaveTextContent('true');
+  });
+
+  it('never shows another task in place of one that is missing', () => {
+    const task = { key: 'WEB-1', title: 'Unrelated', status: 'todo', dueDate: null } as TaskItem;
+    render(
+      <NotionBlockEditor
+        blocks={[{ id: 'e', type: 'task-embed', content: '', embeddedTaskKey: 'ORD-251' }]}
+        onChange={() => {}}
+        tasks={[task]}
+      />
+    );
+    expect(screen.getByText("ORD-251 isn't in this workspace")).toBeInTheDocument();
+    expect(screen.queryByText('Unrelated')).not.toBeInTheDocument();
   });
 
   it('lets an embedded task block be deleted when the workspace has no tasks', () => {

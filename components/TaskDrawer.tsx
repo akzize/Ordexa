@@ -1,0 +1,235 @@
+'use client';
+
+import React from 'react';
+import { Maximize2, X } from 'lucide-react';
+import {
+  CommentRow,
+  SubtaskRow,
+  TaskDetailsPlaceholder,
+  TaskSaveStatus,
+  useTextForm,
+} from '@/components/TaskParts';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { useOrdexa } from '@/context/OrdexaContext';
+import { useOpenTask, useTasks } from '@/context/TaskContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
+import { dueLabel } from '@/lib/tasks';
+import { useTransitionRouter } from '@/lib/useTransitionRouter';
+import type { TaskPriority, TaskStatus } from '@/types/ordexa';
+
+export function TaskDrawer() {
+  const { selectedTaskKey, closeTaskDrawer } = useOrdexa();
+
+  return (
+    <Sheet open={selectedTaskKey !== null} onOpenChange={(open) => !open && closeTaskDrawer()}>
+      <SheetContent hideClose aria-label="Task detail drawer">
+        {selectedTaskKey !== null && <DrawerContent key={selectedTaskKey} taskKey={selectedTaskKey} />}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function DrawerContent({ taskKey }: { taskKey: string }) {
+  const router = useTransitionRouter();
+  const { closeTaskDrawer } = useOrdexa();
+  const { updateTask, updateTaskStatus, toggleTaskComplete, toggleSubtask, addComment } = useTasks();
+  const { projects } = useWorkspaces();
+  const { task, missing, failed, reload } = useOpenTask(taskKey);
+  const commentForm = useTextForm((text) => addComment(taskKey, text));
+
+  const openPage = () => {
+    closeTaskDrawer();
+    router.push(`/tasks/${taskKey}`);
+  };
+
+  if (!task) {
+    return (
+      <div className="flex flex-col gap-4">
+        <SheetTitle>{taskKey}</SheetTitle>
+        {missing ? (
+          <SheetDescription>This task was deleted, or it belongs to another workspace.</SheetDescription>
+        ) : (
+          <TaskDetailsPlaceholder failed={failed} onRetry={reload} />
+        )}
+        <Button variant="outline" className="self-start" onClick={closeTaskDrawer}>
+          Close
+        </Button>
+      </div>
+    );
+  }
+
+  const { details } = task;
+
+  return (
+    <>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary">{task.key}</span>
+            {task.kind === 'bug' && <Badge variant="coral">Bug</Badge>}
+            <TaskSaveStatus taskKey={task.key} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openPage}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:opacity-90 font-label text-label-sm transition-opacity"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Open as page</span>
+            </button>
+            <button
+              type="button"
+              onClick={closeTaskDrawer}
+              aria-label="Close detail drawer"
+              className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <SheetTitle className="sr-only">{task.title}</SheetTitle>
+          <input
+            type="text"
+            value={task.title}
+            maxLength={500}
+            onChange={(e) => updateTask(task.key, { title: e.target.value })}
+            aria-label="Task title"
+            className="w-full bg-transparent border-0 focus:outline-none font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+          />
+          <SheetDescription>
+            {projects.find((p) => p.id === task.projectId)?.name} ·{' '}
+            {task.dueDate ? `Due: ${dueLabel(task.dueDate)}` : 'No due date'}
+          </SheetDescription>
+        </div>
+
+        {/* Status & Priority Selectors */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
+            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              Status
+            </span>
+            <StyledSelect
+              ariaLabel="Task status"
+              size="sm"
+              value={task.status}
+              onValueChange={(v) => updateTaskStatus(task.key, v as TaskStatus)}
+              className="w-full"
+              options={[
+                { value: 'todo', label: 'Todo' },
+                { value: 'in-progress', label: 'In progress' },
+                { value: 'in-review', label: 'In review' },
+                { value: 'done', label: 'Done' },
+              ]}
+            />
+          </div>
+          <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
+            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              Priority
+            </span>
+            <StyledSelect
+              ariaLabel="Task priority"
+              size="sm"
+              value={task.priority}
+              onValueChange={(v) => updateTask(task.key, { priority: v as TaskPriority })}
+              className="w-full"
+              options={[
+                { value: 'Urgent', label: 'Urgent' },
+                { value: 'High', label: 'High' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Low', label: 'Low' },
+              ]}
+            />
+          </div>
+        </div>
+
+        <Textarea
+          rows={3}
+          value={task.description}
+          maxLength={20000}
+          onChange={(e) => updateTask(task.key, { description: e.target.value })}
+          aria-label="Task summary"
+          className="resize-none bg-light-surface-container/50 dark:bg-dark-surface-container/50"
+        />
+
+        <button
+          type="button"
+          onClick={openPage}
+          className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-container/40 dark:bg-dark-surface-container border border-lavender/40 hover:border-lavender text-left transition-colors"
+        >
+          <div>
+            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface block">
+              Edit full Notion task page
+            </span>
+            <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              Write headings, checklists, callouts &amp; code with / commands
+            </span>
+          </div>
+          <Maximize2 className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
+        </button>
+
+        {!details && <TaskDetailsPlaceholder failed={failed} onRetry={reload} />}
+
+        {/* Subtasks */}
+        {details && details.subtasks.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+              Subtasks ({details.subtasks.filter((s) => s.done).length}/{details.subtasks.length})
+            </span>
+            <div className="flex flex-col gap-1.5 bg-light-surface-container/60 dark:bg-dark-surface-container/60 p-3 rounded-lg border border-light-border dark:border-dark-border">
+              {details.subtasks.map((st) => (
+                <SubtaskRow key={st.id} subtask={st} onToggle={() => toggleSubtask(task.key, st.id)} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Comments */}
+        {details && (
+          <div className="flex flex-col gap-2.5">
+            <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Comments</span>
+            {details.comments.map((c) => (
+              <CommentRow
+                key={c.id}
+                comment={c}
+                className="p-2.5 rounded-lg bg-light-surface-container/60 dark:bg-dark-surface-container/60"
+              />
+            ))}
+            <form onSubmit={commentForm.onSubmit} className="flex items-center gap-2">
+              <Input
+                {...commentForm.input}
+                aria-label="Comment"
+                placeholder="Add a comment..."
+                className="flex-1 h-8 text-body-sm"
+              />
+              <Button type="submit" variant="outline" size="sm" disabled={commentForm.submitting}>
+                Post
+              </Button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      <div className="pt-4 mt-4 border-t border-light-border dark:border-dark-border flex items-center justify-end gap-2">
+        <Button variant="outline" onClick={closeTaskDrawer}>
+          Close
+        </Button>
+        <Button
+          onClick={() => {
+            toggleTaskComplete(task.key);
+            closeTaskDrawer();
+          }}
+        >
+          {task.status === 'done' ? 'Reopen task' : 'Mark complete'}
+        </Button>
+      </div>
+    </>
+  );
+}

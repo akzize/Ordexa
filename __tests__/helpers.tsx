@@ -2,6 +2,7 @@ import React from 'react';
 import { vi } from 'vitest';
 import { AuthProvider } from '@/context/AuthContext';
 import { OrdexaProvider } from '@/context/OrdexaContext';
+import { TaskProvider } from '@/context/TaskContext';
 import { WorkspaceProvider } from '@/context/WorkspaceContext';
 
 export type Answer = { status: number; body?: unknown } | 'offline';
@@ -31,6 +32,27 @@ export function mockApi(answers: Record<string, Answer | Answer[]>) {
 }
 
 export const ok = (data: unknown): Answer => ({ status: 200, body: { data } });
+
+/** One page of the task list. */
+export const taskPage = (tasks: unknown[], lastPage = 1): Answer => ({
+  status: 200,
+  body: { data: tasks, meta: { last_page: lastPage } },
+});
+
+export const apiTask = (id: number, key: string, changes: Record<string, unknown> = {}) => ({
+  id,
+  key,
+  workspace_id: 1,
+  project_id: 10,
+  title: `Task ${id}`,
+  description: null,
+  status: 'todo',
+  priority: 'Medium',
+  kind: 'task',
+  assignee_id: null,
+  due_date: null,
+  ...changes,
+});
 
 export const SAM = ok({ id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null });
 
@@ -67,15 +89,19 @@ export const TWO_WORKSPACES: Record<string, Answer> = {
   'GET /api/workspaces': ok([apiWorkspace(1, 'Agency'), apiWorkspace(2, 'Studio', 'member')]),
   'GET /api/workspaces/1/projects': ok([apiProject(10, 1, 'Website', 'WEB')]),
   'GET /api/workspaces/1/members': ok(MEMBERS),
+  'GET /api/workspaces/1/tasks': taskPage([]),
   'GET /api/workspaces/2/projects': ok([apiProject(20, 2, 'Posters', 'WEB')]),
   'GET /api/workspaces/2/members': ok([MEMBERS[0]]),
+  'GET /api/workspaces/2/tasks': taskPage([]),
 };
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <WorkspaceProvider>
-        <OrdexaProvider>{children}</OrdexaProvider>
+        <OrdexaProvider>
+          <TaskProvider>{children}</TaskProvider>
+        </OrdexaProvider>
       </WorkspaceProvider>
     </AuthProvider>
   );

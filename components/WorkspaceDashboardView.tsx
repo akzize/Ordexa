@@ -20,9 +20,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/ui/button';
+import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
 import { WorkspaceNotebookIllustration } from '@/components/Doodles';
 
 function EmptyNote({ children }: { children: React.ReactNode }) {
@@ -36,11 +38,9 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
 export function WorkspaceDashboardView() {
   const router = useTransitionRouter();
   const {
-    workspaceTasks,
     workspaceDocs,
     calendarEvents,
     activities,
-    toggleTaskComplete,
     openTaskDrawer,
     openCreateTaskModal,
     openCreateProjectModal,
@@ -49,23 +49,28 @@ export function WorkspaceDashboardView() {
   } = useOrdexa();
   const { user } = useAuth();
   const { activeWorkspace, projects } = useWorkspaces();
+  const { tasks, toggleTaskComplete } = useTasks();
 
   const [selectedCalDay, setSelectedCalDay] = useState<number>(1);
   const [calendarMonthOffset, setCalendarMonthOffset] = useState<number>(0);
 
   const upcomingTasks = useMemo(
-    () => workspaceTasks.filter((t) => t.kind === 'task').slice(0, 4),
-    [workspaceTasks]
+    () =>
+      tasks
+        .filter((t) => t.kind === 'task' && t.status !== 'done' && t.dueDate !== null)
+        .sort(compareDueDates)
+        .slice(0, 4),
+    [tasks]
   );
 
   const openBugs = useMemo(
-    () => workspaceTasks.filter((t) => t.kind === 'bug' && !t.completed).slice(0, 3),
-    [workspaceTasks]
+    () => tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').slice(0, 3),
+    [tasks]
   );
 
   const dueTodayCount = useMemo(
-    () => workspaceTasks.filter((t) => t.dueToday && !t.completed).length,
-    [workspaceTasks]
+    () => tasks.filter((t) => isDueToday(t) && t.status !== 'done').length,
+    [tasks]
   );
 
   // Calendar month calculation starting Dec 2026
@@ -196,9 +201,9 @@ export function WorkspaceDashboardView() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 density-gap items-stretch">
           {projects.map((proj) => {
-            const projectTasks = workspaceTasks.filter((t) => t.projectId === proj.id);
-            const doneCount = projectTasks.filter((t) => t.completed).length;
-            const openBugCount = projectTasks.filter((t) => t.kind === 'bug' && !t.completed).length;
+            const projectTasks = tasks.filter((t) => t.projectId === proj.id);
+            const doneCount = projectTasks.filter((t) => t.status === 'done').length;
+            const openBugCount = projectTasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length;
             const progress = projectTasks.length === 0 ? 0 : Math.round((doneCount / projectTasks.length) * 100);
             const IconComp =
               proj.icon === 'rocket'
@@ -284,9 +289,6 @@ export function WorkspaceDashboardView() {
                 <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
                   Upcoming deadlines
                 </h2>
-                <span className="font-mono text-mono-sm text-on-amber-container dark:text-amber tabular-nums">
-                  {upcomingTasks.filter((t) => !t.completed).length} due soon
-                </span>
               </div>
               <Link href="/tasks" className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
                 All tasks
@@ -294,16 +296,8 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="divide-y divide-light-border dark:divide-dark-border">
-              {upcomingTasks.length === 0 && <EmptyNote>No tasks yet</EmptyNote>}
+              {upcomingTasks.length === 0 && <EmptyNote>No open tasks with a due date</EmptyNote>}
               {upcomingTasks.map((task) => {
-                const statusText =
-                  task.status === 'in-progress'
-                    ? 'In progress'
-                    : task.status === 'in-review'
-                    ? 'In review'
-                    : task.status === 'done'
-                    ? 'Done'
-                    : 'Todo';
                 const statusBadge =
                   task.status === 'in-progress'
                     ? 'bg-primary-container text-on-primary-container'
@@ -318,15 +312,15 @@ export function WorkspaceDashboardView() {
                     <div className="flex items-center gap-3 min-w-0">
                       <button
                         type="button"
-                        onClick={() => toggleTaskComplete(task.id)}
+                        onClick={() => toggleTaskComplete(task.key)}
                         aria-label={`Complete task ${task.key}`}
                         className={`w-5 h-5 rounded border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
-                          task.completed
+                          task.status === 'done'
                             ? 'bg-mint border-mint text-dark-on-primary animate-check'
                             : 'border-light-border dark:border-dark-border hover:border-light-primary dark:hover:border-dark-primary'
                         }`}
                       >
-                        {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
+                        {task.status === 'done' && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
                       </button>
                       <button
                         type="button"
@@ -335,7 +329,7 @@ export function WorkspaceDashboardView() {
                       >
                         <span
                           className={`font-label text-label-md block truncate transition-colors ${
-                            task.completed
+                            task.status === 'done'
                               ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted'
                               : 'text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary'
                           }`}
@@ -343,7 +337,7 @@ export function WorkspaceDashboardView() {
                           {task.title}
                         </span>
                         <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                          {task.key} · {task.projectName}
+                          {task.key} · {projects.find((p) => p.id === task.projectId)?.name}
                         </span>
                       </button>
                     </div>
@@ -351,16 +345,16 @@ export function WorkspaceDashboardView() {
                       <span
                         className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm whitespace-nowrap ${statusBadge}`}
                       >
-                        {statusText}
+                        {STATUS_LABELS[task.status]}
                       </span>
                       <span
                         className={`font-mono text-mono-sm tabular-nums ${
-                          task.dueToday
+                          needsAttention(task)
                             ? 'text-on-coral-container dark:text-coral'
                             : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
                         }`}
                       >
-                        {task.dueLabel}
+                        {dueLabel(task.dueDate)}
                       </span>
                     </div>
                   </div>
@@ -378,7 +372,7 @@ export function WorkspaceDashboardView() {
                   Open bugs
                 </h2>
                 <span className="font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums">
-                  {workspaceTasks.filter((t) => t.kind === 'bug' && !t.completed).length} open
+                  {tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length} open
                 </span>
               </div>
               <Link
@@ -422,7 +416,7 @@ export function WorkspaceDashboardView() {
                       <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${prioBadge}`}>
                         {bug.priority}
                       </span>
-                      <Avatar memberId={bug.assigneeId} size="sm" />
+                      {bug.assigneeId && <Avatar memberId={bug.assigneeId} size="sm" />}
                     </div>
                   </button>
                 );

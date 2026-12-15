@@ -14,11 +14,13 @@ import {
   TableProperties,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
-import { TaskItem, TaskStatus } from '@/types/ordexa';
+import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
+import { ProjectItem, TaskItem, TaskStatus } from '@/types/ordexa';
 
 type FilterMode = 'all' | 'today' | 'in-progress' | 'in-review' | 'bugs';
 type SortMode = 'due' | 'priority' | 'project';
@@ -35,14 +37,9 @@ function MyTasksContent() {
   const searchParams = useSearchParams();
   const initialFilterParam = searchParams.get('filter');
 
-  const {
-    workspaceTasks,
-    toggleTaskComplete,
-    updateTaskStatus,
-    openTaskDrawer,
-    openCreateTaskModal,
-  } = useOrdexa();
-  const { activeWorkspace } = useWorkspaces();
+  const { openTaskDrawer, openCreateTaskModal } = useOrdexa();
+  const { tasks, toggleTaskComplete, updateTaskStatus } = useTasks();
+  const { activeWorkspace, projects } = useWorkspaces();
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
   const [filterMode, setFilterMode] = useState<FilterMode>(
@@ -51,7 +48,7 @@ function MyTasksContent() {
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
   const [sortMode, setSortMode] = useState<SortMode>('due');
   const [searchQuery, setSearchQuery] = useState('');
-  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [draggedTaskKey, setDraggedTaskKey] = useState<string | null>(null);
 
   if (initialFilterParam !== prevFilterParam) {
     setPrevFilterParam(initialFilterParam);
@@ -60,23 +57,25 @@ function MyTasksContent() {
     }
   }
 
+  const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
+
   const counts = useMemo(() => {
-    const open = workspaceTasks.filter((t) => !t.completed);
+    const open = tasks.filter((t) => t.status !== 'done');
     return {
-      all: workspaceTasks.length,
+      all: tasks.length,
       openCount: open.length,
-      today: workspaceTasks.filter((t) => t.dueToday && !t.completed).length,
-      inProgress: workspaceTasks.filter((t) => t.status === 'in-progress').length,
-      inReview: workspaceTasks.filter((t) => t.status === 'in-review').length,
-      bugs: workspaceTasks.filter((t) => t.kind === 'bug' && !t.completed).length,
+      today: tasks.filter((t) => isDueToday(t) && t.status !== 'done').length,
+      inProgress: tasks.filter((t) => t.status === 'in-progress').length,
+      inReview: tasks.filter((t) => t.status === 'in-review').length,
+      bugs: tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length,
     };
-  }, [workspaceTasks]);
+  }, [tasks]);
 
   const filteredTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = workspaceTasks.filter((t) => {
+    const list = tasks.filter((t) => {
       if (q && !t.title.toLowerCase().includes(q) && !t.key.toLowerCase().includes(q)) return false;
-      if (filterMode === 'today') return t.dueToday;
+      if (filterMode === 'today') return isDueToday(t);
       if (filterMode === 'in-progress') return t.status === 'in-progress';
       if (filterMode === 'in-review') return t.status === 'in-review';
       if (filterMode === 'bugs') return t.kind === 'bug';
@@ -88,13 +87,12 @@ function MyTasksContent() {
         return (PRIORITY_WEIGHT[a.priority] ?? 9) - (PRIORITY_WEIGHT[b.priority] ?? 9);
       }
       if (sortMode === 'project') {
-        return a.projectName.localeCompare(b.projectName);
+        const nameOf = (task: TaskItem) => projectsById.get(task.projectId)?.name ?? '';
+        return nameOf(a).localeCompare(nameOf(b));
       }
-      if (a.dueToday && !b.dueToday) return -1;
-      if (!a.dueToday && b.dueToday) return 1;
-      return a.dueLabel.localeCompare(b.dueLabel);
+      return compareDueDates(a, b);
     });
-  }, [workspaceTasks, searchQuery, filterMode, sortMode]);
+  }, [tasks, projectsById, searchQuery, filterMode, sortMode]);
 
   const kanbanColumns: { id: TaskStatus; title: string; titleTone: string; countTone: string }[] = [
     {
@@ -297,7 +295,8 @@ function MyTasksContent() {
                     <TaskTableRow
                       key={task.id}
                       task={task}
-                      onToggle={() => toggleTaskComplete(task.id)}
+                      project={projectsById.get(task.projectId)}
+                      onToggle={() => toggleTaskComplete(task.key)}
                       onOpen={() => openTaskDrawer(task.key)}
                       onOpenPage={() => router.push(`/tasks/${task.key}`)}
                     />
@@ -321,20 +320,20 @@ function MyTasksContent() {
                     <div className="flex items-start gap-2.5 min-w-0">
                       <button
                         type="button"
-                        onClick={() => toggleTaskComplete(task.id)}
+                        onClick={() => toggleTaskComplete(task.key)}
                         aria-label={`Complete ${task.key}`}
                         className={`mt-0.5 w-5 h-5 rounded border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
-                          task.completed
+                          task.status === 'done'
                             ? 'bg-mint border-mint text-dark-on-primary animate-check'
                             : 'border-light-border dark:border-dark-border'
                         }`}
                       >
-                        {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
+                        {task.status === 'done' && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
                       </button>
                       <button type="button" onClick={() => openTaskDrawer(task.key)} className="text-left min-w-0">
                         <span
                           className={`font-label text-label-md block ${
-                            task.completed
+                            task.status === 'done'
                               ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted'
                               : 'text-light-on-surface dark:text-dark-on-surface'
                           }`}
@@ -342,7 +341,7 @@ function MyTasksContent() {
                           {task.title}
                         </span>
                         <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary">
-                          {task.key} · {task.projectShortName}
+                          {task.key} · {projectsById.get(task.projectId)?.name}
                         </span>
                       </button>
                     </div>
@@ -362,16 +361,16 @@ function MyTasksContent() {
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-light-border dark:border-dark-border">
                     <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${statusTone}`}>
-                      {getStatusLabel(task.status)}
+                      {STATUS_LABELS[task.status]}
                     </span>
                     <span
                       className={`font-mono text-mono-sm tabular-nums ${
-                        task.dueToday
+                        needsAttention(task)
                           ? 'text-on-coral-container dark:text-coral'
                           : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
                       }`}
                     >
-                      {task.dueLabel}
+                      {dueLabel(task.dueDate)}
                     </span>
                   </div>
                 </article>
@@ -389,17 +388,16 @@ function MyTasksContent() {
                 key={col.id}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
-                  if (draggedTaskId) {
-                    updateTaskStatus(draggedTaskId, col.id);
-                    setDraggedTaskId(null);
-                  }
+                  const dragged = tasks.find((t) => t.key === draggedTaskKey);
+                  if (dragged && dragged.status !== col.id) updateTaskStatus(dragged.key, col.id);
+                  setDraggedTaskKey(null);
                 }}
                 className="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-2xl p-3 flex flex-col gap-3 min-h-[220px]"
               >
                 <div className="flex items-center justify-between px-1">
                   <span className={`font-label text-label-md ${col.titleTone}`}>{col.title}</span>
                   <span className={`px-2 py-0.5 rounded-md font-mono text-mono-sm tabular-nums ${col.countTone}`}>
-                    {col.id === 'done' ? colTasks.length + 14 : colTasks.length}
+                    {colTasks.length}
                   </span>
                 </div>
 
@@ -409,10 +407,10 @@ function MyTasksContent() {
                       <PartyPopper className="w-5 h-5" />
                     </span>
                     <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                      14 tasks shipped!
+                      Nothing here yet
                     </span>
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Drag any card here or mark complete to ship it.
+                      Drag a card here or mark it complete.
                     </span>
                   </div>
                 ) : (
@@ -423,7 +421,7 @@ function MyTasksContent() {
                         <div
                           key={task.id}
                           draggable
-                          onDragStart={() => setDraggedTaskId(task.id)}
+                          onDragStart={() => setDraggedTaskKey(task.key)}
                           className="group bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3 hover:border-lavender hover:-translate-y-0.5 transition-all flex flex-col gap-2 cursor-grab active:cursor-grabbing"
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -458,14 +456,14 @@ function MyTasksContent() {
                           <div className="flex items-center justify-between pt-1">
                             <span
                               className={`font-mono text-mono-sm tabular-nums ${
-                                task.dueToday
+                                needsAttention(task)
                                   ? 'text-on-coral-container dark:text-coral'
                                   : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
                               }`}
                             >
-                              {task.dueLabel}
+                              {dueLabel(task.dueDate)}
                             </span>
-                            <Avatar memberId={task.assigneeId} size="xs" />
+                            {task.assigneeId && <Avatar memberId={task.assigneeId} size="xs" />}
                           </div>
                         </div>
                       );
@@ -491,21 +489,23 @@ export function MyTasksView() {
 
 function TaskTableRow({
   task,
+  project,
   onToggle,
   onOpen,
   onOpenPage,
 }: {
   task: TaskItem;
+  project: ProjectItem | undefined;
   onToggle: () => void;
   onOpen: () => void;
   onOpenPage: () => void;
 }) {
   const projectTone =
-    task.projectTone === 'primary'
+    project?.tone === 'primary'
       ? 'bg-primary-container text-on-primary-container'
-      : task.projectTone === 'sky'
+      : project?.tone === 'sky'
       ? 'bg-sky-container text-on-sky-container'
-      : task.projectTone === 'mint'
+      : project?.tone === 'mint'
       ? 'bg-mint-container text-on-mint-container'
       : 'bg-amber-container text-on-amber-container';
 
@@ -520,12 +520,12 @@ function TaskTableRow({
           onClick={onToggle}
           aria-label={`Complete ${task.key}`}
           className={`w-5 h-5 rounded border-2 inline-flex items-center justify-center transition-colors ${
-            task.completed
+            task.status === 'done'
               ? 'bg-mint border-mint text-dark-on-primary animate-check'
               : 'border-light-border dark:border-dark-border hover:border-light-primary'
           }`}
         >
-          {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
+          {task.status === 'done' && <Check className="w-3.5 h-3.5 stroke-[2.6]" />}
         </button>
       </td>
       <td className="py-3 px-3 density-row font-mono text-mono-sm text-light-primary dark:text-dark-primary whitespace-nowrap">
@@ -545,16 +545,13 @@ function TaskTableRow({
               type="button"
               onClick={onOpen}
               className={`text-left font-label text-label-md hover:text-light-primary dark:hover:text-dark-primary ${
-                task.completed
+                task.status === 'done'
                   ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted'
                   : 'text-light-on-surface dark:text-dark-on-surface'
               }`}
             >
               {task.title}
             </button>
-            <span className="block font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              {task.subtitle}
-            </span>
           </div>
           <button
             type="button"
@@ -567,13 +564,13 @@ function TaskTableRow({
         </div>
       </td>
       <td className="py-3 px-3 density-row whitespace-nowrap">
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm ${projectTone}`}>
-          {task.projectShortName}
+        <span className={`inline-block max-w-[180px] truncate align-middle px-2 py-0.5 rounded-md font-label text-label-sm ${projectTone}`}>
+          {project?.name}
         </span>
       </td>
       <td className="py-3 px-3 density-row whitespace-nowrap">
         <span className={`inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm ${statusTone}`}>
-          {getStatusLabel(task.status)}
+          {STATUS_LABELS[task.status]}
         </span>
       </td>
       <td className="py-3 px-3 density-row whitespace-nowrap">
@@ -583,22 +580,15 @@ function TaskTableRow({
       </td>
       <td
         className={`py-3 px-4 density-row text-right font-mono text-mono-sm tabular-nums whitespace-nowrap ${
-          task.dueToday
+          needsAttention(task)
             ? 'text-on-coral-container dark:text-coral'
             : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
         }`}
       >
-        {task.dueLabel}
+        {dueLabel(task.dueDate)}
       </td>
     </tr>
   );
-}
-
-function getStatusLabel(status: TaskStatus) {
-  if (status === 'in-progress') return 'In progress';
-  if (status === 'in-review') return 'In review';
-  if (status === 'done') return 'Done';
-  return 'Todo';
 }
 
 function getStatusBadgeTone(status: TaskStatus) {

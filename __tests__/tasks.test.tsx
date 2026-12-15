@@ -1,0 +1,396 @@
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CreateTaskDialog } from '@/components/CreateTaskDialog';
+import { MyTasksView } from '@/components/MyTasksView';
+import { TaskDrawer } from '@/components/TaskDrawer';
+import { TaskPageView } from '@/components/TaskPageView';
+import { TaskSaveStatus } from '@/components/TaskParts';
+import { useAuth } from '@/context/AuthContext';
+import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
+import { compareDueDates, dueLabel, toDateString } from '@/lib/tasks';
+import type { TaskItem } from '@/types/ordexa';
+import { apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type Answer } from './helpers';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/tasks',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const LIST = 'GET /api/workspaces/1/tasks';
+const TASK = 'GET /api/workspaces/1/tasks/WEB-1';
+const PATCH = 'PATCH /api/workspaces/1/tasks/WEB-1';
+
+const withDetails = (changes: Record<string, unknown> = {}) =>
+  ok({ ...apiTask(1, 'WEB-1'), content: null, subtasks: [], comments: [], ...changes });
+
+const ONE_TASK = { ...TWO_WORKSPACES, [LIST]: taskPage([apiTask(1, 'WEB-1')]), [TASK]: withDetails() };
+
+function useEverything() {
+  return { auth: useAuth(), ws: useWorkspaces(), app: useOrdexa(), ...useTasks() };
+}
+
+async function open(answers: Record<string, Answer | Answer[]>, children?: React.ReactNode) {
+  const { sent } = mockApi(answers);
+  const ref: { current: ReturnType<typeof useEverything> | null } = { current: null };
+  function Probe() {
+    const value = useEverything();
+    React.useEffect(() => {
+      ref.current = value;
+    });
+    return value.ws.status === 'ready' ? <>{children}</> : null;
+  }
+  render(
+    <AppProviders>
+      <Probe />
+    </AppProviders>
+  );
+  await waitFor(() => expect(ref.current!.ws.status).toBe('ready'));
+  return {
+    now: () => ref.current!,
+    task: () => ref.current!.tasks[0],
+    bodies: (key: string) => sent(key).map((request) => JSON.parse(request.body as string)),
+    sent,
+  };
+}
+
+/** Let time pass, including the requests that this starts. */
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('loading tasks', () => {
+  it('fetches every page and shows a task only once', async () => {
+    const { now, sent } = await open({
+      ...TWO_WORKSPACES,
+      [LIST]: [
+        taskPage([apiTask(1, 'WEB-1'), apiTask(2, 'WEB-2')], 2),
+        taskPage([apiTask(2, 'WEB-2'), apiTask(3, 'WEB-3')], 2),
+      ],
+    });
+    expect(now().tasks.map((t) => t.key)).toEqual(['WEB-1', 'WEB-2', 'WEB-3']);
+    expect(sent(LIST)).toHaveLength(2);
+  });
+
+  it('shows only the tasks of the open workspace', async () => {
+    const { now } = await open({
+      ...ONE_TASK,
+      'GET /api/workspaces/2/tasks': taskPage([apiTask(9, 'WEB-1', { workspace_id: 2, title: 'Poster' })]),
+    });
+    await act(() => now().ws.switchWorkspace('2'));
+    expect(now().tasks.map((t) => t.title)).toEqual(['Poster']);
+  });
+});
+
+describe('choices such as status and priority', () => {
+  it('change at once and are then saved', async () => {
+    const { now, task, bodies } = await open({ ...ONE_TASK, [PATCH]: ok(apiTask(1, 'WEB-1', { status: 'done' })) });
+
+    act(() => now().updateTaskStatus('WEB-1', 'done'));
+    expect(task().status).toBe('done');
+    expect(now().saveStatus('WEB-1').state).toBe('saving');
+
+    await waitFor(() => expect(now().saveStatus('WEB-1').state).toBe('saved'));
+    expect(task().status).toBe('done');
+    expect(bodies(PATCH)).toEqual([{ status: 'done' }]);
+  });
+
+  it('are undone when saving fails, without losing what was typed', async () => {
+    const { now, task } = await open({
+      ...ONE_TASK,
+      [PATCH]: [{ status: 500 }, ok(apiTask(1, 'WEB-1', { title: 'Typed' }))],
+    });
+
+    act(() => now().updateTask('WEB-1', { title: 'Typed' }));
+    act(() => now().updateTask('WEB-1', { priority: 'Urgent' }));
+    await waitFor(() => expect(now().saveStatus('WEB-1').state).toBe('saved'));
+
+    expect(task()).toMatchObject({ priority: 'Medium', title: 'Typed' });
+    expect(now().app.toastMessage).toMatch(/^Change undone/);
+  });
+
+  it('can remove the assignee and the due date', async () => {
+    const { now, bodies } = await open({
+      ...ONE_TASK,
+      [LIST]: taskPage([apiTask(1, 'WEB-1', { assignee_id: 2, due_date: '2026-12-04' })]),
+      [PATCH]: ok(apiTask(1, 'WEB-1')),
+    });
+    act(() => now().updateTask('WEB-1', { assigneeId: null, dueDate: null }));
+    await wait(1000);
+    expect(bodies(PATCH)).toEqual([{ assignee_id: null, due_date: null }]);
+  });
+});
+
+describe('text', () => {
+  it('is saved once, after a pause in typing', async () => {
+    const { now, task, bodies } = await open({ ...ONE_TASK, [PATCH]: ok(apiTask(1, 'WEB-1', { title: 'Abc' })) });
+
+    for (const title of ['A', 'Ab', 'Abc ']) act(() => now().updateTask('WEB-1', { title }));
+    expect(bodies(PATCH)).toEqual([]);
+    await wait(1000);
+
+    expect(bodies(PATCH)).toEqual([{ title: 'Abc ' }]);
+    // The API removes the space, but that must not happen while someone is typing.
+    expect(task().title).toBe('Abc ');
+    expect(now().saveStatus('WEB-1').state).toBe('saved');
+  });
+
+  it('typed during a request is sent afterwards, and not replaced by the answer', async () => {
+    const { now, task, bodies } = await open({ ...ONE_TASK, [PATCH]: ok(apiTask(1, 'WEB-1', { title: 'First' })) });
+
+    act(() => now().updateTask('WEB-1', { title: 'First' }));
+    await act(async () => {
+      vi.advanceTimersByTime(800);
+      while (bodies(PATCH).length === 0) await Promise.resolve();
+      now().updateTask('WEB-1', { title: 'First and second' });
+    });
+    expect(task().title).toBe('First and second');
+    expect(now().saveStatus('WEB-1').state).toBe('saving');
+
+    await wait(1000);
+    expect(bodies(PATCH)).toEqual([{ title: 'First' }, { title: 'First and second' }]);
+  });
+
+  it('stays after a failure and is sent again by itself', async () => {
+    const { now, task, bodies } = await open(
+      { ...ONE_TASK, [PATCH]: ['offline', ok(apiTask(1, 'WEB-1', { title: 'Kept' }))] },
+      <TaskSaveStatus taskKey="WEB-1" />
+    );
+    act(() => now().updateTask('WEB-1', { title: 'Kept' }));
+    await wait(1000);
+
+    expect(task().title).toBe('Kept');
+    expect(screen.getByText('Not saved')).toBeInTheDocument();
+
+    await wait(10_000);
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(bodies(PATCH)).toHaveLength(2);
+  });
+
+  it('is never saved as an empty title', async () => {
+    const { now, sent } = await open(ONE_TASK);
+    act(() => now().updateTask('WEB-1', { title: ' ' }));
+    await wait(1000);
+
+    expect(now().saveStatus('WEB-1')).toEqual({ state: 'failed', problem: 'A task needs a title.' });
+    expect(sent(PATCH)).toEqual([]);
+  });
+
+  it('is sent after signing in again when the session ended', async () => {
+    const { now, task, bodies } = await open({
+      ...ONE_TASK,
+      'GET /api/user': SAM,
+      'POST /api/login': { status: 200, body: {} },
+      [PATCH]: [{ status: 401 }, ok(apiTask(1, 'WEB-1', { title: 'Kept' }))],
+    });
+    act(() => now().updateTask('WEB-1', { title: 'Kept' }));
+    await wait(1000);
+    expect(now().auth.status).toBe('signed-out');
+    expect(now().tasks).toEqual([]);
+
+    await act(() => now().auth.login({ email: 'sam@example.com', password: 'x', remember: false }));
+    await wait(1000);
+    expect(task().title).toBe('Kept');
+    expect(bodies(PATCH)).toHaveLength(2);
+    expect(now().saveStatus('WEB-1').state).toBe('saved');
+  });
+
+  it('never reaches the next person who signs in', async () => {
+    const { now, task, bodies } = await open({
+      ...ONE_TASK,
+      'GET /api/user': [SAM, ok({ id: 2, name: 'Olive Hart', email: 'olive@example.com', avatar_url: null })],
+      'POST /api/login': { status: 200, body: {} },
+      [PATCH]: { status: 401 },
+    });
+    act(() => now().updateTask('WEB-1', { title: 'Private' }));
+    await wait(1000);
+    await act(() => now().auth.login({ email: 'olive@example.com', password: 'x', remember: false }));
+    await wait(20_000);
+
+    expect(now().auth.user?.name).toBe('Olive Hart');
+    expect(task().title).toBe('Task 1');
+    expect(bodies(PATCH)).toHaveLength(1);
+  });
+});
+
+describe('the task page', () => {
+  const PAGE = withDetails({
+    content: [{ id: 'a', type: 'paragraph', content: 'Plan' }],
+    subtasks: [{ id: 5, title: 'Write copy', done: false, position: 1 }],
+    comments: [{ id: 7, body: 'Looks good', author: null, created_at: '2026-12-01T10:00:00Z' }],
+  });
+
+  it('loads the content, subtasks and comments', async () => {
+    await open({ ...ONE_TASK, [TASK]: PAGE }, <TaskPageView taskKey="web-1" />);
+
+    expect(await screen.findByDisplayValue('Plan')).toBeInTheDocument();
+    expect(screen.getByText('Write copy')).toBeInTheDocument();
+    expect(screen.getByText('Deleted account')).toBeInTheDocument();
+  });
+
+  it('cannot be written on until the content is there, so nothing is overwritten', async () => {
+    await open({ ...ONE_TASK, [TASK]: [{ status: 500 }, PAGE] }, <TaskPageView taskKey="WEB-1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByDisplayValue('Plan')).toBeInTheDocument();
+  });
+
+  it('saves the blocks', async () => {
+    const { bodies } = await open(
+      { ...ONE_TASK, [TASK]: PAGE, [PATCH]: ok(apiTask(1, 'WEB-1')) },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    fireEvent.change(await screen.findByDisplayValue('Plan'), { target: { value: 'Plan B' } });
+    await wait(1000);
+
+    expect(bodies(PATCH)).toEqual([{ content: [{ id: 'a', type: 'paragraph', content: 'Plan B' }] }]);
+    expect(screen.getByDisplayValue('Plan B')).toBeInTheDocument();
+  });
+
+  it('opens a task that a teammate created after the list was loaded', async () => {
+    await open(
+      {
+        ...ONE_TASK,
+        'GET /api/workspaces/1/tasks/WEB-2': ok({
+          ...apiTask(2, 'WEB-2', { title: 'Brand new' }),
+          content: null,
+          subtasks: [],
+          comments: [],
+        }),
+      },
+      <TaskPageView taskKey="WEB-2" />
+    );
+    expect(await screen.findByDisplayValue('Brand new')).toBeInTheDocument();
+  });
+
+  it('says so when the task is gone, and drops it from the list', async () => {
+    const { now } = await open({ ...ONE_TASK, [TASK]: { status: 404 } }, <TaskPageView taskKey="WEB-1" />);
+
+    expect(await screen.findByText('Task WEB-1 not found')).toBeInTheDocument();
+    expect(now().tasks).toEqual([]);
+  });
+
+  it('undoes a subtask that could not be saved', async () => {
+    const { now } = await open(
+      { ...ONE_TASK, [TASK]: PAGE, 'PATCH /api/workspaces/1/tasks/WEB-1/subtasks/5': { status: 500 } },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    const checkbox = await screen.findByRole('checkbox', { name: 'Write copy' });
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+
+    await waitFor(() => expect(checkbox).not.toBeChecked());
+    expect(now().app.toastMessage).toMatch(/^Change undone/);
+  });
+});
+
+describe('the task drawer', () => {
+  it('keeps a comment that could not be sent', async () => {
+    const POST = 'POST /api/workspaces/1/tasks/WEB-1/comments';
+    const comment = { id: 8, body: 'Hello', author: { id: 1, name: 'Sam Reed' }, created_at: new Date().toISOString() };
+    const { now } = await open(
+      { ...ONE_TASK, [POST]: ['offline', { status: 201, body: { data: comment } }] },
+      <TaskDrawer />
+    );
+    act(() => now().app.openTaskDrawer('WEB-1'));
+
+    const field = await screen.findByLabelText('Comment');
+    fireEvent.change(field, { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(now().app.toastMessage).toMatch(/Can't reach the server/));
+    expect(field).toHaveValue('Hello');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Post' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    expect(await screen.findByText('Sam Reed')).toBeInTheDocument();
+    expect(field).toHaveValue('');
+  });
+});
+
+describe('creating a task', () => {
+  const POST = 'POST /api/workspaces/1/tasks';
+
+  it('keeps the form open after a failure, then adds the task', async () => {
+    const { now, bodies } = await open(
+      {
+        ...TWO_WORKSPACES,
+        [POST]: [
+          { status: 422, body: { message: 'x', errors: { title: ['The title field is required.'] } } },
+          { status: 201, body: { data: apiTask(4, 'WEB-4', { title: 'New' }) } },
+        ],
+      },
+      <CreateTaskDialog />
+    );
+    act(() => now().app.openCreateTaskModal('task'));
+    const title = await screen.findByLabelText('Title');
+    fireEvent.change(title, { target: { value: 'New' } });
+    fireEvent.change(screen.getByLabelText('Due date (optional)'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
+    await waitFor(() => expect(title).toHaveAccessibleDescription('The title field is required.'));
+    expect(title).toHaveValue('New');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
+    await waitFor(() => expect(now().tasks.map((t) => t.key)).toEqual(['WEB-4']));
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument();
+    expect(bodies(POST)[1]).toEqual({
+      title: 'New',
+      description: '',
+      project_id: 10,
+      priority: 'Medium',
+      kind: 'task',
+      due_date: null,
+      assignee_id: 1,
+    });
+    expect(now().app.activities[0]).toMatchObject({ actionPrefix: 'Sam created', highlight: 'WEB-4' });
+  });
+});
+
+describe('the board', () => {
+  it('moves a card to the column where it is dropped', async () => {
+    const { bodies } = await open(
+      { ...ONE_TASK, [PATCH]: ok(apiTask(1, 'WEB-1', { status: 'in-review' })) },
+      <MyTasksView />
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+    const column = screen.getByText('In review').parentElement!.parentElement!;
+
+    fireEvent.dragStart(screen.getByText('Task 1'));
+    fireEvent.drop(column);
+
+    expect(within(column).getByText('Task 1')).toBeInTheDocument();
+    await waitFor(() => expect(bodies(PATCH)).toEqual([{ status: 'in-review' }]));
+  });
+});
+
+describe('due dates', () => {
+  const inDays = (days: number) => {
+    const now = new Date();
+    return toDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
+  };
+
+  it('are shown as a day', () => {
+    expect([0, 1, -1].map((days) => dueLabel(inDays(days)))).toEqual(['Today', 'Tomorrow', 'Yesterday']);
+    expect(dueLabel(null)).toBe('No date');
+    expect(dueLabel('2001-02-03')).toBe('Feb 3, 2001');
+  });
+
+  it('are sorted by date, with undated tasks last', () => {
+    const tasks = [null, '2027-01-04', '2026-12-10', '2026-12-04'].map((dueDate) => ({ dueDate }) as TaskItem);
+    expect(tasks.sort(compareDueDates).map((t) => t.dueDate)).toEqual([
+      '2026-12-04',
+      '2026-12-10',
+      '2027-01-04',
+      null,
+    ]);
+  });
+});

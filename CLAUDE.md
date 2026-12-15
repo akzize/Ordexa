@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). Next.js 15 App Router, React 19, TypeScript, Tailwind 4.
 
-The Laravel API lives in a separate repo, `Ordexa-backend`. Accounts, workspaces, projects, members and invitations come from it. Tasks, docs, the calendar and everything else still live in the browser (see State below) and are moving to the API step by step.
+The Laravel API lives in a separate repo, `Ordexa-backend`. Accounts, workspaces, projects, members, invitations and tasks come from it. Docs, the calendar and everything else still live in the browser (see State below) and are moving to the API step by step.
 
 ## Commands
 
@@ -39,39 +39,47 @@ bunx vitest run -t "switches workspaces"        # by test name
 
 ### Workspaces, projects and members
 
-- `useWorkspaces()` (`context/WorkspaceContext.tsx`) holds the list of workspaces, and the projects and members of the active one. Nothing is shown until all three have loaded, and a failed switch keeps the open workspace.
-- API ids are numbers. They become strings in `WorkspaceContext` (`toWorkspace`, `toProject`, `toMember`), and the rest of the app only sees strings.
+- `useWorkspaces()` (`context/WorkspaceContext.tsx`) holds the list of workspaces, and the projects and members of the active one. It also loads the tasks, and hands them to `TaskContext` as `initialTasks`. Nothing is shown until everything has loaded, and a failed switch keeps the open workspace.
+- API ids are numbers. They become strings in `WorkspaceContext` (`toWorkspace`, `toProject`, `toMember`) and `lib/tasks.ts` (`toTask`), and the rest of the app only sees strings.
 - `AuthGate` waits for the workspaces before showing the app, so `activeWorkspace` is null only on `/workspaces` and the public pages.
 - Show people with `<Avatar memberId>` and `memberName(id)`. Both handle someone who has left the workspace.
 
-### State: tasks, docs and the rest are in the browser
+### Tasks
+
+- `useTasks()` (`context/TaskContext.tsx`) holds the active workspace's tasks and every change to them. `lib/tasks.ts` converts them from and to the API, and has the helpers for due dates and labels.
+- Tasks are addressed by key (`WEB-12`), as in the API. Two workspaces can hold the same key.
+- The list comes without `details` (the page blocks, subtasks and comments). A view that opens a task calls `useOpenTask(key)`, which loads them. Don't show the block editor while `details` is null: what it saved would replace the real content.
+- `updateTask(key, patch)` shows the change at once. Changes wait in a draft on top of the saved task until the API confirms them. Text (`TEXT_FIELDS`) is saved after a pause in typing, and is kept and sent again when saving fails. Choices such as status (`CHOICE_FIELDS`) are undone with a toast. `<TaskSaveStatus>` shows which of these is happening.
+- Requests about one task run one at a time (`enqueue`), so an old answer can't replace a newer one. New requests about a task should do the same.
+- `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
+- Changes by teammates appear when the page is loaded or the task is opened. There are no live updates yet, and the last save wins.
+
+### State: docs and the rest are in the browser
 
 `context/OrdexaContext.tsx` holds everything that has not moved to the API. `useOrdexa()` exposes that data, its mutations, and global UI state (modals, task drawer, command palette, toast).
 
 - **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v2` on every change. Theme and density have their own keys. Other UI state is plain `useState` and is not saved.
-- **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a task, a doc) is not migrated.
+- **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a doc) is not migrated. Browsers used before tasks moved to the API still have a `tasks` list in there, which is kept but not used.
 - **To add a mutation**, update three places: the `OrdexaContextValue` interface, the callback, and the `value` object at the bottom of the provider.
 - While the timer runs, state changes every second, so every `useOrdexa()` consumer re-renders and localStorage is rewritten each second.
 
 Behaviours to know before changing data code:
 
 - Every list contains only the active workspace's items, so it can be empty and `activeDoc` can be null. Every new item needs a `workspaceId`.
-- Tasks store copies of project fields (`projectName`, `projectShortName`, `projectTone`). `updateTaskMeta` refreshes them when `projectId` changes.
-- `completed` and `status === 'done'` must agree. Change them through the context mutations, which keep them in sync.
-- Two workspaces can hold the same task key, so look tasks up in `workspaceTasks`. Most task mutations accept an id or a key (`WEB-12`), but `toggleSubtask`, `addTaskSubtask` and `addTaskComment` accept only the id.
-- Dates are mostly display strings (`dueLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
+- The dashboard's recent activity only holds tasks created in this browser (`addActivity`). The API records task events, but can't list them yet.
+- Dates are mostly display strings (`updatedAtLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
 
 ### Routing and layout
 
 - Files in `app/` are mostly thin wrappers around a `components/*View.tsx`. Calendar, time and reports are implemented directly in their `page.tsx`.
-- `components/AppShell.tsx` wraps every route except the public ones and contains the sidebar, headers, command palette, task drawer, the create-task dialog, and the create-project and settings dialogs from `components/WorkspaceDialogs.tsx`. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
-- A task can be shown in two places: the drawer in `AppShell` and the full page at `/tasks/[key]` (`TaskPageView`). Changes to task fields often need both.
+- `components/AppShell.tsx` wraps every route except the public ones and contains the sidebar, headers, command palette, `TaskDrawer`, `CreateTaskDialog`, and the create-project and settings dialogs from `components/WorkspaceDialogs.tsx`. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
+- A task can be shown in two places: the drawer (`TaskDrawer`) and the full page at `/tasks/[key]` (`TaskPageView`). Changes to task fields often need both. They share the parts in `components/TaskParts.tsx`.
 - For programmatic navigation use `useTransitionRouter()` from `lib/useTransitionRouter.ts`, not Next's `useRouter`, so the route progress bar starts. Normal links are detected automatically.
 - A new route needs entries in `ROUTE_TITLES` (`AppShell.tsx`) and `resolveRouteLabel` (`RouteTransitionManager.tsx`), plus the navigation links in `AppShell`.
 
 ### Block editor
 
-`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDocBlocks` and `updateTaskBlocks`. A new block type touches `DocBlockType` in `types/ordexa.ts`, the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering), and `addDocBlock` in the context.
+`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDocBlocks` and `updateTask(key, { blocks })`. A new block type touches `DocBlockType` in `types/ordexa.ts`, the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering), `addDocBlock` in the context, and the `DocBlockType` enum in the API.
 
 ### Styling
 
@@ -85,5 +93,5 @@ Behaviours to know before changing data code:
 ## Placeholder features
 
 - GitHub is not connected. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
-- Removing a member, changing a role and cancelling an invitation exist in the API but have no screen yet.
+- Removing a member, changing a role, cancelling an invitation, deleting a task, editing or deleting a comment, and placing a card between two others on the board exist in the API but have no screen yet.
 - `@google/genai`, `@hookform/resolvers` and `firebase-tools` are installed but unused, as is `GEMINI_API_KEY`. They are left over from the Google AI Studio template, as is the `DISABLE_HMR` block in `next.config.ts`, which is marked "do not modify".

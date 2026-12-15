@@ -21,6 +21,7 @@ import {
 import { DocBlock, DocBlockType, TaskItem } from '@/types/ordexa';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StyledSelect } from '@/components/ui/select';
+import { dueLabel, STATUS_LABELS } from '@/lib/tasks';
 
 interface SlashCommandOption {
   type: DocBlockType;
@@ -1142,15 +1143,30 @@ export function NotionBlockEditor({
           }
 
           if (block.type === 'task-embed') {
-            const linked = tasks.find((t) => t.key === block.embeddedTaskKey) || tasks[0];
+            const linked = tasks.find((t) => t.key === block.embeddedTaskKey);
             if (!linked) {
               return (
                 <div key={block.id} className="group relative flex items-start gap-1.5">
                   {renderBlockGutter(block, idx)}
                   <div className="relative flex-1 min-w-0 p-4 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center justify-between gap-3">
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      No tasks in this workspace to link yet
+                      {tasks.length === 0
+                        ? 'No tasks in this workspace to link yet'
+                        : block.embeddedTaskKey
+                        ? `${block.embeddedTaskKey} isn't in this workspace`
+                        : 'Choose a task to link'}
                     </span>
+                    {tasks.length > 0 && (
+                      <StyledSelect
+                        ariaLabel="Choose linked task"
+                        size="xs"
+                        value=""
+                        placeholder="Choose task"
+                        onValueChange={(val) => updateBlock(block.id, { embeddedTaskKey: val })}
+                        className="min-w-[100px] ml-auto bg-light-surface-container dark:bg-dark-surface-container"
+                        options={tasks.map((t) => ({ value: t.key, label: t.key }))}
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => deleteBlock(block.id)}
@@ -1179,7 +1195,7 @@ export function NotionBlockEditor({
                         {linked.title}
                       </button>
                       <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {linked.key} · {linked.projectName} · {linked.dueLabel}
+                        {linked.key} · {STATUS_LABELS[linked.status]} · {dueLabel(linked.dueDate)}
                       </span>
                     </div>
                   </div>

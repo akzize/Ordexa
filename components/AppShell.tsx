@@ -8,7 +8,6 @@ import {
   BarChart3,
   Bell,
   BookOpen,
-  Bug,
   Calendar,
   Check,
   CheckCircle2,
@@ -39,33 +38,22 @@ import {
   Zap,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { AccountBadge } from '@/components/auth/AccountBadge';
 import { Avatar } from '@/components/Avatar';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { StyledSelect } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { RoutePageViewport } from '@/components/RouteTransitionManager';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
+import { CreateTaskDialog } from '@/components/CreateTaskDialog';
+import { TaskDrawer } from '@/components/TaskDrawer';
+import { TaskSaveStatus } from '@/components/TaskParts';
 import { CreateProjectDialog, WorkspaceSettingsDialog } from '@/components/WorkspaceDialogs';
-import { TaskPriority, TaskStatus } from '@/types/ordexa';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -90,32 +78,19 @@ export function AppShell({ children }: AppShellProps) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaceTasks,
     workspaceDocs,
     activeDoc,
     setActiveDocId,
     createDocPage,
-    createTask,
-    toggleTaskComplete,
-    updateTaskStatus,
-    updateTaskPriority,
-    updateTaskMeta,
-    toggleSubtask,
-    addTaskComment,
     notifications,
     unreadCount,
     markAllNotificationsRead,
     markNotificationRead,
-    selectedTaskKey,
     openTaskDrawer,
-    closeTaskDrawer,
     commandPaletteOpen,
     openCommandPalette,
     closeCommandPalette,
-    createTaskModalOpen,
-    createTaskModalDefaultKind,
     openCreateTaskModal,
-    closeCreateTaskModal,
     createProjectModalOpen,
     openCreateProjectModal,
     closeCreateProjectModal,
@@ -125,45 +100,33 @@ export function AppShell({ children }: AppShellProps) {
     toastMessage,
     showToast,
   } = useOrdexa();
-  const { workspaces, activeWorkspace, projects, switchWorkspace, memberName } = useWorkspaces();
+  const { workspaces, activeWorkspace, projects, switchWorkspace } = useWorkspaces();
+  const { tasks } = useTasks();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
   const [coreExpanded, setCoreExpanded] = useState(true);
   const [commandQuery, setCommandQuery] = useState('');
-  const [commentText, setCommentText] = useState('');
-
-  // Create Task Form State
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDesc, setNewTaskDesc] = useState('');
-  const [newTaskProject, setNewTaskProject] = useState('');
-  const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>('Medium');
-  const [newTaskDue, setNewTaskDue] = useState('Today');
 
   const isStandaloneWorkspacePicker = pathname === '/workspaces';
 
   const openTaskCount = useMemo(
-    () => workspaceTasks.filter((t) => !t.completed && t.kind === 'task').length,
-    [workspaceTasks]
-  );
-
-  const selectedTask = useMemo(
-    () => workspaceTasks.find((t) => t.key === selectedTaskKey || t.id === selectedTaskKey) || null,
-    [workspaceTasks, selectedTaskKey]
+    () => tasks.filter((t) => t.status !== 'done' && t.kind === 'task').length,
+    [tasks]
   );
 
   // Command palette filtered results
   const commandResults = useMemo(() => {
     const q = commandQuery.trim().toLowerCase();
-    const taskMatches = workspaceTasks
+    const taskMatches = tasks
       .filter((t) => !q || t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q))
       .slice(0, 4);
     const docMatches = workspaceDocs
       .filter((d) => !q || d.title.toLowerCase().includes(q))
       .slice(0, 3);
     return { taskMatches, docMatches };
-  }, [commandQuery, workspaceTasks, workspaceDocs]);
+  }, [commandQuery, tasks, workspaceDocs]);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -198,12 +161,10 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   const isTaskDetailRoute = pathname.startsWith('/tasks/');
-  const activeTaskRouteKey = isTaskDetailRoute ? decodeURIComponent(pathname.replace('/tasks/', '')) : null;
+  const activeTaskRouteKey = isTaskDetailRoute ? decodeURIComponent(pathname.replace('/tasks/', '')).toUpperCase() : null;
   const pageBreadcrumb = isTaskDetailRoute ? activeTaskRouteKey || 'Task' : ROUTE_TITLES[pathname] || 'Workspace';
   const isJournalDocActive =
     pathname === '/docs' && (activeDoc?.docKind === 'journal' || activeDoc?.icon === 'book');
-
-  const taskProjectId = projects.find((p) => p.id === newTaskProject)?.id ?? projects[0]?.id ?? '';
 
   const handleSwitchWorkspace = async (id: string) => {
     setWsDropdownOpen(false);
@@ -562,6 +523,7 @@ export function AppShell({ children }: AppShellProps) {
                   : 'bg-amber-container text-on-amber-container';
 
               if (isPrimaryProj) {
+                const projectTasks = tasks.filter((t) => t.projectId === proj.id && t.status !== 'done');
                 return (
                   <div key={proj.id}>
                     <button
@@ -611,7 +573,7 @@ export function AppShell({ children }: AppShellProps) {
                         >
                           <span>Tasks</span>
                           <span className="font-mono text-mono-sm tabular-nums">
-                            {workspaceTasks.filter((t) => t.kind === 'task' && !t.completed).length}
+                            {projectTasks.filter((t) => t.kind === 'task').length}
                           </span>
                         </Link>
                         <Link
@@ -621,7 +583,7 @@ export function AppShell({ children }: AppShellProps) {
                         >
                           <span>Bugs</span>
                           <span className="font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums">
-                            {workspaceTasks.filter((t) => t.kind === 'bug' && !t.completed).length}
+                            {projectTasks.filter((t) => t.kind === 'bug').length}
                           </span>
                         </Link>
                         <Link
@@ -732,7 +694,9 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
 
           <div className="flex items-center gap-3 relative shrink-0">
-            {pathname === '/docs' || isTaskDetailRoute ? (
+            {activeTaskRouteKey ? (
+              <TaskSaveStatus taskKey={activeTaskRouteKey} />
+            ) : pathname === '/docs' ? (
               <span className="font-label text-label-sm text-on-mint-container dark:text-mint whitespace-nowrap">
                 Saved
               </span>
@@ -1152,349 +1116,8 @@ export function AppShell({ children }: AppShellProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Sliding Task Detail Drawer (shadcn Sheet) */}
-      <Sheet open={Boolean(selectedTask)} onOpenChange={(open) => (!open ? closeTaskDrawer() : undefined)}>
-        <SheetContent hideClose aria-label="Task detail drawer">
-          {selectedTask && (
-            <>
-              <div className="flex flex-col gap-5">
-                <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-mono-md text-light-primary dark:text-dark-primary">
-                      {selectedTask.key}
-                    </span>
-                    {selectedTask.kind === 'bug' && <Badge variant="coral">Bug</Badge>}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetKey = selectedTask.key;
-                        closeTaskDrawer();
-                        router.push(`/tasks/${targetKey}`);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:opacity-90 font-label text-label-sm transition-opacity"
-                    >
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span>Open as page</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={closeTaskDrawer}
-                      aria-label="Close detail drawer"
-                      className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <SheetTitle className="sr-only">{selectedTask.title}</SheetTitle>
-                  <input
-                    type="text"
-                    value={selectedTask.title}
-                    onChange={(e) => updateTaskMeta(selectedTask.id, { title: e.target.value })}
-                    aria-label="Task title"
-                    className="w-full bg-transparent border-0 focus:outline-none font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
-                  />
-                  <SheetDescription>
-                    {selectedTask.projectName} · {selectedTask.dueDetail}
-                  </SheetDescription>
-                </div>
-
-                {/* Status & Priority Selectors */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
-                    <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Status
-                    </span>
-                    <StyledSelect
-                      ariaLabel="Task status"
-                      size="sm"
-                      value={selectedTask.status}
-                      onValueChange={(v) => updateTaskStatus(selectedTask.id, v as TaskStatus)}
-                      className="w-full"
-                      options={[
-                        { value: 'todo', label: 'Todo' },
-                        { value: 'in-progress', label: 'In progress' },
-                        { value: 'in-review', label: 'In review' },
-                        { value: 'done', label: 'Done' },
-                      ]}
-                    />
-                  </div>
-                  <div className="p-3 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex flex-col gap-1.5">
-                    <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Priority
-                    </span>
-                    <StyledSelect
-                      ariaLabel="Task priority"
-                      size="sm"
-                      value={selectedTask.priority}
-                      onValueChange={(v) => updateTaskPriority(selectedTask.id, v as TaskPriority)}
-                      className="w-full"
-                      options={[
-                        { value: 'Urgent', label: 'Urgent' },
-                        { value: 'High', label: 'High' },
-                        { value: 'Medium', label: 'Medium' },
-                        { value: 'Low', label: 'Low' },
-                      ]}
-                    />
-                  </div>
-                </div>
-
-                <Textarea
-                  rows={3}
-                  value={selectedTask.description}
-                  onChange={(e) => updateTaskMeta(selectedTask.id, { description: e.target.value })}
-                  aria-label="Task summary"
-                  className="resize-none bg-light-surface-container/50 dark:bg-dark-surface-container/50"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetKey = selectedTask.key;
-                    closeTaskDrawer();
-                    router.push(`/tasks/${targetKey}`);
-                  }}
-                  className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-primary-container/40 dark:bg-dark-surface-container border border-lavender/40 hover:border-lavender text-left transition-colors"
-                >
-                  <div>
-                    <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface block">
-                      Edit full Notion task page
-                    </span>
-                    <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Write headings, checklists, callouts &amp; code with / commands
-                    </span>
-                  </div>
-                  <Maximize2 className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0" />
-                </button>
-
-                {/* Subtasks */}
-                {selectedTask.subtasks.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                      Subtasks ({selectedTask.subtasks.filter((s) => s.done).length}/{selectedTask.subtasks.length})
-                    </span>
-                    <div className="flex flex-col gap-1.5 bg-light-surface-container/60 dark:bg-dark-surface-container/60 p-3 rounded-lg border border-light-border dark:border-dark-border">
-                      {selectedTask.subtasks.map((st) => (
-                        <label key={st.id} className="flex items-start gap-2.5 cursor-pointer">
-                          <Checkbox
-                            checked={st.done}
-                            onCheckedChange={() => toggleSubtask(selectedTask.id, st.id)}
-                            className="mt-0.5"
-                          />
-                          <span
-                            className={`font-body text-body-sm ${
-                              st.done
-                                ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted'
-                                : 'text-light-on-surface dark:text-dark-on-surface'
-                            }`}
-                          >
-                            {st.title}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Comments */}
-                <div className="flex flex-col gap-2.5">
-                  <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                    Activity &amp; comments
-                  </span>
-                  {selectedTask.comments.map((c) => {
-                    return (
-                      <div
-                        key={c.id}
-                        className="flex items-start gap-2.5 p-2.5 rounded-lg bg-light-surface-container/60 dark:bg-dark-surface-container/60"
-                      >
-                        <Avatar memberId={c.authorId} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-label text-label-sm">{memberName(c.authorId)}</span>
-                            <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                              {c.timestamp}
-                            </span>
-                          </div>
-                          <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                            {c.text}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!commentText.trim()) return;
-                      addTaskComment(selectedTask.id, commentText);
-                      setCommentText('');
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <Input
-                      type="text"
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Add a comment..."
-                      className="flex-1 h-8 text-body-sm"
-                    />
-                    <Button type="submit" variant="outline" size="sm">
-                      Post
-                    </Button>
-                  </form>
-                </div>
-              </div>
-
-              <div className="pt-4 mt-4 border-t border-light-border dark:border-dark-border flex items-center justify-end gap-2">
-                <Button variant="outline" onClick={closeTaskDrawer}>
-                  Close
-                </Button>
-                <Button
-                  onClick={() => {
-                    toggleTaskComplete(selectedTask.id);
-                    closeTaskDrawer();
-                  }}
-                >
-                  {selectedTask.completed ? 'Reopen task' : 'Mark complete'}
-                </Button>
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-
-      {/* Create Task / Bug Modal (shadcn Dialog) */}
-      <Dialog
-        open={createTaskModalOpen}
-        onOpenChange={(open) => (!open ? closeCreateTaskModal() : openCreateTaskModal(createTaskModalDefaultKind))}
-      >
-        <DialogContent aria-label={createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 pr-8">
-              {createTaskModalDefaultKind === 'bug' ? (
-                <Bug className="w-5 h-5 text-coral" />
-              ) : (
-                <CheckCircle2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
-              )}
-              <span>{createTaskModalDefaultKind === 'bug' ? 'Log bug report' : 'Create new task'}</span>
-            </DialogTitle>
-          </DialogHeader>
-          {projects.length === 0 ? (
-            <div className="flex flex-col items-start gap-4">
-              <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                Every task belongs to a project, and {activeWorkspace.name} has none yet.
-              </p>
-              <Button
-                onClick={() => {
-                  closeCreateTaskModal();
-                  openCreateProjectModal();
-                }}
-              >
-                Create a project
-              </Button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newTaskTitle.trim()) return;
-                createTask({
-                  title: newTaskTitle,
-                  description: newTaskDesc,
-                  projectId: taskProjectId,
-                  priority: newTaskPriority,
-                  kind: createTaskModalDefaultKind,
-                  dueLabel: newTaskDue,
-                });
-                setNewTaskTitle('');
-                setNewTaskDesc('');
-                closeCreateTaskModal();
-              }}
-              className="flex flex-col gap-3"
-            >
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Title</span>
-                <Input
-                  type="text"
-                  required
-                  autoFocus
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  placeholder={
-                    createTaskModalDefaultKind === 'bug'
-                      ? 'e.g. Fix OAuth redirect on Safari'
-                      : 'e.g. Write the welcome email'
-                  }
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md">Project</span>
-                  <StyledSelect
-                    ariaLabel="Project"
-                    value={taskProjectId}
-                    onValueChange={setNewTaskProject}
-                    className="w-full bg-light-background dark:bg-dark-background"
-                    options={projects.map((p) => ({ value: p.id, label: p.name }))}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-md">Priority</span>
-                  <StyledSelect
-                    ariaLabel="Priority"
-                    value={newTaskPriority}
-                    onValueChange={(v) => setNewTaskPriority(v as TaskPriority)}
-                    className="w-full bg-light-background dark:bg-dark-background"
-                    options={[
-                      { value: 'Urgent', label: 'Urgent' },
-                      { value: 'High', label: 'High' },
-                      { value: 'Medium', label: 'Medium' },
-                      { value: 'Low', label: 'Low' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Due</span>
-                <StyledSelect
-                  ariaLabel="Due date"
-                  value={newTaskDue}
-                  onValueChange={setNewTaskDue}
-                  className="w-full bg-light-background dark:bg-dark-background"
-                  options={[
-                    { value: 'Today', label: 'Today' },
-                    { value: 'Dec 4', label: 'Dec 4' },
-                    { value: 'Dec 6', label: 'Dec 6' },
-                    { value: 'Dec 10', label: 'Dec 10' },
-                  ]}
-                />
-              </div>
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Notes</span>
-                <Textarea
-                  rows={2}
-                  value={newTaskDesc}
-                  onChange={(e) => setNewTaskDesc(e.target.value)}
-                  placeholder="Optional details or acceptance criteria..."
-                />
-              </label>
-              <DialogFooter>
-                <Button variant="outline" onClick={closeCreateTaskModal}>
-                  Cancel
-                </Button>
-                <Button type="submit">
-                  {createTaskModalDefaultKind === 'bug' ? 'Log bug' : 'Create task'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
+      <TaskDrawer />
+      <CreateTaskDialog />
       <CreateProjectDialog open={createProjectModalOpen} onClose={closeCreateProjectModal} />
       <WorkspaceSettingsDialog open={settingsModalOpen} onClose={closeSettingsModal} />
 

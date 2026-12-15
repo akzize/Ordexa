@@ -12,6 +12,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
@@ -27,11 +28,11 @@ export function ProjectDocsView() {
     updateDocTitle,
     updateDocMeta,
     updateDocBlocks,
-    workspaceTasks,
     openTaskDrawer,
     showToast,
   } = useOrdexa();
   const { memberName } = useWorkspaces();
+  const { tasks } = useTasks();
 
   const [slashSignal, setSlashSignal] = useState(0);
 
@@ -292,7 +293,7 @@ export function ProjectDocsView() {
         <NotionBlockEditor
           blocks={activeDoc.blocks}
           onChange={(nextBlocks) => updateDocBlocks(activeDoc.id, nextBlocks)}
-          tasks={workspaceTasks}
+          tasks={tasks}
           onOpenTaskDrawer={openTaskDrawer}
           onNavigateTaskPage={(key) => router.push(`/tasks/${key}`)}
           externalSlashSignal={slashSignal}
