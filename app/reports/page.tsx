@@ -3,17 +3,30 @@
 import React from 'react';
 import { Download } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useTasks } from '@/context/TaskContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
+
+const csvText = (text: string) => `"${text.replace(/"/g, '""')}"`;
 
 export default function ReportsPage() {
-  const { workspaceTasks, showToast } = useOrdexa();
+  const { showToast } = useOrdexa();
+  const { tasks } = useTasks();
+  const { projects } = useWorkspaces();
 
-  const completedTasks = workspaceTasks.filter((t) => t.completed).length;
-  const openBugs = workspaceTasks.filter((t) => t.kind === 'bug' && !t.completed).length;
+  const completedTasks = tasks.filter((t) => t.status === 'done').length;
+  const openBugs = tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length;
 
   const exportCsv = () => {
     const rows = [
       ['Key', 'Title', 'Project', 'Status', 'Priority', 'Due'],
-      ...workspaceTasks.map((t) => [t.key, `"${t.title}"`, t.projectName, t.status, t.priority, t.dueLabel]),
+      ...tasks.map((t) => [
+        t.key,
+        csvText(t.title),
+        csvText(projects.find((p) => p.id === t.projectId)?.name ?? ''),
+        t.status,
+        t.priority,
+        t.dueDate ?? '',
+      ]),
     ]
       .map((r) => r.join(','))
       .join('\n');

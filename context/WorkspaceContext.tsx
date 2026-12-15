@@ -3,7 +3,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import type { Member, ProjectItem, WorkspaceCategory, WorkspaceItem, WorkspaceRole } from '@/types/ordexa';
+import { fetchTasks } from '@/lib/tasks';
+import type { Member, ProjectItem, TaskItem, WorkspaceCategory, WorkspaceItem, WorkspaceRole } from '@/types/ordexa';
 
 const ACTIVE_WORKSPACE_KEY = 'ordexa-active-workspace';
 
@@ -87,9 +88,11 @@ interface WorkspaceData {
   /** The projects and members of the active workspace. */
   projects: ProjectItem[];
   members: Member[];
+  /** The tasks as they were when the workspace was loaded. Use `useTasks()` for the current ones. */
+  initialTasks: TaskItem[];
 }
 
-const NO_DATA: WorkspaceData = { workspaces: [], activeWorkspace: null, projects: [], members: [] };
+const NO_DATA: WorkspaceData = { workspaces: [], activeWorkspace: null, projects: [], members: [], initialTasks: [] };
 
 /** What was loaded, and for whom: after switching accounts, the previous person's data no longer counts. */
 interface Loaded {
@@ -118,15 +121,17 @@ async function fetchWorkspaceData(preferredId: string | null): Promise<Workspace
   const activeWorkspace = workspaces.find((w) => w.id === preferredId) ?? workspaces[0] ?? null;
   if (!activeWorkspace) return NO_DATA;
 
-  const [projects, members] = await Promise.all([
+  const [projects, members, initialTasks] = await Promise.all([
     api<{ data: ApiProject[] }>('GET', `/api/workspaces/${activeWorkspace.id}/projects`),
     api<{ data: ApiMember[] }>('GET', `/api/workspaces/${activeWorkspace.id}/members`),
+    fetchTasks(activeWorkspace.id),
   ]);
   return {
     workspaces,
     activeWorkspace,
     projects: projects.data.map(toProject),
     members: members.data.map(toMember),
+    initialTasks,
   };
 }
 
@@ -151,6 +156,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const userId = user?.id;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const latestRequest = useRef(0);
+
+  // Signing in again starts from fresh data, also for the same person.
+  if (userId === undefined && loaded !== null) setLoaded(null);
 
   /** Nothing changes until everything has arrived. Only the latest request counts. */
   const load = useCallback(

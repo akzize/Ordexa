@@ -41,8 +41,6 @@ async function open(children?: React.ReactNode) {
   return () => ref.current!;
 }
 
-const TASK = { title: 'A', description: '', projectId: '10', priority: 'High', kind: 'task', dueLabel: 'Today' } as const;
-
 beforeEach(() => {
   window.localStorage.clear();
   router.push.mockReset();
@@ -103,44 +101,31 @@ describe('loading workspaces', () => {
 });
 
 describe('items still kept in the browser', () => {
-  it('belong to the open workspace and the signed-in person', async () => {
+  it('belong to the open workspace', async () => {
     mockApi(TWO_WORKSPACES);
     const now = await open();
-    act(() => now().app.createTask(TASK));
-    act(() => now().app.createTask(TASK));
     act(() => now().app.addCalendarEvent(5, 11, 2026, 'Client call', '09:00'));
-
-    expect(now().app.workspaceTasks.map((t) => [t.key, t.assigneeId])).toEqual([
-      ['WEB-2', '1'],
-      ['WEB-1', '1'],
-    ]);
-    expect(now().app.activities[0].actionPrefix).toBe('Sam created');
+    act(() => now().app.addActivity({ actionPrefix: 'Sam created', highlight: 'WEB-1', actionSuffix: 'in Website' }));
+    expect(now().app.calendarEvents).toHaveLength(1);
+    expect(now().app.activities[0].actorId).toBe('1');
 
     await act(() => now().ws.switchWorkspace('2'));
-    expect(now().app.workspaceTasks).toEqual([]);
     expect(now().app.calendarEvents).toEqual([]);
     expect(now().app.activities).toEqual([]);
     expect(now().app.activeDoc).toBeNull();
   });
 
-  it('change only in the open workspace when two tasks share a key', async () => {
+  it('keep the tasks from before they moved to the API', async () => {
     mockApi(TWO_WORKSPACES);
+    window.localStorage.setItem('ordexa-app-state-v2', JSON.stringify({ tasks: [{ key: 'WEB-1' }] }));
     const now = await open();
-    act(() => now().app.createTask(TASK));
-    await act(() => now().ws.switchWorkspace('2'));
-    act(() => now().app.createTask({ ...TASK, projectId: '20' }));
-    act(() => now().app.updateTaskStatus('WEB-1', 'done'));
-    expect(now().app.workspaceTasks[0].status).toBe('done');
+    await waitFor(() => expect(now().app.calendarEvents).toEqual([]));
+    act(() => now().app.addCalendarEvent(5, 11, 2026, 'Client call', '09:00'));
 
-    await act(() => now().ws.switchWorkspace('1'));
-    expect(now().app.workspaceTasks[0].status).toBe('todo');
-  });
-
-  it('cannot be a task in a project of another workspace', async () => {
-    mockApi(TWO_WORKSPACES);
-    const now = await open();
-    act(() => now().app.createTask({ ...TASK, projectId: '20' }));
-    expect(now().app.workspaceTasks).toEqual([]);
+    expect(JSON.parse(window.localStorage.getItem('ordexa-app-state-v2')!)).toMatchObject({
+      tasks: [{ key: 'WEB-1' }],
+      calendarEvents: [{ title: 'Client call' }],
+    });
   });
 });
 

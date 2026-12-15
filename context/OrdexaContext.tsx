@@ -9,10 +9,7 @@ import {
   DocPage,
   InterfaceDensity,
   NotificationItem,
-  TaskItem,
   TaskKind,
-  TaskPriority,
-  TaskStatus,
   ThemeMode,
   TimeEntry,
 } from '@/types/ordexa';
@@ -20,7 +17,6 @@ import { useAuth } from '@/context/AuthContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 
 interface PersistedState {
-  tasks: TaskItem[];
   docs: DocPage[];
   activeDocId: string;
   timeEntries: TimeEntry[];
@@ -34,10 +30,10 @@ interface PersistedState {
 }
 
 // Version 1 held the sample workspaces. Nothing reads it any more.
+// Version 2 can still hold a `tasks` list from before tasks moved to the API. It is kept, but not used.
 const STORAGE_KEY = 'ordexa-app-state-v2';
 
 const DEFAULT_STATE: PersistedState = {
-  tasks: [],
   docs: [],
   activeDocId: '',
   timeEntries: [],
@@ -58,42 +54,6 @@ interface OrdexaContextValue {
   setDensity: (d: InterfaceDensity) => void;
   sidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
-
-  workspaceTasks: TaskItem[];
-  toggleTaskComplete: (taskIdOrKey: string) => void;
-  updateTaskStatus: (taskIdOrKey: string, status: TaskStatus) => void;
-  updateTaskPriority: (taskIdOrKey: string, priority: TaskPriority) => void;
-  updateTaskMeta: (
-    taskIdOrKey: string,
-    patch: Partial<
-      Pick<
-        TaskItem,
-        | 'title'
-        | 'subtitle'
-        | 'description'
-        | 'priority'
-        | 'status'
-        | 'assigneeId'
-        | 'projectId'
-        | 'kind'
-        | 'dueLabel'
-        | 'dueDetail'
-        | 'dueToday'
-      >
-    >
-  ) => void;
-  updateTaskBlocks: (taskIdOrKey: string, blocks: DocBlock[]) => void;
-  toggleSubtask: (taskId: string, subtaskId: string) => void;
-  addTaskSubtask: (taskId: string, title: string) => void;
-  addTaskComment: (taskId: string, text: string) => void;
-  createTask: (input: {
-    title: string;
-    description: string;
-    projectId: string;
-    priority: TaskPriority;
-    kind: TaskKind;
-    dueLabel: string;
-  }) => void;
 
   workspaceDocs: DocPage[];
   activeDoc: DocPage | null;
@@ -125,6 +85,7 @@ interface OrdexaContextValue {
   markNotificationRead: (id: string) => void;
 
   activities: ActivityItem[];
+  addActivity: (activity: Pick<ActivityItem, 'actionPrefix' | 'highlight' | 'actionSuffix'>) => void;
 
   selectedTaskKey: string | null;
   openTaskDrawer: (taskKey: string) => void;
@@ -153,17 +114,11 @@ interface OrdexaContextValue {
 
 const OrdexaContext = createContext<OrdexaContextValue | null>(null);
 
-function nextTaskNumber(tasks: TaskItem[], prefix: string): number {
-  const used = tasks.filter((t) => t.key.startsWith(`${prefix}-`)).map((t) => Number(t.key.slice(prefix.length + 1)));
-  return Math.max(0, ...used) + 1;
-}
-
 export function OrdexaProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { activeWorkspace, projects } = useWorkspaces();
   const workspaceId = activeWorkspace?.id ?? '';
   const userId = user ? String(user.id) : '';
-  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
 
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
@@ -301,11 +256,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed((prev) => !prev);
   }, []);
 
-  const workspaceTasks = useMemo(
-    () => state.tasks.filter((t) => t.workspaceId === workspaceId),
-    [state.tasks, workspaceId]
-  );
-
   const workspaceDocs = useMemo(
     () => state.docs.filter((d) => d.workspaceId === workspaceId),
     [state.docs, workspaceId]
@@ -336,248 +286,19 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     [workspaceDocs, state.activeDocId]
   );
 
-  // Two workspaces can hold the same task key.
-  const isTask = useCallback(
-    (task: TaskItem, idOrKey: string) =>
-      task.id === idOrKey || (task.key === idOrKey && task.workspaceId === workspaceId),
-    [workspaceId]
-  );
-
-  const toggleTaskComplete = useCallback(
-    (taskIdOrKey: string) => {
-      let targetKey = taskIdOrKey;
-      let becameDone = false;
-      setState((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((task) => {
-          if (isTask(task, taskIdOrKey)) {
-            targetKey = task.key;
-            const nextCompleted = !task.completed;
-            becameDone = nextCompleted;
-            return {
-              ...task,
-              completed: nextCompleted,
-              status: nextCompleted ? 'done' : 'in-progress',
-            };
-          }
-          return task;
-        }),
-      }));
-      showToast(becameDone ? `Completed ${targetKey}!` : `Reopened ${targetKey}`);
-    },
-    [isTask, showToast]
-  );
-
-  const updateTaskStatus = useCallback(
-    (taskIdOrKey: string, status: TaskStatus) => {
-      setState((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((task) =>
-          isTask(task, taskIdOrKey)
-            ? { ...task, status, completed: status === 'done' }
-            : task
-        ),
-      }));
-      const labels: Record<TaskStatus, string> = {
-        todo: 'Todo',
-        'in-progress': 'In progress',
-        'in-review': 'In review',
-        done: 'Done',
+  const addActivity = useCallback<OrdexaContextValue['addActivity']>(
+    (activity) => {
+      const newActivity: ActivityItem = {
+        ...activity,
+        id: `act-${Date.now()}`,
+        workspaceId,
+        actorId: userId,
+        highlightTone: 'primary',
+        timeAgo: 'Just now',
       };
-      showToast(`Moved to ${labels[status]}`);
+      setState((prev) => ({ ...prev, activities: [newActivity, ...prev.activities] }));
     },
-    [isTask, showToast]
-  );
-
-  const updateTaskPriority = useCallback((taskIdOrKey: string, priority: TaskPriority) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) =>
-        isTask(task, taskIdOrKey) ? { ...task, priority } : task
-      ),
-    }));
-  }, [isTask]);
-
-  const updateTaskMeta = useCallback(
-    (
-      taskIdOrKey: string,
-      patch: Partial<
-        Pick<
-          TaskItem,
-          | 'title'
-          | 'subtitle'
-          | 'description'
-          | 'priority'
-          | 'status'
-          | 'assigneeId'
-          | 'projectId'
-          | 'kind'
-          | 'dueLabel'
-          | 'dueDetail'
-          | 'dueToday'
-        >
-      >
-    ) => {
-      setState((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((task) => {
-          if (!isTask(task, taskIdOrKey)) return task;
-          const nextProj = patch.projectId
-            ? projects.find((p) => p.id === patch.projectId)
-            : undefined;
-          const nextStatus = patch.status ?? task.status;
-          return {
-            ...task,
-            ...patch,
-            completed: nextStatus === 'done',
-            updatedAtLabel: 'Edited just now',
-            ...(nextProj
-              ? {
-                  projectName: nextProj.name,
-                  projectShortName: nextProj.name.split(' ').slice(0, 2).join(' '),
-                  projectTone: nextProj.tone,
-                }
-              : {}),
-          };
-        }),
-      }));
-    },
-    [isTask, projects]
-  );
-
-  const updateTaskBlocks = useCallback((taskIdOrKey: string, blocks: DocBlock[]) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) =>
-        isTask(task, taskIdOrKey)
-          ? { ...task, blocks, updatedAtLabel: 'Edited just now' }
-          : task
-      ),
-    }));
-  }, [isTask]);
-
-  const toggleSubtask = useCallback((taskId: string, subtaskId: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) => {
-        if (task.id !== taskId) return task;
-        const subtasks = task.subtasks.map((st) => (st.id === subtaskId ? { ...st, done: !st.done } : st));
-        return { ...task, subtasks };
-      }),
-    }));
-  }, []);
-
-  const addTaskSubtask = useCallback((taskId: string, title: string) => {
-    const clean = title.trim();
-    if (!clean) return;
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((task) => {
-        if (task.id !== taskId) return task;
-        return {
-          ...task,
-          subtasks: [...task.subtasks, { id: `st-${Date.now()}`, title: clean, done: false }],
-          updatedAtLabel: 'Edited just now',
-        };
-      }),
-    }));
-  }, []);
-
-  const addTaskComment = useCallback(
-    (taskId: string, text: string) => {
-      const clean = text.trim();
-      if (!clean) return;
-      setState((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((task) => {
-          if (task.id !== taskId) return task;
-          return {
-            ...task,
-            comments: [
-              ...task.comments,
-              {
-                id: `c-${Date.now()}`,
-                authorId: userId,
-                text: clean,
-                timestamp: 'Just now',
-              },
-            ],
-          };
-        }),
-      }));
-      showToast('Comment added');
-    },
-    [userId, showToast]
-  );
-
-  const createTask = useCallback(
-    (input: {
-      title: string;
-      description: string;
-      projectId: string;
-      priority: TaskPriority;
-      kind: TaskKind;
-      dueLabel: string;
-    }) => {
-      const project = projects.find((p) => p.id === input.projectId);
-      if (!project) return;
-      const key = `${project.prefix}-${nextTaskNumber(workspaceTasks, project.prefix)}`;
-      const desc = input.description.trim() || 'Created from Ordexa quick capture.';
-      const newTask: TaskItem = {
-        id: `task-${Date.now()}`,
-        key,
-        title: input.title.trim(),
-        subtitle: input.kind === 'bug' ? `Bug report · ${project.name}` : project.name,
-        description: desc,
-        workspaceId: workspaceId,
-        projectId: project.id,
-        projectName: project.name,
-        projectShortName: project.name.split(' ').slice(0, 2).join(' '),
-        projectTone: project.tone,
-        status: 'todo',
-        priority: input.priority,
-        kind: input.kind,
-        dueLabel: input.dueLabel || 'Today',
-        dueDetail: input.dueLabel === 'Today' ? 'Today, 17:00' : input.dueLabel,
-        dueToday: input.dueLabel.toLowerCase() === 'today',
-        assigneeId: userId,
-        completed: false,
-        subtasks: [],
-        comments: [],
-        updatedAtLabel: 'Edited just now',
-        blocks: [
-          {
-            id: `tb-${Date.now()}-1`,
-            type: 'paragraph',
-            content: desc,
-          },
-          {
-            id: `tb-${Date.now()}-2`,
-            type: 'paragraph',
-            content: '',
-          },
-        ],
-      };
-      setState((prev) => ({
-        ...prev,
-        tasks: [newTask, ...prev.tasks],
-        activities: [
-          {
-            id: `act-${Date.now()}`,
-            workspaceId: workspaceId,
-            actorId: userId,
-            actionPrefix: input.kind === 'bug' ? `${firstName} logged bug` : `${firstName} created`,
-            highlight: newTask.key,
-            actionSuffix: `in ${newTask.projectName}`,
-            highlightTone: 'primary',
-            timeAgo: 'Just now',
-          },
-          ...prev.activities,
-        ],
-      }));
-      showToast(`${input.kind === 'bug' ? 'Bug' : 'Task'} ${key} created!`);
-    },
-    [projects, workspaceTasks, workspaceId, userId, firstName, showToast]
+    [workspaceId, userId]
   );
 
   const setActiveDocId = useCallback((id: string) => {
@@ -689,7 +410,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
             : 'Start typing paragraph text...',
         calloutTitle: type === 'callout' ? 'Engineering note' : undefined,
         language: type === 'code' ? 'typescript' : undefined,
-        embeddedTaskKey: type === 'task-embed' ? workspaceTasks[0]?.key : undefined,
         checklistItems:
           type === 'checklist'
             ? [
@@ -725,7 +445,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       };
       showToast(`Inserted ${names[type]}`);
     },
-    [workspaceTasks, showToast]
+    [showToast]
   );
 
   const deleteDocBlock = useCallback((docId: string, blockId: string) => {
@@ -872,16 +592,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaceTasks,
-    toggleTaskComplete,
-    updateTaskStatus,
-    updateTaskPriority,
-    updateTaskMeta,
-    updateTaskBlocks,
-    toggleSubtask,
-    addTaskSubtask,
-    addTaskComment,
-    createTask,
     workspaceDocs,
     activeDoc,
     setActiveDocId,
@@ -908,6 +618,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     markAllNotificationsRead,
     markNotificationRead,
     activities,
+    addActivity,
     selectedTaskKey,
     openTaskDrawer: (key) => setSelectedTaskKey(key),
     closeTaskDrawer: () => setSelectedTaskKey(null),

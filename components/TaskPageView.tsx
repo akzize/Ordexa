@@ -15,45 +15,49 @@ import {
   User,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useOpenTask, useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
-import { Checkbox } from '@/components/ui/checkbox';
+import {
+  CommentRow,
+  SubtaskRow,
+  TaskDetailsPlaceholder,
+  TaskSaveStatus,
+  useTextForm,
+} from '@/components/TaskParts';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
+
+const NOBODY = 'nobody';
 
 interface TaskPageViewProps {
   taskKey: string;
 }
 
+/** Keys are in capitals, but people also type addresses. */
 export function TaskPageView({ taskKey }: TaskPageViewProps) {
+  const key = taskKey.toUpperCase();
+  return <TaskPage key={key} taskKey={key} />;
+}
+
+function TaskPage({ taskKey }: TaskPageViewProps) {
   const router = useTransitionRouter();
-  const {
-    workspaceTasks,
-    updateTaskMeta,
-    updateTaskBlocks,
-    toggleTaskComplete,
-    toggleSubtask,
-    addTaskSubtask,
-    addTaskComment,
-    openTaskDrawer,
-    showToast,
-  } = useOrdexa();
+  const { openTaskDrawer, showToast } = useOrdexa();
+  const { tasks, updateTask, toggleTaskComplete, toggleSubtask, addSubtask, addComment } = useTasks();
   const { projects, members, memberName } = useWorkspaces();
+  const { task, missing, failed, reload } = useOpenTask(taskKey);
 
   const [slashSignal, setSlashSignal] = useState(0);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
-  const [commentText, setCommentText] = useState('');
+  const subtaskForm = useTextForm((title) => addSubtask(taskKey, title));
+  const commentForm = useTextForm((text) => addComment(taskKey, text));
 
-  const task = useMemo(
-    () => workspaceTasks.find((t) => t.key.toLowerCase() === taskKey.toLowerCase() || t.id === taskKey) || null,
-    [workspaceTasks, taskKey]
-  );
+  const details = task?.details ?? null;
 
   const pageBlocks: DocBlock[] = useMemo(() => {
-    if (!task) return [];
-    if (task.blocks && task.blocks.length > 0) return task.blocks;
+    if (!task?.details) return [];
+    if (task.details.blocks && task.details.blocks.length > 0) return task.details.blocks;
     const derived: DocBlock[] = [
       {
         id: `tb-${task.id}-desc`,
@@ -77,6 +81,14 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
     [pageBlocks]
   );
 
+  if (!task && !missing) {
+    return (
+      <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-12">
+        <TaskDetailsPlaceholder failed={failed} onRetry={reload} />
+      </main>
+    );
+  }
+
   if (!task) {
     return (
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-12 flex flex-col items-center text-center gap-4">
@@ -84,7 +96,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
           Task {taskKey} not found
         </h1>
         <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          This task may have been removed or belongs to another workspace.
+          This task was deleted, or it belongs to another workspace.
         </p>
         <Link
           href="/tasks"
@@ -97,8 +109,11 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
     );
   }
 
-  const assigneeOptions = members.map((m) => ({ value: m.id, label: m.name }));
-  if (!members.some((m) => m.id === task.assigneeId)) {
+  const assigneeOptions = [
+    { value: NOBODY, label: 'Nobody' },
+    ...members.map((m) => ({ value: m.id, label: m.name })),
+  ];
+  if (task.assigneeId && !members.some((m) => m.id === task.assigneeId)) {
     assigneeOptions.push({ value: task.assigneeId, label: memberName(task.assigneeId) });
   }
 
@@ -125,11 +140,16 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
                 <span>Bug</span>
               </span>
             )}
+            {/* The desktop header already shows this. */}
+            <span className="lg:hidden">
+              <TaskSaveStatus taskKey={task.key} />
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={!details}
               onClick={() => setSlashSignal((s) => s + 1)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors"
             >
@@ -137,36 +157,29 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
             </button>
             <button
               type="button"
-              onClick={() => toggleTaskComplete(task.id)}
+              onClick={() => toggleTaskComplete(task.key)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label text-label-md transition-colors ${
-                task.completed
+                task.status === 'done'
                   ? 'bg-mint-container text-on-mint-container'
                   : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90'
               }`}
             >
               <Check className="w-4 h-4" />
-              <span>{task.completed ? 'Completed' : 'Mark complete'}</span>
+              <span>{task.status === 'done' ? 'Completed' : 'Mark complete'}</span>
             </button>
           </div>
         </div>
 
-        {/* Editable Task Title & Subtitle */}
-        <header className="flex flex-col gap-2">
+        {/* Editable Task Title */}
+        <header>
           <input
             type="text"
             value={task.title}
-            onChange={(e) => updateTaskMeta(task.id, { title: e.target.value })}
+            maxLength={500}
+            onChange={(e) => updateTask(task.key, { title: e.target.value })}
             aria-label="Task title"
             placeholder="Untitled task"
             className="w-full bg-transparent border-0 focus:outline-none font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
-          />
-          <input
-            type="text"
-            value={task.subtitle}
-            onChange={(e) => updateTaskMeta(task.id, { subtitle: e.target.value })}
-            aria-label="Task subtitle"
-            placeholder="Add a short subtitle or sprint context..."
-            className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted"
           />
         </header>
 
@@ -184,7 +197,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               ariaLabel="Status"
               size="sm"
               value={task.status}
-              onValueChange={(v) => updateTaskMeta(task.id, { status: v as TaskStatus })}
+              onValueChange={(v) => updateTask(task.key, { status: v as TaskStatus })}
               className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
               options={[
                 { value: 'todo', label: 'Todo' },
@@ -204,7 +217,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               ariaLabel="Priority"
               size="sm"
               value={task.priority}
-              onValueChange={(v) => updateTaskMeta(task.id, { priority: v as TaskPriority })}
+              onValueChange={(v) => updateTask(task.key, { priority: v as TaskPriority })}
               className="min-w-[104px] bg-light-surface-container dark:bg-dark-surface-container"
               options={[
                 { value: 'Urgent', label: 'Urgent' },
@@ -220,14 +233,14 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               <User className="w-3.5 h-3.5" />
               <span>Assignee</span>
             </span>
-            <div className="flex items-center gap-1.5">
-              <Avatar memberId={task.assigneeId} size="xs" />
+            <div className="flex items-center gap-1.5 min-w-0">
+              {task.assigneeId && <Avatar memberId={task.assigneeId} size="xs" />}
               <StyledSelect
                 ariaLabel="Assignee"
                 size="sm"
-                value={task.assigneeId}
-                onValueChange={(v) => updateTaskMeta(task.id, { assigneeId: v })}
-                className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
+                value={task.assigneeId ?? NOBODY}
+                onValueChange={(v) => updateTask(task.key, { assigneeId: v === NOBODY ? null : v })}
+                className="min-w-0 bg-light-surface-container dark:bg-dark-surface-container"
                 options={assigneeOptions}
               />
             </div>
@@ -242,7 +255,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               ariaLabel="Project"
               size="sm"
               value={task.projectId}
-              onValueChange={(v) => updateTaskMeta(task.id, { projectId: v })}
+              onValueChange={(v) => updateTask(task.key, { projectId: v })}
               className="max-w-[144px] bg-light-surface-container dark:bg-dark-surface-container"
               options={projects.map((p) => ({ value: p.id, label: p.name }))}
             />
@@ -254,16 +267,10 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               <span>Due</span>
             </span>
             <Input
-              type="text"
-              value={task.dueLabel}
-              onChange={(e) =>
-                updateTaskMeta(task.id, {
-                  dueLabel: e.target.value,
-                  dueDetail: e.target.value,
-                  dueToday: e.target.value.trim().toLowerCase() === 'today',
-                })
-              }
-              className="w-28 h-8 px-2 py-1 bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-right"
+              type="date"
+              value={task.dueDate ?? ''}
+              onChange={(e) => updateTask(task.key, { dueDate: e.target.value || null })}
+              className="w-36 h-8 px-2 py-1 bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm"
             />
           </label>
 
@@ -276,7 +283,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               ariaLabel="Type"
               size="sm"
               value={task.kind}
-              onValueChange={(v) => updateTaskMeta(task.id, { kind: v as TaskKind })}
+              onValueChange={(v) => updateTask(task.key, { kind: v as TaskKind })}
               className="min-w-[92px] bg-light-surface-container dark:bg-dark-surface-container"
               options={[
                 { value: 'task', label: 'Task' },
@@ -288,132 +295,96 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
 
         {/* Full Notion-Style Block Editor Canvas */}
         <section aria-label="Task page content" className="pt-1">
-          <NotionBlockEditor
-            blocks={pageBlocks}
-            onChange={(nextBlocks) => updateTaskBlocks(task.id, nextBlocks)}
-            tasks={workspaceTasks}
-            onOpenTaskDrawer={openTaskDrawer}
-            onNavigateTaskPage={(key) => router.push(`/tasks/${key}`)}
-            externalSlashSignal={slashSignal}
-            showToast={showToast}
-          />
+          {details ? (
+            <NotionBlockEditor
+              blocks={pageBlocks}
+              onChange={(blocks) => updateTask(task.key, { blocks })}
+              tasks={tasks}
+              onOpenTaskDrawer={openTaskDrawer}
+              onNavigateTaskPage={(key) => router.push(`/tasks/${key}`)}
+              externalSlashSignal={slashSignal}
+              showToast={showToast}
+            />
+          ) : (
+            <TaskDetailsPlaceholder failed={failed} onRetry={reload} />
+          )}
         </section>
 
         {/* Subtasks & Comments Footer */}
-        <section className="pt-6 border-t border-light-border dark:border-dark-border grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Subtasks */}
-          <div className="flex flex-col gap-3">
-            <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Subtasks ({task.subtasks.filter((s) => s.done).length}/{task.subtasks.length})
-            </h2>
-            <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2">
-              {task.subtasks.length === 0 ? (
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  No subtasks yet.
-                </span>
-              ) : (
-                task.subtasks.map((st) => (
-                  <label key={st.id} className="flex items-start gap-2.5 cursor-pointer">
-                    <Checkbox
-                      checked={st.done}
-                      onCheckedChange={() => toggleSubtask(task.id, st.id)}
-                      className="mt-0.5"
-                    />
-                    <span
-                      className={`font-body text-body-sm ${
-                        st.done
-                          ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted'
-                          : 'text-light-on-surface dark:text-dark-on-surface'
-                      }`}
-                    >
-                      {st.title}
-                    </span>
-                  </label>
-                ))
-              )}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newSubtaskTitle.trim()) return;
-                  addTaskSubtask(task.id, newSubtaskTitle);
-                  setNewSubtaskTitle('');
-                }}
-                className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
-              >
-                <input
-                  type="text"
-                  value={newSubtaskTitle}
-                  onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                  placeholder="Add a subtask..."
-                  className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
-                />
-                <button
-                  type="submit"
-                  aria-label="Add subtask"
-                  className="p-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary"
+        {details && (
+          <section className="pt-6 border-t border-light-border dark:border-dark-border grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Subtasks */}
+            <div className="flex flex-col gap-3">
+              <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Subtasks ({details.subtasks.filter((s) => s.done).length}/{details.subtasks.length})
+              </h2>
+              <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2">
+                {details.subtasks.length === 0 ? (
+                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    No subtasks yet.
+                  </span>
+                ) : (
+                  details.subtasks.map((st) => (
+                    <SubtaskRow key={st.id} subtask={st} onToggle={() => toggleSubtask(task.key, st.id)} />
+                  ))
+                )}
+                <form
+                  onSubmit={subtaskForm.onSubmit}
+                  className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </form>
+                  <input
+                    {...subtaskForm.input}
+                    aria-label="New subtask"
+                    placeholder="Add a subtask..."
+                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                  />
+                  <button
+                    type="submit"
+                    disabled={subtaskForm.submitting}
+                    aria-label="Add subtask"
+                    className="p-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              </div>
             </div>
-          </div>
 
-          {/* Activity & Comments */}
-          <div className="flex flex-col gap-3">
-            <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Comments ({task.comments.length})
-            </h2>
-            <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-3">
-              {task.comments.length === 0 ? (
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  No comments yet. Start a thread below.
-                </span>
-              ) : (
-                task.comments.map((c) => {
-                  return (
-                    <div key={c.id} className="flex items-start gap-2.5">
-                      <Avatar memberId={c.authorId} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-label text-label-sm">{memberName(c.authorId)}</span>
-                          <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                            {c.timestamp}
-                          </span>
-                        </div>
-                        <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                          {c.text}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!commentText.trim()) return;
-                  addTaskComment(task.id, commentText);
-                  setCommentText('');
-                }}
-                className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
-              >
-                <input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Write a comment..."
-                  className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
-                />
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-label text-label-sm hover:border-lavender"
+            {/* Activity & Comments */}
+            <div className="flex flex-col gap-3">
+              <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Comments ({details.comments.length})
+              </h2>
+              <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-3">
+                {details.comments.length === 0 ? (
+                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    No comments yet. Start a thread below.
+                  </span>
+                ) : (
+                  details.comments.map((c) => <CommentRow key={c.id} comment={c} />)
+                )}
+                <form
+                  onSubmit={commentForm.onSubmit}
+                  className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  Post
-                </button>
-              </form>
+                  <input
+                    {...commentForm.input}
+                    aria-label="Comment"
+                    placeholder="Write a comment..."
+                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                  />
+                  <button
+                    type="submit"
+                    disabled={commentForm.submitting}
+                    className="px-2.5 py-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-label text-label-sm hover:border-lavender"
+                  >
+                    Post
+                  </button>
+                </form>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       {/* Right Table of Contents (xl desktop) */}

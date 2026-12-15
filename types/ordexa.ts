@@ -21,35 +21,41 @@ export interface Subtask {
 
 export interface TaskComment {
   id: string;
-  authorId: string;
+  /** Null when the account was deleted. The name is included because the author may have left the workspace. */
+  author: { id: string; name: string } | null;
   text: string;
-  timestamp: string;
+  createdAt: string;
+}
+
+/** The parts of a task that are only loaded when it is opened. */
+export interface TaskDetails {
+  /** Null when nobody has written on the task page yet. */
+  blocks: DocBlock[] | null;
+  subtasks: Subtask[];
+  comments: TaskComment[];
 }
 
 export interface TaskItem {
   id: string;
+  /** Unique in the workspace, and never changes. */
   key: string;
   title: string;
-  subtitle: string;
   description: string;
   workspaceId: string;
   projectId: string;
-  projectName: string;
-  projectShortName: string;
-  projectTone: 'primary' | 'sky' | 'mint' | 'amber';
   status: TaskStatus;
   priority: TaskPriority;
   kind: TaskKind;
-  dueLabel: string;
-  dueDetail: string;
-  dueToday: boolean;
-  assigneeId: string;
-  subtasks: Subtask[];
-  comments: TaskComment[];
-  completed: boolean;
-  blocks?: DocBlock[];
-  updatedAtLabel?: string;
+  /** YYYY-MM-DD */
+  dueDate: string | null;
+  assigneeId: string | null;
+  details: TaskDetails | null;
 }
+
+/** The changes a person can make to a task. */
+export type TaskPatch = Partial<
+  Pick<TaskItem, 'title' | 'description' | 'projectId' | 'status' | 'priority' | 'kind' | 'dueDate' | 'assigneeId'>
+> & { blocks?: DocBlock[] };
 
 export interface ProjectItem {
   id: string;

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { OrdexaProvider } from '@/context/OrdexaContext';
+import { TaskProvider } from '@/context/TaskContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { WorkspaceProvider } from '@/context/WorkspaceContext';
 import { AuthGate } from '@/components/AuthGate';
@@ -54,10 +55,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <WorkspaceProvider>
             <OrdexaProvider>
-              <RouteTransitionProvider>
-                <RouteProgressBar />
-                <AuthGate>{children}</AuthGate>
-              </RouteTransitionProvider>
+              <TaskProvider>
+                <RouteTransitionProvider>
+                  <RouteProgressBar />
+                  <AuthGate>{children}</AuthGate>
+                </RouteTransitionProvider>
+              </TaskProvider>
             </OrdexaProvider>
           </WorkspaceProvider>
         </AuthProvider>
