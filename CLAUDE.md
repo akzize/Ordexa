@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). It is a client-side prototype: Next.js 15 App Router, React 19, TypeScript, Tailwind 4. There is no backend, API, database or authentication.
+Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). Next.js 15 App Router, React 19, TypeScript, Tailwind 4.
+
+The Laravel API lives in a separate repo, `Ordexa-backend`. So far only accounts and invitations use it. Workspaces, projects, tasks and everything else still live in the browser (see State below) and are moving to the API step by step.
 
 ## Commands
 
@@ -27,9 +29,16 @@ bunx vitest run -t "switches workspaces"        # by test name
 
 ## Architecture
 
-### State: one context holds everything
+### Sign-in and the API
 
-`context/OrdexaContext.tsx` is the whole data layer. `useOrdexa()` exposes all data, every mutation, and global UI state (modals, task drawer, command palette, toast).
+- `lib/api.ts` is the only place that calls the API: `api(method, path, body)`. It handles cookies and the CSRF token, and throws an `ApiError` with `status` and `fieldErrors`. The address comes from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
+- Run the API with `php artisan serve` and open this app at `http://localhost:3000`. The API refuses other origins, including `127.0.0.1`.
+- `useAuth()` (`context/AuthContext.tsx`) holds the signed-in person. `components/AuthGate.tsx` decides between the sign-in page, a public page and `AppShell`. A new page that opens without signing in must be added to `lib/auth-routes.ts`.
+- The sign-in pages are in `components/auth/`, built from `AuthCard`, `AuthForm` and `AuthField`.
+
+### State: one context holds the workspace data
+
+`context/OrdexaContext.tsx` holds everything that has not moved to the API. `useOrdexa()` exposes all data, every mutation, and global UI state (modals, task drawer, command palette, toast).
 
 - **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v1` on every change. Theme and density have their own keys. Other UI state is plain `useState` and is not saved.
 - **Initial data** comes from `lib/seed-data.ts` and renders first. Saved state is then shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a task, a doc) is not migrated.
@@ -42,12 +51,12 @@ Behaviours to know before changing data code:
 - Tasks store copies of project fields (`projectName`, `projectShortName`, `projectTone`). `updateTaskMeta` refreshes them when `projectId` changes.
 - `completed` and `status === 'done'` must agree. Change them through the context mutations, which keep them in sync.
 - Most task mutations accept an id or a key (`ORD-251`), but `toggleSubtask`, `addTaskSubtask` and `addTaskComment` accept only the id.
-- The current user is hardcoded as `'maya'`. Dates are mostly display strings (`dueLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
+- The author and assignee of new items is still hardcoded as `'maya'`, not the signed-in person. Dates are mostly display strings (`dueLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
 
 ### Routing and layout
 
 - Files in `app/` are mostly thin wrappers around a `components/*View.tsx`. Calendar, time and reports are implemented directly in their `page.tsx`.
-- `components/AppShell.tsx` wraps every route and contains the sidebar, headers, command palette, task drawer, create-task and create-project dialogs, and settings. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
+- `components/AppShell.tsx` wraps every route except the public ones and contains the sidebar, headers, command palette, task drawer, create-task and create-project dialogs, and settings. Pages open these through context (`openTaskDrawer(key)`, `openCreateTaskModal(kind)`) instead of rendering their own. `/workspaces` is the exception: it renders without the shell, so none of those overlays exist there.
 - A task can be shown in two places: the drawer in `AppShell` and the full page at `/tasks/[key]` (`TaskPageView`). Changes to task fields often need both.
 - For programmatic navigation use `useTransitionRouter()` from `lib/useTransitionRouter.ts`, not Next's `useRouter`, so the route progress bar starts. Normal links are detected automatically.
 - A new route needs entries in `ROUTE_TITLES` (`AppShell.tsx`) and `resolveRouteLabel` (`RouteTransitionManager.tsx`), plus the navigation links in `AppShell`.

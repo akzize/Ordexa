@@ -16,6 +16,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { AccountBadge } from '@/components/auth/AccountBadge';
 import { Avatar } from '@/components/Avatar';
 import { FolderDoodleIllustration } from '@/components/Doodles';
 import { Input } from '@/components/ui/input';
@@ -88,11 +89,8 @@ export function WorkspaceSelectionView() {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               <span className="font-label text-label-md">{theme === 'dark' ? 'Light' : 'Dark'}</span>
             </button>
-            <div className="flex items-center gap-2 pl-2 border-l border-light-border dark:border-dark-border">
-              <Avatar memberId="maya" size="lg" />
-              <span className="hidden sm:inline font-label text-label-md text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
-                Maya Lin
-              </span>
+            <div className="pl-3 border-l border-light-border dark:border-dark-border">
+              <AccountBadge nameClassName="hidden sm:flex" />
             </div>
           </div>
         </div>

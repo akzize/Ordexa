@@ -20,6 +20,7 @@ import {
   Rocket,
   Terminal,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Avatar } from '@/components/Avatar';
 import { WorkspaceNotebookIllustration } from '@/components/Doodles';
@@ -67,6 +68,7 @@ export function WorkspaceDashboardView() {
     createDocPage,
     setActiveDocId,
   } = useOrdexa();
+  const { user } = useAuth();
 
   const [chartTab, setChartTab] = useState<'week' | 'month'>('week');
   const [selectedCalDay, setSelectedCalDay] = useState<number>(1);
@@ -159,7 +161,7 @@ export function WorkspaceDashboardView() {
             <span>Day 6 of 10</span>
           </div>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-            Good morning, Maya!
+            Good morning{user ? `, ${user.name.split(' ')[0]}` : ''}!
           </h1>
           <p className="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
             You shipped {shippedCount} tasks this week. {dueTodayCount} deadlines are queued for today and 3 pull

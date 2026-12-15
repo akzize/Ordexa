@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { OrdexaProvider } from '@/context/OrdexaContext';
-import { AppShell } from '@/components/AppShell';
+import { AuthProvider } from '@/context/AuthContext';
+import { AuthGate } from '@/components/AuthGate';
 import { RouteProgressBar, RouteTransitionProvider } from '@/components/RouteTransitionManager';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -49,12 +50,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container"
         suppressHydrationWarning
       >
-        <OrdexaProvider>
-          <RouteTransitionProvider>
-            <RouteProgressBar />
-            <AppShell>{children}</AppShell>
-          </RouteTransitionProvider>
-        </OrdexaProvider>
+        <AuthProvider>
+          <OrdexaProvider>
+            <RouteTransitionProvider>
+              <RouteProgressBar />
+              <AuthGate>{children}</AuthGate>
+            </RouteTransitionProvider>
+          </OrdexaProvider>
+        </AuthProvider>
       </body>
     </html>
   );

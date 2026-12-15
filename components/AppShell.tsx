@@ -41,6 +41,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { AccountBadge } from '@/components/auth/AccountBadge';
 import { Avatar } from '@/components/Avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -726,22 +727,8 @@ export function AppShell({ children }: AppShellProps) {
             <Settings className="w-[18px] h-[18px] shrink-0" />
             {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Settings</span>}
           </button>
-          <div
-            className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg ${
-              sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <Avatar memberId="maya" size="lg" />
-            {!sidebarCollapsed && (
-              <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-md text-light-on-sidebar dark:text-dark-on-sidebar truncate">
-                  Maya Lin
-                </span>
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-                  Staff Engineer
-                </span>
-              </div>
-            )}
+          <div className={`px-2 py-1.5 ${sidebarCollapsed ? 'lg:px-0' : ''}`}>
+            <AccountBadge collapsed={sidebarCollapsed} />
           </div>
         </div>
       </aside>
