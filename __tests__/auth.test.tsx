@@ -6,10 +6,9 @@ import { InviteView } from '@/components/auth/InviteView';
 import { LoginView } from '@/components/auth/LoginView';
 import { RegisterView } from '@/components/auth/RegisterView';
 import { ResetPasswordView } from '@/components/auth/ResetPasswordView';
-import { AuthProvider } from '@/context/AuthContext';
-import { OrdexaProvider } from '@/context/OrdexaContext';
 import { api } from '@/lib/api';
 import { safeNextPath } from '@/lib/auth-routes';
+import { AppProviders, mockApi, ok, SAM, TWO_WORKSPACES } from './helpers';
 
 const navigation = vi.hoisted(() => ({ pathname: '/', router: { push: vi.fn(), replace: vi.fn() } }));
 
@@ -21,43 +20,13 @@ vi.mock('@/components/AppShell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <div data-testid="app-shell">{children}</div>,
 }));
 
-const SAM = { data: { id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null } };
-
-type Answer = { status: number; body?: unknown } | 'offline';
-
-/** Answers by "METHOD /path". A list is used up in order, and its last answer repeats. */
-function mockApi(answers: Record<string, Answer | Answer[]>) {
-  const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
-    const key = `${init.method ?? 'GET'} ${new URL(url).pathname}`;
-    if (key === 'GET /sanctum/csrf-cookie') {
-      document.cookie = 'XSRF-TOKEN=fresh%3D';
-      return new Response(null, { status: 204 });
-    }
-    const entry = answers[key];
-    if (!entry) throw new Error(`Unexpected request: ${key}`);
-    const answer = Array.isArray(entry) ? (entry.length > 1 ? entry.shift()! : entry[0]) : entry;
-    if (answer === 'offline') throw new TypeError('Failed to fetch');
-    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status });
-  });
-  vi.stubGlobal('fetch', fetchMock);
-
-  return {
-    sent: (key: string) =>
-      fetchMock.mock.calls
-        .filter(([url, init]) => `${init?.method ?? 'GET'} ${new URL(url).pathname}` === key)
-        .map(([, init]) => init!),
-  };
-}
-
 function open(path: string, page: React.ReactNode) {
   window.history.replaceState(null, '', path);
   navigation.pathname = window.location.pathname;
   return render(
-    <AuthProvider>
-      <OrdexaProvider>
-        <AuthGate>{page}</AuthGate>
-      </OrdexaProvider>
-    </AuthProvider>
+    <AppProviders>
+      <AuthGate>{page}</AuthGate>
+    </AppProviders>
   );
 }
 
@@ -128,14 +97,14 @@ describe('AuthGate', () => {
   });
 
   it('shows the app to a signed-in person', async () => {
-    mockApi({ 'GET /api/user': { status: 200, body: SAM } });
+    mockApi(TWO_WORKSPACES);
     open('/tasks', 'Private');
 
     expect(await screen.findByTestId('app-shell')).toHaveTextContent('Private');
   });
 
   it('offers to try again when the server does not answer', async () => {
-    mockApi({ 'GET /api/user': ['offline', { status: 200, body: SAM }] });
+    mockApi({ ...TWO_WORKSPACES, 'GET /api/user': ['offline', SAM] });
     open('/tasks', 'Private');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
@@ -143,12 +112,33 @@ describe('AuthGate', () => {
     expect(await screen.findByTestId('app-shell')).toHaveTextContent('Private');
     expect(navigation.router.replace).not.toHaveBeenCalled();
   });
+
+  it('offers to try again when the workspaces cannot be loaded', async () => {
+    mockApi({
+      ...TWO_WORKSPACES,
+      'GET /api/workspaces': [{ status: 500 }, TWO_WORKSPACES['GET /api/workspaces']],
+    });
+    open('/tasks', 'Private');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByTestId('app-shell')).toHaveTextContent('Private');
+  });
+
+  it('sends someone without a workspace to the page where they create one', async () => {
+    mockApi({ 'GET /api/user': SAM, 'GET /api/workspaces': ok([]) });
+    open('/tasks', 'Private');
+
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/workspaces', undefined));
+    expect(screen.queryByText('Private')).not.toBeInTheDocument();
+  });
 });
 
 describe('signing in', () => {
   it('signs in and returns to the page you came from', async () => {
     const { sent } = mockApi({
-      'GET /api/user': [{ status: 401 }, { status: 200, body: SAM }],
+      ...TWO_WORKSPACES,
+      'GET /api/user': [{ status: 401 }, SAM],
       'POST /api/login': { status: 200, body: { two_factor: false } },
     });
     open('/login?next=%2Ftasks', <LoginView passwordChanged={false} />);
@@ -237,7 +227,7 @@ describe('resetting a password', () => {
   });
 
   it('asks a signed-in person to sign out first', async () => {
-    mockApi({ 'GET /api/user': { status: 200, body: SAM }, 'POST /api/logout': { status: 204 } });
+    mockApi({ ...TWO_WORKSPACES, 'POST /api/logout': { status: 204 } });
     open('/reset-password?token=t', <ResetPasswordView token="t" email="sam@example.com" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out and continue' }));
@@ -270,9 +260,9 @@ describe('invitations', () => {
 
   it('lets a signed-in person join', async () => {
     const { sent } = mockApi({
-      'GET /api/user': { status: 200, body: SAM },
+      ...TWO_WORKSPACES,
       'GET /api/invitations/abc': invitation,
-      'POST /api/invitations/abc/accept': { status: 200, body: { data: { workspace_id: 3 } } },
+      'POST /api/invitations/abc/accept': ok({ workspace_id: 2 }),
     });
     open('/invite/abc', <InviteView token="abc" />);
 
@@ -280,6 +270,7 @@ describe('invitations', () => {
 
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/', undefined));
     expect(sent('POST /api/invitations/abc/accept')).toHaveLength(1);
+    expect(window.localStorage.getItem('ordexa-active-workspace')).toBe('2');
   });
 
   it('explains an invitation that no longer works', async () => {

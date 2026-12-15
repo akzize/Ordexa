@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, SIGNED_OUT_EVENT } from '@/lib/api';
 
 export interface AuthUser {
   id: number;
@@ -53,6 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const handleSignedOut = () => setState({ status: 'signed-out', user: null });
+    window.addEventListener(SIGNED_OUT_EVENT, handleSignedOut);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, handleSignedOut);
   }, []);
 
   const reload = useCallback(async () => setState(await fetchAuthState()), []);

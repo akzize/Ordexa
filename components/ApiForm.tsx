@@ -6,16 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
 
-interface AuthFormProps {
+interface ApiFormProps {
   /** The names of the fields in the form. Problems with anything else are shown above the button. */
   fields: string[];
   submitLabel: string;
   submittingLabel: string;
   onSubmit: (data: FormData) => Promise<void>;
+  /** Adds a cancel button, for forms in a dialog. */
+  onCancel?: () => void;
   children: (errors: Record<string, string>) => React.ReactNode;
 }
 
-export function AuthForm({ fields, submitLabel, submittingLabel, onSubmit, children }: AuthFormProps) {
+export function ApiForm({ fields, submitLabel, submittingLabel, onSubmit, onCancel, children }: ApiFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -43,20 +45,27 @@ export function AuthForm({ fields, submitLabel, submittingLabel, onSubmit, child
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {children(fieldErrors)}
       {message && <FormMessage tone="error">{message}</FormMessage>}
-      <Button type="submit" size="lg" disabled={submitting}>
-        {submitting ? submittingLabel : submitLabel}
-      </Button>
+      <div className={onCancel ? 'flex justify-end gap-2' : 'flex flex-col'}>
+        {onCancel && (
+          <Button variant="outline" size="lg" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" size="lg" disabled={submitting}>
+          {submitting ? submittingLabel : submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }
 
-interface AuthFieldProps extends React.ComponentProps<typeof Input> {
+interface ApiFieldProps extends React.ComponentProps<typeof Input> {
   label: string;
   error?: string;
   hint?: string;
 }
 
-export function AuthField({ label, error, hint, ...props }: AuthFieldProps) {
+export function ApiField({ label, error, hint, ...props }: ApiFieldProps) {
   const id = useId();
   const note = error || hint;
 
@@ -94,7 +103,7 @@ export function AuthField({ label, error, hint, ...props }: AuthFieldProps) {
 export function NewPasswordFields({ error }: { error?: string }) {
   return (
     <>
-      <AuthField
+      <ApiField
         label="Password"
         name="password"
         type="password"
@@ -103,7 +112,7 @@ export function NewPasswordFields({ error }: { error?: string }) {
         hint="At least 8 characters."
         error={error}
       />
-      <AuthField
+      <ApiField
         label="Repeat password"
         name="password_confirmation"
         type="password"

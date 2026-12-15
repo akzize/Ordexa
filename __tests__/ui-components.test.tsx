@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -125,17 +124,5 @@ describe('shadcn UI components', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText('Acme Dev Lab')).not.toBeInTheDocument();
-  });
-});
-
-describe('Avatar component', () => {
-  it('renders bundled local avatar image and falls back to initials on error', () => {
-    render(<Avatar memberId="maya" size="md" />);
-
-    const img = screen.getByAltText('Maya Lin');
-    expect(img).toBeInTheDocument();
-
-    fireEvent.error(img);
-    expect(screen.getByText('ML')).toBeInTheDocument();
   });
 });

@@ -9,31 +9,17 @@ import {
   DocPage,
   InterfaceDensity,
   NotificationItem,
-  ProjectItem,
   TaskItem,
   TaskKind,
   TaskPriority,
   TaskStatus,
   ThemeMode,
   TimeEntry,
-  WorkspaceCategory,
-  WorkspaceItem,
 } from '@/types/ordexa';
-import {
-  INITIAL_ACTIVITY,
-  INITIAL_CALENDAR_EVENTS,
-  INITIAL_DOCS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PROJECTS,
-  INITIAL_TASKS,
-  INITIAL_TIME_ENTRIES,
-  INITIAL_WORKSPACES,
-} from '@/lib/seed-data';
+import { useAuth } from '@/context/AuthContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 
 interface PersistedState {
-  activeWorkspaceId: string;
-  workspaces: WorkspaceItem[];
-  projects: ProjectItem[];
   tasks: TaskItem[];
   docs: DocPage[];
   activeDocId: string;
@@ -47,31 +33,24 @@ interface PersistedState {
   timerTaskTitle: string;
 }
 
-const STORAGE_KEY = 'ordexa-app-state-v1';
+// Version 1 held the sample workspaces. Nothing reads it any more.
+const STORAGE_KEY = 'ordexa-app-state-v2';
 
 const DEFAULT_STATE: PersistedState = {
-  activeWorkspaceId: 'ws-acme',
-  workspaces: INITIAL_WORKSPACES,
-  projects: INITIAL_PROJECTS,
-  tasks: INITIAL_TASKS,
-  docs: INITIAL_DOCS,
-  activeDocId: 'doc-auth-rfc',
-  timeEntries: INITIAL_TIME_ENTRIES,
-  calendarEvents: INITIAL_CALENDAR_EVENTS,
-  notifications: INITIAL_NOTIFICATIONS,
-  activities: INITIAL_ACTIVITY,
-  timerSeconds: 1 * 3600 + 24 * 60 + 18, // 01:24:18
-  timerRunning: true,
-  timerProjectName: 'Active · Core v2',
-  timerTaskTitle: 'Auth middleware refactor',
+  tasks: [],
+  docs: [],
+  activeDocId: '',
+  timeEntries: [],
+  calendarEvents: [],
+  notifications: [],
+  activities: [],
+  timerSeconds: 0,
+  timerRunning: false,
+  timerProjectName: '',
+  timerTaskTitle: '',
 };
 
-// Notifications and activity saved before they had a workspaceId came from the demo workspace.
-function withWorkspaceId<T extends { workspaceId: string }>(items: T[]): T[] {
-  return items.map((item) => (item.workspaceId ? item : { ...item, workspaceId: 'ws-acme' }));
-}
-
-// timeEntries, calendarEvents, notifications and activities are limited to the active workspace.
+// Every list is limited to the active workspace.
 interface OrdexaContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
@@ -80,17 +59,6 @@ interface OrdexaContextValue {
   sidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
 
-  workspaces: WorkspaceItem[];
-  activeWorkspace: WorkspaceItem;
-  switchWorkspace: (id: string) => void;
-  createWorkspace: (name: string, category: WorkspaceCategory, description?: string) => WorkspaceItem;
-  joinWorkspaceByCode: (code: string) => boolean;
-
-  projects: ProjectItem[];
-  workspaceProjects: ProjectItem[];
-  createProject: (input: { name: string; category: WorkspaceCategory; description: string }) => void;
-
-  tasks: TaskItem[];
   workspaceTasks: TaskItem[];
   toggleTaskComplete: (taskIdOrKey: string) => void;
   updateTaskStatus: (taskIdOrKey: string, status: TaskStatus) => void;
@@ -125,9 +93,8 @@ interface OrdexaContextValue {
     priority: TaskPriority;
     kind: TaskKind;
     dueLabel: string;
-  }) => TaskItem;
+  }) => void;
 
-  docs: DocPage[];
   workspaceDocs: DocPage[];
   activeDoc: DocPage | null;
   setActiveDocId: (id: string) => void;
@@ -179,7 +146,6 @@ interface OrdexaContextValue {
   settingsModalOpen: boolean;
   openSettingsModal: () => void;
   closeSettingsModal: () => void;
-  resetDemoData: () => void;
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -187,7 +153,18 @@ interface OrdexaContextValue {
 
 const OrdexaContext = createContext<OrdexaContextValue | null>(null);
 
+function nextTaskNumber(tasks: TaskItem[], prefix: string): number {
+  const used = tasks.filter((t) => t.key.startsWith(`${prefix}-`)).map((t) => Number(t.key.slice(prefix.length + 1)));
+  return Math.max(0, ...used) + 1;
+}
+
 export function OrdexaProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const { activeWorkspace, projects } = useWorkspaces();
+  const workspaceId = activeWorkspace?.id ?? '';
+  const userId = user ? String(user.id) : '';
+  const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
+
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
 
@@ -222,14 +199,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         const savedState = localStorage.getItem(STORAGE_KEY);
         if (savedState) {
           const parsed = JSON.parse(savedState) as Partial<PersistedState>;
-          setState((prev) => {
-            const merged = { ...prev, ...parsed };
-            return {
-              ...merged,
-              notifications: withWorkspaceId(merged.notifications),
-              activities: withWorkspaceId(merged.activities),
-            };
-          });
+          setState((prev) => ({ ...prev, ...parsed }));
         }
         const savedTheme = localStorage.getItem('ordexa-theme');
         if (savedTheme === 'dark') {
@@ -331,154 +301,34 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed((prev) => !prev);
   }, []);
 
-  const activeWorkspace = useMemo(
-    () => state.workspaces.find((w) => w.id === state.activeWorkspaceId) || state.workspaces[0],
-    [state.workspaces, state.activeWorkspaceId]
-  );
-
-  const switchWorkspace = useCallback(
-    (id: string) => {
-      setState((prev) => {
-        const ws = prev.workspaces.find((w) => w.id === id);
-        if (!ws) return prev;
-        const wsDocs = prev.docs.filter((d) => d.workspaceId === id);
-        return {
-          ...prev,
-          activeWorkspaceId: id,
-          activeDocId: wsDocs[0]?.id || prev.activeDocId,
-        };
-      });
-      const ws = state.workspaces.find((w) => w.id === id);
-      if (ws) showToast(`Switched to ${ws.name}`);
-    },
-    [state.workspaces, showToast]
-  );
-
-  const createWorkspace = useCallback(
-    (name: string, category: WorkspaceCategory, description?: string) => {
-      const cleanName = name.trim() || 'Untitled Workspace';
-      const tone = category === 'Professional' ? 'primary' : category === 'Freelance' ? 'sky' : 'mint';
-      const statusTone = category === 'Professional' ? 'mint' : category === 'Freelance' ? 'sky' : 'amber';
-      const icon = category === 'Professional' ? 'rocket' : category === 'Freelance' ? 'briefcase' : 'terminal';
-      const id = `ws-${Date.now()}`;
-      const newWs: WorkspaceItem = {
-        id,
-        name: cleanName,
-        category,
-        projectsCount: 1,
-        statusLabel: category === 'Professional' ? 'Active now' : category,
-        statusTone,
-        lastActiveLabel: `${category} · Just created`,
-        description:
-          description?.trim() ||
-          `Dedicated ${category.toLowerCase()} workspace for sprint tasks, time logs, and technical docs.`,
-        icon,
-        tone,
-        memberIds: ['maya'],
-        inviteCode: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-      };
-      const starterProject: ProjectItem = {
-        id: `proj-${Date.now()}`,
-        workspaceId: id,
-        name: `${cleanName} Core`,
-        category,
-        statusLabel: 'On track',
-        statusTone: 'mint',
-        description: 'Initial workspace project for planning tasks and documentation.',
-        milestoneLabel: 'Sprint 1',
-        progress: 25,
-        icon: 'rocket',
-        tone,
-        memberIds: ['maya'],
-        githubRepo: `ordexa/${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        openTasksCount: 1,
-        openBugsCount: 0,
-      };
-      const starterDoc: DocPage = {
-        id: `doc-${Date.now()}`,
-        workspaceId: id,
-        projectId: starterProject.id,
-        title: `${cleanName} — Kickoff Notes`,
-        subtitle: 'Workspace overview & goals',
-        badgeText: 'Workspace Doc · Active',
-        linkedInfo: starterProject.name,
-        icon: 'article',
-        authorId: 'maya',
-        updatedAtLabel: 'Edited just now',
-        blocks: [
-          { id: `b-${Date.now()}-1`, type: 'heading2', content: '1. Workspace Goals' },
-          {
-            id: `b-${Date.now()}-2`,
-            type: 'paragraph',
-            content: 'Use BlockNote slash commands ("/ Insert block") to structure architecture RFCs, checklists, and snippets.',
-          },
-        ],
-      };
-
-      setState((prev) => ({
-        ...prev,
-        workspaces: [...prev.workspaces, newWs],
-        projects: [...prev.projects, starterProject],
-        docs: [...prev.docs, starterDoc],
-        activeWorkspaceId: id,
-        activeDocId: starterDoc.id,
-      }));
-      showToast(`Created ${cleanName}!`);
-      return newWs;
-    },
-    [showToast]
-  );
-
-  const joinWorkspaceByCode = useCallback(
-    (code: string) => {
-      const normalized = code.trim().toUpperCase();
-      const found = state.workspaces.find((w) => w.inviteCode.toUpperCase() === normalized);
-      if (found) {
-        switchWorkspace(found.id);
-        return true;
-      }
-      if (normalized.length >= 4) {
-        createWorkspace(`Team ${normalized}`, 'Professional', 'Joined via workspace invite code.');
-        return true;
-      }
-      return false;
-    },
-    [state.workspaces, switchWorkspace, createWorkspace]
-  );
-
-  const workspaceProjects = useMemo(
-    () => state.projects.filter((p) => p.workspaceId === activeWorkspace.id),
-    [state.projects, activeWorkspace.id]
-  );
-
   const workspaceTasks = useMemo(
-    () => state.tasks.filter((t) => t.workspaceId === activeWorkspace.id),
-    [state.tasks, activeWorkspace.id]
+    () => state.tasks.filter((t) => t.workspaceId === workspaceId),
+    [state.tasks, workspaceId]
   );
 
   const workspaceDocs = useMemo(
-    () => state.docs.filter((d) => d.workspaceId === activeWorkspace.id),
-    [state.docs, activeWorkspace.id]
+    () => state.docs.filter((d) => d.workspaceId === workspaceId),
+    [state.docs, workspaceId]
   );
 
   const timeEntries = useMemo(
-    () => state.timeEntries.filter((e) => e.workspaceId === activeWorkspace.id),
-    [state.timeEntries, activeWorkspace.id]
+    () => state.timeEntries.filter((e) => e.workspaceId === workspaceId),
+    [state.timeEntries, workspaceId]
   );
 
   const calendarEvents = useMemo(
-    () => state.calendarEvents.filter((e) => e.workspaceId === activeWorkspace.id),
-    [state.calendarEvents, activeWorkspace.id]
+    () => state.calendarEvents.filter((e) => e.workspaceId === workspaceId),
+    [state.calendarEvents, workspaceId]
   );
 
   const notifications = useMemo(
-    () => state.notifications.filter((n) => n.workspaceId === activeWorkspace.id),
-    [state.notifications, activeWorkspace.id]
+    () => state.notifications.filter((n) => n.workspaceId === workspaceId),
+    [state.notifications, workspaceId]
   );
 
   const activities = useMemo(
-    () => state.activities.filter((a) => a.workspaceId === activeWorkspace.id),
-    [state.activities, activeWorkspace.id]
+    () => state.activities.filter((a) => a.workspaceId === workspaceId),
+    [state.activities, workspaceId]
   );
 
   const activeDoc = useMemo(
@@ -486,45 +336,11 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     [workspaceDocs, state.activeDocId]
   );
 
-  const createProject = useCallback(
-    (input: { name: string; category: WorkspaceCategory; description: string }) => {
-      const newProj: ProjectItem = {
-        id: `proj-${Date.now()}`,
-        workspaceId: activeWorkspace.id,
-        name: input.name.trim(),
-        category: input.category,
-        statusLabel: 'On track',
-        statusTone: 'mint',
-        description: input.description.trim() || 'Active workspace initiative.',
-        milestoneLabel: 'Sprint 1',
-        progress: 15,
-        icon: input.category === 'Professional' ? 'rocket' : input.category === 'Freelance' ? 'globe' : 'terminal',
-        tone: input.category === 'Professional' ? 'primary' : input.category === 'Freelance' ? 'sky' : 'mint',
-        memberIds: ['maya'],
-        githubRepo: `ordexa/${input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        openTasksCount: 0,
-        openBugsCount: 0,
-      };
-      setState((prev) => ({
-        ...prev,
-        projects: [newProj, ...prev.projects],
-        activities: [
-          {
-            id: `act-${Date.now()}`,
-            workspaceId: activeWorkspace.id,
-            actorId: 'maya',
-            actionPrefix: 'Maya created project',
-            highlight: newProj.name,
-            actionSuffix: '',
-            highlightTone: 'primary',
-            timeAgo: 'Just now',
-          },
-          ...prev.activities,
-        ],
-      }));
-      showToast(`Created project ${newProj.name}`);
-    },
-    [activeWorkspace.id, showToast]
+  // Two workspaces can hold the same task key.
+  const isTask = useCallback(
+    (task: TaskItem, idOrKey: string) =>
+      task.id === idOrKey || (task.key === idOrKey && task.workspaceId === workspaceId),
+    [workspaceId]
   );
 
   const toggleTaskComplete = useCallback(
@@ -534,7 +350,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         tasks: prev.tasks.map((task) => {
-          if (task.id === taskIdOrKey || task.key === taskIdOrKey) {
+          if (isTask(task, taskIdOrKey)) {
             targetKey = task.key;
             const nextCompleted = !task.completed;
             becameDone = nextCompleted;
@@ -549,7 +365,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(becameDone ? `Completed ${targetKey}!` : `Reopened ${targetKey}`);
     },
-    [showToast]
+    [isTask, showToast]
   );
 
   const updateTaskStatus = useCallback(
@@ -557,7 +373,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         tasks: prev.tasks.map((task) =>
-          task.id === taskIdOrKey || task.key === taskIdOrKey
+          isTask(task, taskIdOrKey)
             ? { ...task, status, completed: status === 'done' }
             : task
         ),
@@ -570,17 +386,17 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       };
       showToast(`Moved to ${labels[status]}`);
     },
-    [showToast]
+    [isTask, showToast]
   );
 
   const updateTaskPriority = useCallback((taskIdOrKey: string, priority: TaskPriority) => {
     setState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) =>
-        task.id === taskIdOrKey || task.key === taskIdOrKey ? { ...task, priority } : task
+        isTask(task, taskIdOrKey) ? { ...task, priority } : task
       ),
     }));
-  }, []);
+  }, [isTask]);
 
   const updateTaskMeta = useCallback(
     (
@@ -605,9 +421,9 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         tasks: prev.tasks.map((task) => {
-          if (task.id !== taskIdOrKey && task.key !== taskIdOrKey) return task;
+          if (!isTask(task, taskIdOrKey)) return task;
           const nextProj = patch.projectId
-            ? prev.projects.find((p) => p.id === patch.projectId)
+            ? projects.find((p) => p.id === patch.projectId)
             : undefined;
           const nextStatus = patch.status ?? task.status;
           return {
@@ -626,19 +442,19 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         }),
       }));
     },
-    []
+    [isTask, projects]
   );
 
   const updateTaskBlocks = useCallback((taskIdOrKey: string, blocks: DocBlock[]) => {
     setState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) =>
-        task.id === taskIdOrKey || task.key === taskIdOrKey
+        isTask(task, taskIdOrKey)
           ? { ...task, blocks, updatedAtLabel: 'Edited just now' }
           : task
       ),
     }));
-  }, []);
+  }, [isTask]);
 
   const toggleSubtask = useCallback((taskId: string, subtaskId: string) => {
     setState((prev) => ({
@@ -681,7 +497,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
               ...task.comments,
               {
                 id: `c-${Date.now()}`,
-                authorId: 'maya',
+                authorId: userId,
                 text: clean,
                 timestamp: 'Just now',
               },
@@ -691,7 +507,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast('Comment added');
     },
-    [showToast]
+    [userId, showToast]
   );
 
   const createTask = useCallback(
@@ -703,29 +519,28 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       kind: TaskKind;
       dueLabel: string;
     }) => {
-      const project = state.projects.find((p) => p.id === input.projectId) || workspaceProjects[0];
-      const prefix = project?.name.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'X') || 'ORD';
-      const num = Math.floor(260 + Math.random() * 120);
-      const key = `${prefix}-${num}`;
+      const project = projects.find((p) => p.id === input.projectId);
+      if (!project) return;
+      const key = `${project.prefix}-${nextTaskNumber(workspaceTasks, project.prefix)}`;
       const desc = input.description.trim() || 'Created from Ordexa quick capture.';
       const newTask: TaskItem = {
         id: `task-${Date.now()}`,
         key,
         title: input.title.trim(),
-        subtitle: input.kind === 'bug' ? `Bug report · ${project?.name}` : `Sprint 14 · ${project?.name}`,
+        subtitle: input.kind === 'bug' ? `Bug report · ${project.name}` : project.name,
         description: desc,
-        workspaceId: activeWorkspace.id,
-        projectId: project?.id || 'proj-core',
-        projectName: project?.name || 'Ordexa Core v2',
-        projectShortName: project?.name.split(' ').slice(0, 2).join(' ') || 'Ordexa Core v2',
-        projectTone: project?.tone || 'primary',
+        workspaceId: workspaceId,
+        projectId: project.id,
+        projectName: project.name,
+        projectShortName: project.name.split(' ').slice(0, 2).join(' '),
+        projectTone: project.tone,
         status: 'todo',
         priority: input.priority,
         kind: input.kind,
         dueLabel: input.dueLabel || 'Today',
         dueDetail: input.dueLabel === 'Today' ? 'Today, 17:00' : input.dueLabel,
         dueToday: input.dueLabel.toLowerCase() === 'today',
-        assigneeId: 'maya',
+        assigneeId: userId,
         completed: false,
         subtasks: [],
         comments: [],
@@ -749,9 +564,9 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         activities: [
           {
             id: `act-${Date.now()}`,
-            workspaceId: activeWorkspace.id,
-            actorId: 'maya',
-            actionPrefix: input.kind === 'bug' ? 'Maya logged bug' : 'Maya created',
+            workspaceId: workspaceId,
+            actorId: userId,
+            actionPrefix: input.kind === 'bug' ? `${firstName} logged bug` : `${firstName} created`,
             highlight: newTask.key,
             actionSuffix: `in ${newTask.projectName}`,
             highlightTone: 'primary',
@@ -761,9 +576,8 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
       showToast(`${input.kind === 'bug' ? 'Bug' : 'Task'} ${key} created!`);
-      return newTask;
     },
-    [state.projects, workspaceProjects, activeWorkspace.id, showToast]
+    [projects, workspaceTasks, workspaceId, userId, firstName, showToast]
   );
 
   const setActiveDocId = useCallback((id: string) => {
@@ -778,15 +592,15 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         (isJournal ? `Dev Journal · Dec ${new Date().getDate()}` : `Untitled RFC ${workspaceDocs.length + 1}`);
       const newDoc: DocPage = {
         id: `doc-${Date.now()}`,
-        workspaceId: activeWorkspace.id,
-        projectId: workspaceProjects[0]?.id || 'proj-core',
+        workspaceId: workspaceId,
+        projectId: projects[0]?.id ?? '',
         docKind: kind,
         title: pageTitle,
-        subtitle: isJournal ? 'Engineering log · Live notes' : 'Draft document · BlockNote canvas',
+        subtitle: isJournal ? 'Engineering log · Live notes' : 'Draft document',
         badgeText: isJournal ? 'Dev Journal · Dec 2026' : 'Draft Note · Live',
-        linkedInfo: workspaceProjects[0]?.name || 'Ordexa Core v2',
+        linkedInfo: projects[0]?.name ?? '',
         icon: isJournal ? 'book' : 'article',
-        authorId: 'maya',
+        authorId: userId,
         updatedAtLabel: 'Edited just now',
         blocks: [
           {
@@ -809,7 +623,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       showToast(`Created ${isJournal ? 'journal entry' : 'page'} "${pageTitle}"`);
       return newDoc;
     },
-    [workspaceDocs.length, activeWorkspace.id, workspaceProjects, showToast]
+    [workspaceDocs.length, workspaceId, projects, userId, showToast]
   );
 
   const updateDocTitle = useCallback((docId: string, title: string) => {
@@ -871,11 +685,11 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
             : type === 'code'
             ? `export function handler() {\n  return { ok: true };\n}`
             : type === 'task-embed'
-            ? 'Linked sprint deliverable:'
+            ? 'Linked task:'
             : 'Start typing paragraph text...',
         calloutTitle: type === 'callout' ? 'Engineering note' : undefined,
         language: type === 'code' ? 'typescript' : undefined,
-        embeddedTaskKey: type === 'task-embed' ? workspaceTasks[0]?.key || 'ORD-251' : undefined,
+        embeddedTaskKey: type === 'task-embed' ? workspaceTasks[0]?.key : undefined,
         checklistItems:
           type === 'checklist'
             ? [
@@ -987,14 +801,14 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => {
       const entry: TimeEntry = {
         id: `te-${Date.now()}`,
-        workspaceId: prev.activeWorkspaceId,
-        projectId: 'proj-core',
-        projectName: 'Ordexa Core v2',
+        workspaceId,
+        projectId: projects[0]?.id ?? '',
+        projectName: projects[0]?.name ?? '',
         taskTitle: prev.timerTaskTitle,
         durationSeconds: Math.max(60, prev.timerSeconds),
         billable: true,
         dateLabel: 'Just now',
-        tone: 'primary',
+        tone: projects[0]?.tone ?? 'primary',
       };
       return {
         ...prev,
@@ -1004,7 +818,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       };
     });
     showToast('Time session logged!');
-  }, [showToast]);
+  }, [workspaceId, projects, showToast]);
 
   const addCalendarEvent = useCallback(
     (day: number, month: number, year: number, title: string, time: string) => {
@@ -1012,7 +826,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       if (!clean) return;
       const newEv: CalendarEvent = {
         id: `ev-${Date.now()}`,
-        workspaceId: activeWorkspace.id,
+        workspaceId: workspaceId,
         day,
         month,
         year,
@@ -1026,7 +840,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Scheduled "${clean}"`);
     },
-    [activeWorkspace.id, showToast]
+    [workspaceId, showToast]
   );
 
   const unreadCount = useMemo(
@@ -1038,11 +852,11 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) =>
-        n.workspaceId === prev.activeWorkspaceId ? { ...n, unread: false } : n
+        n.workspaceId === workspaceId ? { ...n, unread: false } : n
       ),
     }));
     showToast('All inbox notifications marked read');
-  }, [showToast]);
+  }, [workspaceId, showToast]);
 
   const markNotificationRead = useCallback((id: string) => {
     setState((prev) => ({
@@ -1051,16 +865,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const resetDemoData = useCallback(() => {
-    setState(DEFAULT_STATE);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
-    showToast('Workspace demo data restored');
-  }, [showToast]);
-
   const value: OrdexaContextValue = {
     theme,
     toggleTheme,
@@ -1068,15 +872,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaces: state.workspaces,
-    activeWorkspace,
-    switchWorkspace,
-    createWorkspace,
-    joinWorkspaceByCode,
-    projects: state.projects,
-    workspaceProjects,
-    createProject,
-    tasks: state.tasks,
     workspaceTasks,
     toggleTaskComplete,
     updateTaskStatus,
@@ -1087,7 +882,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     addTaskSubtask,
     addTaskComment,
     createTask,
-    docs: state.docs,
     workspaceDocs,
     activeDoc,
     setActiveDocId,
@@ -1133,7 +927,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     settingsModalOpen,
     openSettingsModal: () => setSettingsModalOpen(true),
     closeSettingsModal: () => setSettingsModalOpen(false),
-    resetDemoData,
     toastMessage,
     showToast,
   };

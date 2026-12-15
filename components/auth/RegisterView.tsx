@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
-import { AuthField, AuthForm, NewPasswordFields } from '@/components/auth/AuthForm';
+import { ApiField, ApiForm, NewPasswordFields } from '@/components/ApiForm';
 import { useAuth } from '@/context/AuthContext';
 import { loginPath } from '@/lib/auth-routes';
 
@@ -29,7 +29,7 @@ export function RegisterView({ invitation }: { invitation?: string }) {
         </p>
       }
     >
-      <AuthForm
+      <ApiForm
         fields={['name', 'email', 'password']}
         submitLabel="Create account"
         submittingLabel="Creating account…"
@@ -45,12 +45,12 @@ export function RegisterView({ invitation }: { invitation?: string }) {
       >
         {(errors) => (
           <>
-            <AuthField label="Name" name="name" autoComplete="name" autoFocus error={errors.name} />
-            <AuthField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
+            <ApiField label="Name" name="name" autoComplete="name" autoFocus error={errors.name} />
+            <ApiField label="Email" name="email" type="email" autoComplete="email" error={errors.email} />
             <NewPasswordFields error={errors.password} />
           </>
         )}
-      </AuthForm>
+      </ApiForm>
     </AuthCard>
   );
 }

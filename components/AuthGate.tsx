@@ -7,31 +7,48 @@ import { AppShell } from '@/components/AppShell';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { isGuestOnlyPath, isPublicPath, loginPath, safeNextPath } from '@/lib/auth-routes';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
 /**
- * Sends signed-out people to the sign-in page and signed-in people away from
- * it. This only decides what to show: the API checks access on every request.
+ * Sends signed-out people to the sign-in page, signed-in people away from it,
+ * and people without a workspace to the page where they create one. This only
+ * decides what to show: the API checks access on every request.
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useTransitionRouter();
-  const { status } = useAuth();
+  const { status, reload } = useAuth();
+  const workspaces = useWorkspaces();
 
   const leavesForLogin = status === 'signed-out' && !isPublicPath(pathname);
   const leavesForApp = status === 'signed-in' && isGuestOnlyPath(pathname);
+  const needsWorkspaces = status === 'signed-in' && !isPublicPath(pathname);
+  const leavesForWorkspaces =
+    needsWorkspaces && workspaces.status === 'ready' && !workspaces.activeWorkspace && pathname !== '/workspaces';
 
   useEffect(() => {
     if (leavesForLogin) {
       router.replace(loginPath(`${pathname}${window.location.search}`));
     } else if (leavesForApp) {
       router.replace(safeNextPath(new URLSearchParams(window.location.search).get('next')));
+    } else if (leavesForWorkspaces) {
+      router.replace('/workspaces');
     }
-  }, [leavesForLogin, leavesForApp, pathname, router]);
+  }, [leavesForLogin, leavesForApp, leavesForWorkspaces, pathname, router]);
 
-  if (status === 'unavailable') return <ServerUnavailable />;
-  if (status === 'loading' || leavesForLogin || leavesForApp) {
+  if (status === 'unavailable') return <ServerUnavailable onRetry={reload} />;
+  if (needsWorkspaces && workspaces.status === 'unavailable') {
+    return <ServerUnavailable onRetry={() => workspaces.reload()} />;
+  }
+  if (
+    status === 'loading' ||
+    leavesForLogin ||
+    leavesForApp ||
+    leavesForWorkspaces ||
+    (needsWorkspaces && workspaces.status === 'loading')
+  ) {
     return (
       <div role="status" aria-label="Loading Ordexa" className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-light-primary dark:text-dark-primary" />
@@ -41,13 +58,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   return isPublicPath(pathname) ? <>{children}</> : <AppShell>{children}</AppShell>;
 }
 
-function ServerUnavailable() {
-  const { reload } = useAuth();
+function ServerUnavailable({ onRetry }: { onRetry: () => Promise<void> }) {
   const [retrying, setRetrying] = useState(false);
 
   const retry = async () => {
     setRetrying(true);
-    await reload();
+    await onRetry();
     setRetrying(false);
   };
 

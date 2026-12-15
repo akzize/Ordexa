@@ -2,14 +2,9 @@
 
 import React, { useState } from 'react';
 import { LogOut } from 'lucide-react';
+import { PersonAvatar } from '@/components/Avatar';
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
-
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  return letters.map((word) => Array.from(word)[0] ?? '').join('').toUpperCase();
-}
 
 /** The signed-in person, with a button to sign out. */
 export function AccountBadge({
@@ -37,12 +32,7 @@ export function AccountBadge({
 
   return (
     <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? 'lg:flex-col' : ''}`}>
-      <span
-        title={user.name}
-        className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container inline-flex items-center justify-center font-label text-label-md shrink-0"
-      >
-        {initialsOf(user.name)}
-      </span>
+      <PersonAvatar id={String(user.id)} name={user.name} size="lg" />
       {!collapsed && (
         <div className={`${nameClassName} flex-col min-w-0 flex-1`}>
           <span className="font-label text-label-md truncate">{user.name}</span>

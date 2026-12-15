@@ -12,10 +12,10 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
 import { StyledSelect } from '@/components/ui/select';
-import { TEAM_MEMBERS } from '@/lib/seed-data';
 
 export function ProjectDocsView() {
   const router = useTransitionRouter();
@@ -31,6 +31,7 @@ export function ProjectDocsView() {
     openTaskDrawer,
     showToast,
   } = useOrdexa();
+  const { memberName } = useWorkspaces();
 
   const [slashSignal, setSlashSignal] = useState(0);
 
@@ -88,7 +89,6 @@ export function ProjectDocsView() {
     );
   }
 
-  const author = TEAM_MEMBERS[activeDoc.authorId] || TEAM_MEMBERS.maya;
   const isJournal = activeDoc.docKind === 'journal' || activeDoc.icon === 'book';
 
   return (
@@ -276,7 +276,7 @@ export function ProjectDocsView() {
             <div className="flex items-center gap-1.5">
               <Avatar memberId={activeDoc.authorId} size="sm" />
               <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                {author.name}
+                {memberName(activeDoc.authorId)}
               </span>
             </div>
             <span aria-hidden="true">·</span>

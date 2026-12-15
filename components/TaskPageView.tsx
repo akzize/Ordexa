@@ -15,12 +15,12 @@ import {
   User,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
-import { TEAM_MEMBERS } from '@/lib/seed-data';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
 
 interface TaskPageViewProps {
@@ -30,9 +30,7 @@ interface TaskPageViewProps {
 export function TaskPageView({ taskKey }: TaskPageViewProps) {
   const router = useTransitionRouter();
   const {
-    tasks,
     workspaceTasks,
-    workspaceProjects,
     updateTaskMeta,
     updateTaskBlocks,
     toggleTaskComplete,
@@ -42,14 +40,15 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
     openTaskDrawer,
     showToast,
   } = useOrdexa();
+  const { projects, members, memberName } = useWorkspaces();
 
   const [slashSignal, setSlashSignal] = useState(0);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
   const [commentText, setCommentText] = useState('');
 
   const task = useMemo(
-    () => tasks.find((t) => t.key.toLowerCase() === taskKey.toLowerCase() || t.id === taskKey) || null,
-    [tasks, taskKey]
+    () => workspaceTasks.find((t) => t.key.toLowerCase() === taskKey.toLowerCase() || t.id === taskKey) || null,
+    [workspaceTasks, taskKey]
   );
 
   const pageBlocks: DocBlock[] = useMemo(() => {
@@ -96,6 +95,11 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
         </Link>
       </main>
     );
+  }
+
+  const assigneeOptions = members.map((m) => ({ value: m.id, label: m.name }));
+  if (!members.some((m) => m.id === task.assigneeId)) {
+    assigneeOptions.push({ value: task.assigneeId, label: memberName(task.assigneeId) });
   }
 
   return (
@@ -224,7 +228,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
                 value={task.assigneeId}
                 onValueChange={(v) => updateTaskMeta(task.id, { assigneeId: v })}
                 className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
-                options={Object.values(TEAM_MEMBERS).map((m) => ({ value: m.id, label: m.name }))}
+                options={assigneeOptions}
               />
             </div>
           </div>
@@ -240,7 +244,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
               value={task.projectId}
               onValueChange={(v) => updateTaskMeta(task.id, { projectId: v })}
               className="max-w-[144px] bg-light-surface-container dark:bg-dark-surface-container"
-              options={workspaceProjects.map((p) => ({ value: p.id, label: p.name }))}
+              options={projects.map((p) => ({ value: p.id, label: p.name }))}
             />
           </div>
 
@@ -366,13 +370,12 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
                 </span>
               ) : (
                 task.comments.map((c) => {
-                  const cAuthor = TEAM_MEMBERS[c.authorId] || TEAM_MEMBERS.maya;
                   return (
                     <div key={c.id} className="flex items-start gap-2.5">
                       <Avatar memberId={c.authorId} size="sm" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-label text-label-sm">{cAuthor.name}</span>
+                          <span className="font-label text-label-sm">{memberName(c.authorId)}</span>
                           <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                             {c.timestamp}
                           </span>

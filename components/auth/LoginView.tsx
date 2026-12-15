@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard, FormMessage } from '@/components/auth/AuthCard';
-import { AuthField, AuthForm } from '@/components/auth/AuthForm';
+import { ApiField, ApiForm } from '@/components/ApiForm';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/context/AuthContext';
 
@@ -29,7 +29,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
       {passwordChanged && (
         <FormMessage tone="success">Password changed. Sign in with your new one.</FormMessage>
       )}
-      <AuthForm
+      <ApiForm
         fields={['email', 'password']}
         submitLabel="Sign in"
         submittingLabel="Signing in…"
@@ -43,7 +43,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
       >
         {(errors) => (
           <>
-            <AuthField
+            <ApiField
               label="Email"
               name="email"
               type="email"
@@ -51,7 +51,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
               autoFocus
               error={errors.email}
             />
-            <AuthField
+            <ApiField
               label="Password"
               name="password"
               type="password"
@@ -69,7 +69,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
             </div>
           </>
         )}
-      </AuthForm>
+      </ApiForm>
     </AuthCard>
   );
 }

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
-import { INITIAL_TASKS } from '@/lib/seed-data';
 import { DocBlock } from '@/types/ordexa';
 
 describe('NotionBlockEditor', () => {
@@ -14,7 +13,7 @@ describe('NotionBlockEditor', () => {
 
       return (
         <div>
-          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={INITIAL_TASKS} />
+          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={[]} />
           <span data-testid="block-type">{blocks[0]?.type}</span>
         </div>
       );
@@ -45,7 +44,7 @@ describe('NotionBlockEditor', () => {
 
       return (
         <div>
-          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={INITIAL_TASKS} />
+          <NotionBlockEditor blocks={blocks} onChange={setBlocks} tasks={[]} />
           <span data-testid="todo-done">
             {blocks[0]?.checklistItems?.[0]?.checked ? 'true' : 'false'}
           </span>
@@ -59,5 +58,24 @@ describe('NotionBlockEditor', () => {
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);
     expect(screen.getByTestId('todo-done')).toHaveTextContent('true');
+  });
+
+  it('lets an embedded task block be deleted when the workspace has no tasks', () => {
+    let blocks: unknown[] = [];
+    render(
+      <NotionBlockEditor
+        blocks={[
+          { id: 'p', type: 'paragraph', content: 'Intro' },
+          { id: 'e', type: 'task-embed', content: '', embeddedTaskKey: 'ORD-251' },
+        ]}
+        onChange={(next) => {
+          blocks = next;
+        }}
+        tasks={[]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete task embed' }));
+    expect(blocks).toEqual([{ id: 'p', type: 'paragraph', content: 'Intro' }]);
   });
 });

@@ -4,10 +4,11 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
-import { AuthForm } from '@/components/auth/AuthForm';
+import { ApiForm } from '@/components/ApiForm';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { api, ApiError } from '@/lib/api';
 import { loginPath } from '@/lib/auth-routes';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
@@ -23,6 +24,7 @@ export function InviteView({ token }: { token: string }) {
   const router = useTransitionRouter();
   const { status, user, logout } = useAuth();
   const { showToast } = useOrdexa();
+  const { reload } = useWorkspaces();
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -90,18 +92,19 @@ export function InviteView({ token }: { token: string }) {
           </p>
         }
       >
-        <AuthForm
+        <ApiForm
           fields={[]}
           submitLabel="Join workspace"
           submittingLabel="Joining…"
           onSubmit={async () => {
-            await api('POST', `${apiPath}/accept`);
+            const { data } = await api<{ data: { workspace_id: number } }>('POST', `${apiPath}/accept`);
+            await reload(String(data.workspace_id));
             showToast(`You joined ${invitation.workspace_name}`);
             router.replace('/');
           }}
         >
           {() => null}
-        </AuthForm>
+        </ApiForm>
       </AuthCard>
     );
   }

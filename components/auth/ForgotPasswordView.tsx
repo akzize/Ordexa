@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
-import { AuthField, AuthForm } from '@/components/auth/AuthForm';
+import { ApiField, ApiForm } from '@/components/ApiForm';
 import { api } from '@/lib/api';
 
 export function ForgotPasswordView() {
@@ -39,7 +39,7 @@ export function ForgotPasswordView() {
       description="Enter your email and we'll send you a link to choose a new one."
       footer={footer}
     >
-      <AuthForm
+      <ApiForm
         fields={['email']}
         submitLabel="Send link"
         submittingLabel="Sending…"
@@ -50,9 +50,9 @@ export function ForgotPasswordView() {
         }}
       >
         {(errors) => (
-          <AuthField label="Email" name="email" type="email" autoComplete="email" autoFocus error={errors.email} />
+          <ApiField label="Email" name="email" type="email" autoComplete="email" autoFocus error={errors.email} />
         )}
-      </AuthForm>
+      </ApiForm>
     </AuthCard>
   );
 }

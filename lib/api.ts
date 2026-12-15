@@ -1,5 +1,8 @@
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
+/** Sent when the API says nobody is signed in, for example because the session ended. */
+export const SIGNED_OUT_EVENT = 'ordexa:signed-out';
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** `status` is 0 when the server could not be reached. */
@@ -69,6 +72,7 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
     response = await request();
   }
 
+  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (!response.ok) throw await toApiError(response);
 
   const text = await response.text();

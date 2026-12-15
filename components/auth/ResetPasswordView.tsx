@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
-import { AuthForm, NewPasswordFields } from '@/components/auth/AuthForm';
+import { ApiForm, NewPasswordFields } from '@/components/ApiForm';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
@@ -38,16 +38,16 @@ export function ResetPasswordView({ token, email }: { token?: string; email?: st
         title="Sign out first"
         description={`You're signed in as ${user?.email}. Sign out to choose a new password for ${email}.`}
       >
-        <AuthForm fields={[]} submitLabel="Sign out and continue" submittingLabel="Signing out…" onSubmit={logout}>
+        <ApiForm fields={[]} submitLabel="Sign out and continue" submittingLabel="Signing out…" onSubmit={logout}>
           {() => null}
-        </AuthForm>
+        </ApiForm>
       </AuthCard>
     );
   }
 
   return (
     <AuthCard title="Choose a new password" description={`For ${email}`} footer={footer}>
-      <AuthForm
+      <ApiForm
         fields={['password']}
         submitLabel="Change password"
         submittingLabel="Changing password…"
@@ -62,7 +62,7 @@ export function ResetPasswordView({ token, email }: { token?: string; email?: st
         }}
       >
         {(errors) => <NewPasswordFields error={errors.password} />}
-      </AuthForm>
+      </ApiForm>
     </AuthCard>
   );
 }

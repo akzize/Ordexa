@@ -143,7 +143,7 @@ function createEmptyBlock(type: DocBlockType, defaultTaskKey?: string): DocBlock
     content: '',
     calloutTitle: type === 'callout' ? 'Note' : undefined,
     language: type === 'code' ? 'typescript' : undefined,
-    embeddedTaskKey: type === 'task-embed' ? defaultTaskKey || 'ORD-251' : undefined,
+    embeddedTaskKey: type === 'task-embed' ? defaultTaskKey : undefined,
     checklistItems:
       type === 'checklist'
         ? [{ id: `chk-${uid}`, text: '', checked: false }]

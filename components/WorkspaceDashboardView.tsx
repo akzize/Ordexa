@@ -15,29 +15,15 @@ import {
   FileText,
   Globe,
   ListPlus,
-  PauseCircle,
-  PlayCircle,
   Rocket,
   Terminal,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
+import { Button } from '@/components/ui/button';
 import { WorkspaceNotebookIllustration } from '@/components/Doodles';
-import { VELOCITY_CHART_DATA } from '@/lib/seed-data';
-
-function formatSeconds(sec: number) {
-  const hrs = Math.floor(sec / 3600);
-  const mins = Math.floor((sec % 3600) / 60);
-  const secs = sec % 60;
-  return [hrs, mins, secs].map((v) => String(v).padStart(2, '0')).join(':');
-}
-
-function formatHoursMinutes(sec: number) {
-  const hrs = Math.floor(sec / 3600);
-  const mins = Math.floor((sec % 3600) / 60);
-  return `${hrs}h ${mins}m`;
-}
 
 function EmptyNote({ children }: { children: React.ReactNode }) {
   return (
@@ -50,27 +36,20 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
 export function WorkspaceDashboardView() {
   const router = useTransitionRouter();
   const {
-    activeWorkspace,
-    workspaceProjects,
     workspaceTasks,
     workspaceDocs,
-    timeEntries,
-    timerSeconds,
-    timerRunning,
-    timerProjectName,
-    timerTaskTitle,
-    toggleTimer,
     calendarEvents,
     activities,
     toggleTaskComplete,
     openTaskDrawer,
     openCreateTaskModal,
+    openCreateProjectModal,
     createDocPage,
     setActiveDocId,
   } = useOrdexa();
   const { user } = useAuth();
+  const { activeWorkspace, projects } = useWorkspaces();
 
-  const [chartTab, setChartTab] = useState<'week' | 'month'>('week');
   const [selectedCalDay, setSelectedCalDay] = useState<number>(1);
   const [calendarMonthOffset, setCalendarMonthOffset] = useState<number>(0);
 
@@ -84,25 +63,9 @@ export function WorkspaceDashboardView() {
     [workspaceTasks]
   );
 
-  const shippedCount = useMemo(
-    () => 14 + workspaceTasks.filter((t) => t.completed).length,
-    [workspaceTasks]
-  );
-
   const dueTodayCount = useMemo(
     () => workspaceTasks.filter((t) => t.dueToday && !t.completed).length,
     [workspaceTasks]
-  );
-
-  const activeTimeTotalSeconds = useMemo(
-    () => timeEntries.reduce((acc, item) => acc + item.durationSeconds, 0),
-    [timeEntries]
-  );
-
-  const chartSeries = VELOCITY_CHART_DATA[chartTab];
-  const chartMax = useMemo(
-    () => Math.max(...chartSeries.bars.map((b) => b.tasks + b.bugs), 1),
-    [chartSeries]
   );
 
   // Calendar month calculation starting Dec 2026
@@ -153,19 +116,16 @@ export function WorkspaceDashboardView() {
       {/* 1. Playful Welcome Banner + Quick Actions */}
       <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 lg:p-6 density-card flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="flex flex-col gap-3 max-w-2xl">
-          <div className="flex items-center gap-2 font-label text-label-sm text-light-primary dark:text-dark-primary">
-            <span>{activeWorkspace.name}</span>
-            <span aria-hidden="true">·</span>
-            <span>Sprint 14</span>
-            <span aria-hidden="true">·</span>
-            <span>Day 6 of 10</span>
-          </div>
+          <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">
+            {activeWorkspace?.name}
+          </span>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
             Good morning{user ? `, ${user.name.split(' ')[0]}` : ''}!
           </h1>
           <p className="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
-            You shipped {shippedCount} tasks this week. {dueTodayCount} deadlines are queued for today and 3 pull
-            requests are ready for your review.
+            {dueTodayCount === 0
+              ? 'Nothing is due today.'
+              : `${dueTodayCount} ${dueTodayCount === 1 ? 'task is' : 'tasks are'} due today.`}
           </p>
 
           {/* Quick Actions Row */}
@@ -197,18 +157,6 @@ export function WorkspaceDashboardView() {
               <FileEdit className="w-4 h-4 text-sky" />
               <span className="font-label text-label-md">New doc</span>
             </button>
-            <button
-              type="button"
-              onClick={toggleTimer}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
-            >
-              {timerRunning ? (
-                <PauseCircle className="w-4 h-4 text-coral" />
-              ) : (
-                <PlayCircle className="w-4 h-4 text-mint" />
-              )}
-              <span className="font-label text-label-md">{timerRunning ? 'Pause timer' : 'Start timer'}</span>
-            </button>
           </div>
         </div>
 
@@ -222,23 +170,36 @@ export function WorkspaceDashboardView() {
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-2.5">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Active projects
+              Projects
             </h2>
             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-              {workspaceProjects.length} active
+              {projects.length}
             </span>
           </div>
           <Link
             href="/tasks"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
           >
-            <span className="font-label text-label-md">View all</span>
+            <span className="font-label text-label-md">All tasks</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
+        {projects.length === 0 && (
+          <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-wrap items-center justify-between gap-4">
+            <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              Tasks belong to projects. Create the first one to get started.
+            </p>
+            <Button onClick={openCreateProjectModal}>Create project</Button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 density-gap items-stretch">
-          {workspaceProjects.slice(0, 3).map((proj) => {
+          {projects.map((proj) => {
+            const projectTasks = workspaceTasks.filter((t) => t.projectId === proj.id);
+            const doneCount = projectTasks.filter((t) => t.completed).length;
+            const openBugCount = projectTasks.filter((t) => t.kind === 'bug' && !t.completed).length;
+            const progress = projectTasks.length === 0 ? 0 : Math.round((doneCount / projectTasks.length) * 100);
             const IconComp =
               proj.icon === 'rocket'
                 ? Rocket
@@ -263,13 +224,6 @@ export function WorkspaceDashboardView() {
                 : proj.tone === 'mint'
                 ? 'bg-mint'
                 : 'bg-amber';
-            const statusTone =
-              proj.statusTone === 'mint'
-                ? 'text-on-mint-container dark:text-mint'
-                : proj.statusTone === 'amber'
-                ? 'text-on-amber-container dark:text-amber'
-                : 'text-light-primary dark:text-dark-primary';
-
             return (
               <Link
                 key={proj.id}
@@ -286,14 +240,11 @@ export function WorkspaceDashboardView() {
                         <h3 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">
                           {proj.name}
                         </h3>
-                        <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                          {proj.category}
+                        <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                          {proj.prefix}
                         </span>
                       </div>
                     </div>
-                    <span className={`font-label text-label-sm whitespace-nowrap ${statusTone}`}>
-                      {proj.statusLabel}
-                    </span>
                   </div>
                   <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
                     {proj.description}
@@ -303,25 +254,18 @@ export function WorkspaceDashboardView() {
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {proj.milestoneLabel}
+                      {doneCount} of {projectTasks.length} tasks done
                     </span>
                     <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                      {proj.progress}%
+                      {progress}%
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
-                    <div className={`h-full rounded-full ${barColor}`} style={{ width: `${proj.progress}%` }} />
+                    <div className={`h-full rounded-full ${barColor}`} style={{ width: `${progress}%` }} />
                   </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex -space-x-2">
-                      {proj.memberIds.map((mId) => (
-                        <Avatar key={mId} memberId={mId} size="sm" ring />
-                      ))}
-                    </div>
-                    <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                      {proj.openTasksCount} tasks · {proj.openBugsCount} bugs
-                    </span>
-                  </div>
+                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                    {openBugCount} open {openBugCount === 1 ? 'bug' : 'bugs'}
+                  </span>
                 </div>
               </Link>
             );
@@ -329,180 +273,7 @@ export function WorkspaceDashboardView() {
         </div>
       </section>
 
-      {/* 3. Analytics & Time Tracking Row (8 cols Chart + 4 cols Time Summary) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 density-gap items-stretch">
-        {/* Task Completion Chart */}
-        <article className="lg:col-span-8 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col justify-between gap-4">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                Task completion velocity
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                Tasks shipped vs. bugs resolved across workspace
-              </p>
-            </div>
-            <div
-              role="tablist"
-              aria-label="Chart timeframe"
-              className="inline-flex items-center p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-1"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={chartTab === 'week'}
-                onClick={() => setChartTab('week')}
-                className={`px-3 py-1 rounded-md font-label text-label-md transition-colors whitespace-nowrap ${
-                  chartTab === 'week'
-                    ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
-                    : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface'
-                }`}
-              >
-                Week
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={chartTab === 'month'}
-                onClick={() => setChartTab('month')}
-                className={`px-3 py-1 rounded-md font-label text-label-md transition-colors whitespace-nowrap ${
-                  chartTab === 'month'
-                    ? 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface shadow-sm'
-                    : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface'
-                }`}
-              >
-                Month
-              </button>
-            </div>
-          </header>
-
-          {/* Summary Metrics */}
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-sm bg-light-primary dark:bg-dark-primary" />
-              <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                Tasks completed:
-              </span>
-              <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                {chartSeries.tasksTotal}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-sm bg-mint" />
-              <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                Bugs fixed:
-              </span>
-              <span className="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                {chartSeries.bugsTotal}
-              </span>
-            </div>
-            <span className="font-label text-label-sm text-on-mint-container dark:text-mint">
-              {chartSeries.deltaLabel}
-            </span>
-          </div>
-
-          {/* Bar Chart */}
-          <div className="grid grid-cols-7 gap-3 items-end h-44 pt-4 border-b border-light-border dark:border-dark-border pb-2">
-            {chartSeries.bars.map((item) => {
-              const taskH = Math.max(12, Math.round((item.tasks / chartMax) * 120));
-              const bugH = item.bugs > 0 ? Math.max(8, Math.round((item.bugs / chartMax) * 120)) : 0;
-              return (
-                <div key={item.label} className="flex flex-col items-center gap-1.5 h-full justify-end group">
-                  <div className="w-full max-w-[36px] flex flex-col justify-end gap-0.5">
-                    {bugH > 0 && (
-                      <div
-                        className="w-full rounded-t-sm bg-mint animate-bar transition-opacity group-hover:opacity-85"
-                        style={{ height: `${bugH}px` }}
-                        title={`${item.bugs} bugs resolved`}
-                      />
-                    )}
-                    <div
-                      className="w-full rounded-sm bg-light-primary dark:bg-dark-primary animate-bar transition-opacity group-hover:opacity-90"
-                      style={{ height: `${taskH}px` }}
-                      title={`${item.tasks} tasks completed`}
-                    />
-                  </div>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {item.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </article>
-
-        {/* Time Tracking Summary */}
-        <article className="lg:col-span-4 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col justify-between gap-4">
-          <header className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                Time tracking
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                {formatHoursMinutes(activeTimeTotalSeconds)} logged this week
-              </p>
-            </div>
-            <span className="font-label text-label-sm text-on-mint-container dark:text-mint whitespace-nowrap">
-              Billable 82%
-            </span>
-          </header>
-
-          {/* Active Timer Box */}
-          <div className="p-3 rounded-xl bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <span className="font-label text-label-sm text-light-primary dark:text-dark-primary block whitespace-nowrap">
-                {timerProjectName}
-              </span>
-              <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate block">
-                {timerTaskTitle}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={toggleTimer}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:border-lavender shrink-0"
-            >
-              {timerRunning ? (
-                <PauseCircle className="w-4 h-4 text-coral" />
-              ) : (
-                <PlayCircle className="w-4 h-4 text-mint" />
-              )}
-              <span className="font-mono text-mono-md tabular-nums">{formatSeconds(timerSeconds)}</span>
-            </button>
-          </div>
-
-          {/* Project Time Breakdown */}
-          <div className="flex flex-col gap-2.5">
-            {timeEntries.length === 0 && <EmptyNote>No time logged yet</EmptyNote>}
-            {timeEntries.slice(0, 3).map((entry) => {
-              const pct = Math.min(100, Math.round((entry.durationSeconds / Math.max(1, activeTimeTotalSeconds)) * 100));
-              const barCls =
-                entry.tone === 'primary'
-                  ? 'bg-light-primary dark:bg-dark-primary'
-                  : entry.tone === 'sky'
-                  ? 'bg-sky'
-                  : 'bg-mint';
-              return (
-                <div key={entry.id} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">
-                      {entry.projectName}
-                    </span>
-                    <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                      {formatHoursMinutes(entry.durationSeconds)}
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
-                    <div className={`h-full rounded-full ${barCls}`} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </article>
-      </section>
-
-      {/* 4. Main Operational Grid (7 cols Deadlines + Open Bugs | 5 cols Mini Calendar + Docs + Activity) */}
+      {/* 3. Main Operational Grid (7 cols Deadlines + Open Bugs | 5 cols Mini Calendar + Docs + Activity) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 density-gap items-start">
         {/* Left Column (7 cols) */}
         <div className="lg:col-span-7 flex flex-col gap-5 density-gap">

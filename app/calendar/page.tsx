@@ -38,7 +38,7 @@ export default function CalendarPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Sprint Calendar
+            Calendar
           </h1>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
             Milestones, reviews, and standup schedule for {monthNames[month]} {year}.
