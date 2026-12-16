@@ -5,26 +5,26 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-label text-label-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/40 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] shrink-0 cursor-pointer',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-label text-label-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-wait [&_svg]:shrink-0 [&_svg:not([class*=size-]):not([class*=w-])]:size-4',
   {
     variants: {
       variant: {
         default:
-          'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 shadow-xs',
+          'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
         outline:
-          'border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:border-lavender/70',
+          'border border-input bg-surface text-foreground hover:border-ring/60 hover:bg-muted',
         secondary:
-          'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-primary-container/60 dark:hover:bg-dark-border/60',
+          'bg-secondary text-secondary-foreground hover:bg-accent',
         ghost:
-          'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface',
+          'text-muted-foreground hover:bg-muted hover:text-foreground',
         destructive:
-          'border border-coral/50 bg-coral-container/40 text-on-coral-container dark:text-coral hover:bg-coral-container/70',
+          'border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15',
       },
       size: {
-        default: 'h-9 px-4 py-2',
+        default: 'h-control px-4',
         sm: 'h-8 px-3 py-1.5 text-label-sm',
-        lg: 'h-10 px-5 py-2.5 text-label-lg',
-        icon: 'h-9 w-9',
+        lg: 'h-11 px-5 text-label-lg',
+        icon: 'size-control',
         'icon-sm': 'h-8 w-8',
       },
     },

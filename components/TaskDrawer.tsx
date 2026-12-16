@@ -96,13 +96,13 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
 
         <div className="flex flex-col gap-1.5">
           <SheetTitle className="sr-only">{task.title}</SheetTitle>
-          <input
+          <Input variant="inline"
             type="text"
             value={task.title}
             maxLength={500}
             onChange={(e) => updateTask(task.key, { title: e.target.value })}
             aria-label="Task title"
-            className="w-full bg-transparent border-0 focus:outline-none font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            className="w-full bg-transparent border-0 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"
           />
           <SheetDescription>
             {projects.find((p) => p.id === task.projectId)?.name} ·{' '}

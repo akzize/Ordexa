@@ -25,16 +25,16 @@ export function CreateTaskDialog() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-8">
             {isBug ? (
-              <Bug className="w-5 h-5 text-coral" />
+              <Bug className="size-5 text-destructive" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-light-primary dark:text-dark-primary" />
+              <CheckCircle2 className="size-5 text-primary" />
             )}
             <span>{isBug ? 'Log bug report' : 'Create new task'}</span>
           </DialogTitle>
         </DialogHeader>
         {projects.length === 0 ? (
           <div className="flex flex-col items-start gap-4">
-            <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <p className="font-body text-body-md text-muted-foreground">
               Every task belongs to a project, and {activeWorkspace?.name} has none yet.
             </p>
             <Button
@@ -98,7 +98,7 @@ function CreateTaskForm() {
                 ariaLabel="Project"
                 value={projectId}
                 onValueChange={setProjectId}
-                className="w-full bg-light-background dark:bg-dark-background"
+                className="w-full"
                 options={projects.map((p) => ({ value: p.id, label: p.name }))}
               />
             </div>
@@ -108,7 +108,7 @@ function CreateTaskForm() {
                 ariaLabel="Priority"
                 value={priority}
                 onValueChange={(v) => setPriority(v as TaskPriority)}
-                className="w-full bg-light-background dark:bg-dark-background"
+                className="w-full"
                 options={[
                   { value: 'Urgent', label: 'Urgent' },
                   { value: 'High', label: 'High' },

@@ -7,15 +7,15 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary-container text-on-primary-container',
+        default: 'bg-accent text-accent-foreground',
         secondary:
-          'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted',
+          'bg-muted text-muted-foreground',
         mint: 'bg-mint-container text-on-mint-container',
         amber: 'bg-amber-container text-on-amber-container',
         coral: 'bg-coral-container text-on-coral-container',
         sky: 'bg-sky-container text-on-sky-container',
         outline:
-          'border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted',
+          'border border-border text-muted-foreground',
       },
     },
     defaultVariants: {

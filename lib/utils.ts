@@ -5,6 +5,7 @@ import { extendTailwindMerge } from "tailwind-merge"
 // Otherwise tailwind-merge reads them as text colors and drops one of the two.
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: { spacing: ['control'] },
     classGroups: {
       "font-size": [
         {

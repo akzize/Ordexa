@@ -4,6 +4,11 @@ import { cn } from '@/lib/utils';
 import { emitRouteTransitionStart, ROUTE_START_EVENT } from '@/lib/useTransitionRouter';
 
 describe('cn utility', () => {
+  it('allows compact controls to override the shared height', () => {
+    expect(cn('h-control', 'h-7')).toBe('h-7');
+    expect(cn('size-control', 'size-8')).toBe('size-8');
+  });
+
   it('merges conditional classes and resolves conflicting Tailwind utilities', () => {
     expect(cn('px-2 py-1', false && 'hidden', 'px-4')).toBe('py-1 px-4');
     expect(cn('text-sm', undefined, null, 'font-semibold')).toBe('text-sm font-semibold');

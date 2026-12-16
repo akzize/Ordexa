@@ -1,5 +1,8 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -560,7 +563,7 @@ export function NotionBlockEditor({
         {slashState.triggerType === 'button' ? (
           <div className="flex items-center gap-2 px-3 py-2 border-b border-light-border dark:border-dark-border bg-light-surface-container/50 dark:bg-dark-surface-container/50">
             <Search className="w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
-            <input
+            <Input variant="inline"
               ref={slashSearchRef}
               type="text"
               value={slashState.query}
@@ -589,7 +592,7 @@ export function NotionBlockEditor({
                 }
               }}
               placeholder="Filter blocks (e.g. h1, code, todo)..."
-              className="w-full bg-transparent border-0 focus:outline-none font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+              className="w-full bg-transparent border-0 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
             />
           </div>
         ) : (
@@ -817,7 +820,7 @@ export function NotionBlockEditor({
               >
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0">
-                  <input
+                  <Input variant="inline"
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
@@ -826,7 +829,7 @@ export function NotionBlockEditor({
                     placeholder={block.type === 'heading1' ? 'Heading 1' : 'Heading 2'}
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className={`w-full bg-transparent border-0 focus:outline-none text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/45 dark:placeholder:text-dark-on-surface-muted/45 ${
+                    className={`w-full bg-transparent border-0 focus-visible:outline-none text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/45 dark:placeholder:text-dark-on-surface-muted/45 ${
                       block.type === 'heading1' ? 'font-display text-headline-lg' : 'font-headline text-headline-md'
                     }`}
                   />
@@ -849,7 +852,7 @@ export function NotionBlockEditor({
               <div key={block.id} className="group relative flex items-start gap-1.5">
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0">
-                  <textarea
+                  <Textarea variant="inline"
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
@@ -858,7 +861,7 @@ export function NotionBlockEditor({
                     placeholder="Type '/' for commands, or start writing..."
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className="w-full resize-none bg-transparent border-0 focus:outline-none font-body text-body-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50"
+                    className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>
@@ -881,7 +884,7 @@ export function NotionBlockEditor({
                 <div className="relative flex-1 min-w-0 flex items-start gap-2.5 pl-1">
                   <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" />
                   <div className="relative flex-1 min-w-0">
-                    <input
+                    <Input variant="inline"
                       ref={(el) => {
                         inputRefs.current[block.id] = el;
                       }}
@@ -890,7 +893,7 @@ export function NotionBlockEditor({
                       placeholder="List item (press Enter for next, '/' for blocks)"
                       onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                       onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                      className="w-full bg-transparent border-0 focus:outline-none font-body text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50 py-0.5"
+                      className="w-full bg-transparent border-0 focus-visible:outline-none font-body text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50 py-0.5"
                     />
                     {renderSlashMenu(block.id)}
                   </div>
@@ -912,7 +915,7 @@ export function NotionBlockEditor({
               <div key={block.id} className="group relative flex items-start gap-1.5">
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0 border-l-4 border-light-primary dark:border-dark-primary pl-4 py-1">
-                  <textarea
+                  <Textarea variant="inline"
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
@@ -921,7 +924,7 @@ export function NotionBlockEditor({
                     placeholder="Empty quote..."
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className="w-full resize-none bg-transparent border-0 focus:outline-none font-body text-body-lg italic text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50"
+                    className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-lg italic text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>
@@ -944,14 +947,14 @@ export function NotionBlockEditor({
                 <div className="relative flex-1 min-w-0 p-4 rounded-xl bg-sky-container/70 dark:bg-dark-surface-container border border-sky/40 flex items-start gap-3">
                   <ShieldCheck className="w-5 h-5 text-on-sky-container dark:text-sky mt-0.5 shrink-0" />
                   <div className="flex flex-col gap-1 flex-1 min-w-0">
-                    <input
+                    <Input variant="inline"
                       type="text"
                       value={block.calloutTitle ?? 'Note'}
                       onChange={(e) => updateBlock(block.id, { calloutTitle: e.target.value })}
                       placeholder="Callout title"
-                      className="bg-transparent border-0 focus:outline-none font-label text-label-md text-on-sky-container dark:text-sky"
+                      className="bg-transparent border-0 focus-visible:outline-none font-label text-label-md text-on-sky-container dark:text-sky"
                     />
-                    <textarea
+                    <Textarea variant="inline"
                       ref={(el) => {
                         inputRefs.current[block.id] = el;
                       }}
@@ -959,7 +962,7 @@ export function NotionBlockEditor({
                       value={block.content}
                       placeholder="Write a callout note..."
                       onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                      className="w-full resize-none bg-transparent border-0 focus:outline-none font-body text-body-md text-on-sky-container dark:text-dark-on-surface placeholder:text-on-sky-container/50 dark:placeholder:text-dark-on-surface-muted/50"
+                      className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-md text-on-sky-container dark:text-dark-on-surface placeholder:text-on-sky-container/50 dark:placeholder:text-dark-on-surface-muted/50"
                     />
                   </div>
                   <button
@@ -994,7 +997,7 @@ export function NotionBlockEditor({
                         }}
                         aria-label={`Toggle ${item.text || 'to-do item'}`}
                       />
-                      <input
+                      <Input variant="inline"
                         ref={(el) => {
                           checklistInputRefs.current[item.id] = el;
                         }}
@@ -1023,7 +1026,7 @@ export function NotionBlockEditor({
                             if (prevItem) setPendingFocusId(prevItem.id);
                           }
                         }}
-                        className={`flex-1 bg-transparent border-0 focus:outline-none font-body text-body-md ${
+                        className={`flex-1 bg-transparent border-0 focus-visible:outline-none font-body text-body-md ${
                           item.checked
                             ? 'text-light-on-surface-muted dark:text-dark-on-surface-muted line-through'
                             : 'text-light-on-surface dark:text-dark-on-surface'
@@ -1105,7 +1108,7 @@ export function NotionBlockEditor({
                       </button>
                     </div>
                   </div>
-                  <textarea
+                  <Textarea variant="inline"
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
@@ -1114,7 +1117,7 @@ export function NotionBlockEditor({
                     value={block.content}
                     placeholder="// Write or paste code snippet..."
                     onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                    className="w-full p-4 rounded-xl bg-dark-surface text-dark-on-surface border border-dark-border font-mono text-mono-md leading-relaxed focus:outline-none focus:border-lavender placeholder:text-dark-on-surface-muted/50"
+                    className="w-full p-4 rounded-xl bg-dark-surface text-dark-on-surface border border-dark-border font-mono text-mono-md leading-relaxed focus-visible:outline-none focus:border-lavender placeholder:text-dark-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>

@@ -172,14 +172,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
 
         {/* Editable Task Title */}
         <header>
-          <input
+          <Input variant="inline"
             type="text"
             value={task.title}
             maxLength={500}
             onChange={(e) => updateTask(task.key, { title: e.target.value })}
             aria-label="Task title"
             placeholder="Untitled task"
-            className="w-full bg-transparent border-0 focus:outline-none font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
+            className="w-full bg-transparent border-0 font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
           />
         </header>
 
@@ -332,11 +332,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                   onSubmit={subtaskForm.onSubmit}
                   className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  <input
+                  <Input variant="inline"
                     {...subtaskForm.input}
                     aria-label="New subtask"
                     placeholder="Add a subtask..."
-                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                    className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
                     type="submit"
@@ -367,11 +367,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                   onSubmit={commentForm.onSubmit}
                   className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  <input
+                  <Input variant="inline"
                     {...commentForm.input}
                     aria-label="Comment"
                     placeholder="Write a comment..."
-                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                    className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
                     type="submit"

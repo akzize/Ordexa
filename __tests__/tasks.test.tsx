@@ -337,6 +337,8 @@ describe('creating a task', () => {
     fireEvent.change(screen.getByLabelText('Due date (optional)'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
     await waitFor(() => expect(title).toHaveAccessibleDescription('The title field is required.'));
+    expect(title).toHaveFocus();
+    expect(title).toBeInvalid();
     expect(title).toHaveValue('New');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create task' }));

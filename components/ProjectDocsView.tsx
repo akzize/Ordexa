@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+
 import React, { useMemo, useState } from 'react';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
@@ -237,19 +239,19 @@ export function ProjectDocsView() {
               {isJournal ? <BookOpen className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
             </span>
             <div className="min-w-0 flex-1">
-              <input
+              <Input variant="inline"
                 type="text"
                 value={activeDoc.badgeText}
                 onChange={(e) => updateDocMeta(activeDoc.id, { badgeText: e.target.value })}
                 aria-label="Page category badge"
-                className="w-full bg-transparent border-0 focus:outline-none font-label text-label-sm text-on-primary-container dark:text-dark-primary"
+                className="w-full bg-transparent border-0 font-label text-label-sm text-on-primary-container dark:text-dark-primary"
               />
-              <input
+              <Input variant="inline"
                 type="text"
                 value={activeDoc.linkedInfo}
                 onChange={(e) => updateDocMeta(activeDoc.id, { linkedInfo: e.target.value })}
                 aria-label="Linked project or task"
-                className="w-full bg-transparent border-0 focus:outline-none font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
+                className="w-full bg-transparent border-0 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
               />
             </div>
           </div>
@@ -265,13 +267,13 @@ export function ProjectDocsView() {
 
         {/* Document / Journal Title & Author Meta */}
         <header className="flex flex-col gap-2.5">
-          <input
+          <Input variant="inline"
             type="text"
             value={activeDoc.title}
             onChange={(e) => updateDocTitle(activeDoc.id, e.target.value)}
             aria-label="Document title"
             placeholder="Untitled page"
-            className="w-full bg-transparent border-0 focus:outline-none font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
+            className="w-full bg-transparent border-0 font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
           />
           <div className="flex flex-wrap items-center gap-2.5 text-light-on-surface-muted dark:text-dark-on-surface-muted">
             <div className="flex items-center gap-1.5">
