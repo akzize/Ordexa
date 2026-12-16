@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Bug, CheckCircle2 } from 'lucide-react';
 import { ApiDateField } from '@/components/ApiDateField';
 import { ApiField, ApiForm } from '@/components/ApiForm';
@@ -59,7 +60,12 @@ function CreateTaskForm() {
   const { createTaskModalDefaultKind: kind, closeCreateTaskModal, showToast } = useOrdexa();
   const { projects } = useWorkspaces();
   const { createTask } = useTasks();
-  const [projectId, setProjectId] = useState(projects[0].id);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const scopedProjectId = pathname === '/tasks' ? searchParams.get('project') : null;
+  const [projectId, setProjectId] = useState(() =>
+    projects.find((project) => project.id === scopedProjectId)?.id ?? projects[0].id
+  );
   const [priority, setPriority] = useState<TaskPriority>('Medium');
   const [dueDate, setDueDate] = useState<string | null>(todayString);
   const isBug = kind === 'bug';

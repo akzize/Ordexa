@@ -198,10 +198,11 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [state.timerRunning]);
 
-  // Global keyboard shortcuts (Cmd+K, Cmd+T, Escape)
+  // Global keyboard shortcuts (Ctrl/Cmd+K, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (e.defaultPrevented || e.repeat) return;
         const activeTag = (document.activeElement?.tagName || '').toLowerCase();
         const isCodeBlock = document.activeElement?.getAttribute('data-code-editor') === 'true';
         if (isCodeBlock && activeTag === 'textarea') {

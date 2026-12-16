@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { ApiError } from '@/lib/api';
 import { invitationTokenFrom, suggestPrefix } from '@/lib/workspaces';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
@@ -20,9 +21,11 @@ interface FormDialogProps {
 }
 
 function FormDialog({ open, onClose, title, children }: FormDialogProps & { title: string; children: React.ReactNode }) {
+  const returnFocus = useReturnFocus();
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
+      <DialogContent {...returnFocus}>
         <DialogHeader>
           <DialogTitle className="pr-8">{title}</DialogTitle>
         </DialogHeader>

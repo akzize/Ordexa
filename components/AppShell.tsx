@@ -1,10 +1,8 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
-
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BarChart3,
@@ -15,8 +13,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  CirclePlus,
-  Contrast,
   FileText,
   Folder,
   Globe,
@@ -24,7 +20,6 @@ import {
   Inbox,
   LayoutDashboard,
   Maximize2,
-  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -37,19 +32,18 @@ import {
   Terminal,
   UserPlus,
   X,
-  Zap,
 } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { AccountBadge } from '@/components/auth/AccountBadge';
 import { Avatar } from '@/components/Avatar';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { SidebarTooltip, TooltipProvider } from '@/components/ui/tooltip';
+import { CommandPalette } from '@/components/CommandPalette';
+import { MobileNavigation } from '@/components/MobileNavigation';
+import { projectTasksHref } from '@/lib/tasks';
+import type { ProjectItem } from '@/types/ordexa';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RoutePageViewport } from '@/components/RouteTransitionManager';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import { CreateTaskDialog } from '@/components/CreateTaskDialog';
@@ -89,9 +83,7 @@ export function AppShell({ children }: AppShellProps) {
     markAllNotificationsRead,
     markNotificationRead,
     openTaskDrawer,
-    commandPaletteOpen,
     openCommandPalette,
-    closeCommandPalette,
     openCreateTaskModal,
     createProjectModalOpen,
     openCreateProjectModal,
@@ -105,11 +97,8 @@ export function AppShell({ children }: AppShellProps) {
   const { workspaces, activeWorkspace, projects, switchWorkspace } = useWorkspaces();
   const { tasks } = useTasks();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false);
-  const [coreExpanded, setCoreExpanded] = useState(true);
-  const [commandQuery, setCommandQuery] = useState('');
 
   const isStandaloneWorkspacePicker = pathname === '/workspaces';
 
@@ -117,18 +106,6 @@ export function AppShell({ children }: AppShellProps) {
     () => tasks.filter((t) => t.status !== 'done' && t.kind === 'task').length,
     [tasks]
   );
-
-  // Command palette filtered results
-  const commandResults = useMemo(() => {
-    const q = commandQuery.trim().toLowerCase();
-    const taskMatches = tasks
-      .filter((t) => !q || t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q))
-      .slice(0, 4);
-    const docMatches = workspaceDocs
-      .filter((d) => !q || d.title.toLowerCase().includes(q))
-      .slice(0, 3);
-    return { taskMatches, docMatches };
-  }, [commandQuery, tasks, workspaceDocs]);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -140,7 +117,7 @@ export function AppShell({ children }: AppShellProps) {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         setNotifOpen(false);
       }
     };
@@ -172,9 +149,28 @@ export function AppShell({ children }: AppShellProps) {
     setWsDropdownOpen(false);
     try {
       await switchWorkspace(id);
+      // The project in the address belongs to the workspace that was just left.
+      if (
+        id !== activeWorkspace.id &&
+        window.location.pathname === '/tasks' &&
+        new URLSearchParams(window.location.search).has('project')
+      ) {
+        router.replace('/tasks');
+      }
     } catch {
       showToast("Couldn't open that workspace. Try again.");
     }
+  };
+
+  const openJournal = () => {
+    const journal = workspaceDocs.find((doc) => doc.docKind === 'journal' || doc.icon === 'book');
+    if (journal) setActiveDocId(journal.id);
+  };
+
+  const openDocumentation = () => {
+    if (activeDoc && activeDoc.docKind !== 'journal' && activeDoc.icon !== 'book') return;
+    const doc = workspaceDocs.find((item) => item.docKind !== 'journal' && item.icon !== 'book');
+    if (doc) setActiveDocId(doc.id);
   };
 
   const handlePrimaryCta = () => {
@@ -201,14 +197,6 @@ export function AppShell({ children }: AppShellProps) {
       {/* Mobile Top Header */}
       <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border sticky top-0 z-30">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation drawer"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
           <Link href="/" className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center">
               <Hexagon className="w-4 h-4 stroke-[2.2]" />
@@ -230,17 +218,9 @@ export function AppShell({ children }: AppShellProps) {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setDensity(density === 'comfortable' ? 'compact' : 'comfortable')}
-            aria-label="Toggle interface density"
-            title="Toggle Compact / Comfortable"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
-          >
-            <Zap className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
             onClick={openCommandPalette}
             aria-label="Open command palette"
+            aria-keyshortcuts="Control+K Meta+K"
             className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
           >
             <Search className="w-4 h-4" />
@@ -256,84 +236,47 @@ export function AppShell({ children }: AppShellProps) {
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-coral" />}
           </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
         </div>
       </header>
 
-      {/* Mobile Drawer Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-light-on-surface/40 z-40 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      {/* Left Navigation Sidebar */}
-      <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen overflow-y-auto bg-light-sidebar dark:bg-dark-sidebar border-r border-light-border dark:border-dark-border flex flex-col justify-between transition-all duration-200 shrink-0 ${
-          sidebarCollapsed ? 'lg:w-[72px]' : 'w-[264px]'
-        } ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
-      >
+      <DesktopSidebar collapsed={sidebarCollapsed}>
         <div className="flex flex-col gap-4 p-3">
           {/* Workspace Switcher & Collapse (shadcn Popover) */}
           <Popover open={wsDropdownOpen} onOpenChange={setWsDropdownOpen}>
-            <div className="relative flex items-center justify-between gap-1">
-              <PopoverAnchor asChild>
-                <div
-                  className={`flex items-center gap-2.5 px-2 py-1 flex-1 min-w-0 ${
-                    sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-                  }`}
-                >
+            <div className={`relative flex items-center justify-between gap-1 ${sidebarCollapsed ? 'flex-col gap-2' : ''}`}>
+              <SidebarTooltip label={activeWorkspace.name} enabled={sidebarCollapsed}>
+                <PopoverTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => setWsDropdownOpen((p) => !p)}
-                    title={activeWorkspace.name}
-                    className="w-8 h-8 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary inline-flex items-center justify-center shrink-0"
+                    aria-label={`Switch workspace: ${activeWorkspace.name}`}
+                    className={`flex min-w-0 items-center gap-2.5 rounded-lg text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-ring ${sidebarCollapsed ? 'justify-center p-1' : 'flex-1 px-2 py-1'}`}
                   >
-                    <Hexagon className="w-4 h-4 stroke-[2.2]" />
-                  </button>
-                  {!sidebarCollapsed && (
-                    <div className="flex flex-col min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => setWsDropdownOpen((p) => !p)}
-                        className="flex items-center gap-1 font-headline text-title-md text-light-on-sidebar dark:text-dark-on-sidebar truncate whitespace-nowrap text-left hover:text-light-primary dark:hover:text-dark-primary transition-colors"
-                      >
-                        <span className="truncate">{activeWorkspace.name}</span>
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-70" />
-                      </button>
-                      <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate whitespace-nowrap">
-                        {activeWorkspace.category}
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                      <Hexagon className="size-4 stroke-[2.2]" aria-hidden="true" />
+                    </span>
+                    {!sidebarCollapsed && (
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex min-w-0 items-center gap-1 font-headline text-title-md">
+                          <span className="truncate">{activeWorkspace.name}</span>
+                          <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                        </span>
+                        <span className="truncate text-body-sm text-muted-foreground">{activeWorkspace.category}</span>
                       </span>
-                    </div>
-                  )}
-                </div>
-              </PopoverAnchor>
+                    )}
+                  </button>
+                </PopoverTrigger>
+              </SidebarTooltip>
 
-              <button
-                type="button"
-                onClick={toggleSidebarCollapsed}
-                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
-              >
-                {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation drawer"
-                className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
+              <SidebarTooltip label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+                <button
+                  type="button"
+                  onClick={toggleSidebarCollapsed}
+                  aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
+                >
+                  {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+                </button>
+              </SidebarTooltip>
               <PopoverContent align="start" sideOffset={8} className="w-60 p-2 flex flex-col gap-1">
                 <span className="px-2 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                   Switch workspace
@@ -359,7 +302,6 @@ export function AppShell({ children }: AppShellProps) {
                       type="button"
                       onClick={() => {
                         setWsDropdownOpen(false);
-                        setMobileMenuOpen(false);
                         openSettingsModal();
                       }}
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
@@ -372,7 +314,6 @@ export function AppShell({ children }: AppShellProps) {
                     href="/workspaces"
                     onClick={() => {
                       setWsDropdownOpen(false);
-                      setMobileMenuOpen(false);
                     }}
                     className="flex items-center gap-2 px-2.5 py-2 rounded-lg font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
                   >
@@ -385,33 +326,37 @@ export function AppShell({ children }: AppShellProps) {
           </Popover>
 
           {/* Command Palette Trigger */}
-          <button
-            type="button"
-            onClick={openCommandPalette}
-            className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors ${
-              sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <Search className="w-4 h-4 shrink-0" />
-              {!sidebarCollapsed && <span className="font-body text-body-sm whitespace-nowrap">Jump to anything...</span>}
-            </span>
-            {!sidebarCollapsed && (
-              <kbd className="px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                ⌘K
-              </kbd>
-            )}
-          </button>
+          <SidebarTooltip label="Command palette" enabled={sidebarCollapsed}>
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Open command palette"
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors ${
+                sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Search className="w-4 h-4 shrink-0" />
+                {!sidebarCollapsed && <span className="font-body text-body-sm whitespace-nowrap">Jump to anything...</span>}
+              </span>
+              {!sidebarCollapsed && (
+                <kbd className="px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                  Ctrl/⌘ K
+                </kbd>
+              )}
+            </button>
+
+          </SidebarTooltip>
 
           {/* Primary Navigation */}
           <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
+            {!sidebarCollapsed && <span className="px-3 py-1 font-label text-label-sm text-muted-foreground">Workspace</span>}
             <SidebarLink
               href="/workspaces"
               icon={<Globe className="w-[18px] h-[18px] shrink-0" />}
-              label="Global overview"
+              label="Workspaces"
               active={false}
               collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
             />
             <SidebarLink
               href="/"
@@ -419,63 +364,57 @@ export function AppShell({ children }: AppShellProps) {
               label="Dashboard"
               active={pathname === '/'}
               collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
             />
-            <SidebarLink
-              href="/tasks"
-              icon={<CheckCircle2 className="w-[18px] h-[18px] shrink-0" />}
-              label="My tasks"
-              active={pathname === '/tasks'}
-              collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
-              badge={
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
-                  {openTaskCount}
+            <Suspense fallback={<TasksLink active={false} collapsed={sidebarCollapsed} count={openTaskCount} />}>
+              <ActiveTasksLink projects={projects} pathname={pathname} collapsed={sidebarCollapsed} count={openTaskCount} />
+            </Suspense>
+            <SidebarTooltip label="Inbox" enabled={sidebarCollapsed}>
+              <button
+                type="button"
+                aria-label="Inbox"
+                data-notif-zone="true"
+                aria-expanded={notifOpen}
+                onClick={() => {
+                  setNotifOpen((p) => !p);
+                }}
+                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
+                  sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Inbox className="w-[18px] h-[18px] shrink-0" />
+                  {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Inbox</span>}
                 </span>
-              }
-            />
-            <button
-              type="button"
-              data-notif-zone="true"
-              aria-expanded={notifOpen}
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setNotifOpen((p) => !p);
-              }}
-              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
-                sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Inbox className="w-[18px] h-[18px] shrink-0" />
-                {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Inbox</span>}
-              </span>
-              {!sidebarCollapsed && (
-                <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                  {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-coral" />}
-                  <span>{unreadCount}</span>
-                </span>
-              )}
-            </button>
+                {!sidebarCollapsed && (
+                  <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                    {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-coral" />}
+                    <span>{unreadCount}</span>
+                  </span>
+                )}
+              </button>
+            </SidebarTooltip>
             <SidebarLink
               href="/calendar"
               icon={<Calendar className="w-[18px] h-[18px] shrink-0" />}
               label="Calendar"
               active={pathname === '/calendar'}
               collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
             />
             <SidebarLink
               href="/docs"
-              icon={<BookOpen className="w-[18px] h-[18px] shrink-0" />}
+              icon={<FileText className="size-[18px] shrink-0" />}
+              label="Documentation"
+              active={pathname === '/docs' && !isJournalDocActive}
+              collapsed={sidebarCollapsed}
+              onClick={openDocumentation}
+            />
+            <SidebarLink
+              href="/docs"
+              icon={<BookOpen className="size-[18px] shrink-0" />}
               label="Dev journal"
               active={isJournalDocActive}
               collapsed={sidebarCollapsed}
-              onClick={() => {
-                const journal = workspaceDocs.find((d) => d.docKind === 'journal' || d.icon === 'book');
-                if (journal) setActiveDocId(journal.id);
-                setMobileMenuOpen(false);
-              }}
+              onClick={openJournal}
             />
             <SidebarLink
               href="/reports"
@@ -483,175 +422,44 @@ export function AppShell({ children }: AppShellProps) {
               label="Reports"
               active={pathname === '/reports'}
               collapsed={sidebarCollapsed}
-              onClick={() => setMobileMenuOpen(false)}
             />
           </nav>
 
-          {/* Nested Projects Tree */}
-          <div className="flex flex-col gap-1 pt-2 border-t border-light-border dark:border-dark-border">
+          <nav aria-label="Projects" className="flex flex-col gap-1 border-t border-border pt-2">
             {!sidebarCollapsed && (
-              <div className="px-3 py-1 flex items-center justify-between">
-                <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-                  Projects
-                </span>
-                <button
-                  type="button"
-                  onClick={openCreateProjectModal}
-                  aria-label="Create project"
-                  className="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
-                >
-                  <Plus className="w-4 h-4" />
+              <div className="flex items-center justify-between px-3 py-1">
+                <span className="font-label text-label-sm text-muted-foreground">Projects</span>
+                <button type="button" onClick={openCreateProjectModal} aria-label="Create project" className="rounded p-1 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                  <Plus className="size-4" />
                 </button>
               </div>
             )}
-
-            {projects.map((proj, idx) => {
-              const isPrimaryProj = idx === 0;
-              const IconComp =
-                proj.icon === 'rocket'
-                  ? Rocket
-                  : proj.icon === 'globe'
-                  ? Globe
-                  : proj.icon === 'terminal'
-                  ? Terminal
-                  : FileText;
-              const toneClass =
-                proj.tone === 'primary'
-                  ? 'bg-primary-container text-on-primary-container'
-                  : proj.tone === 'sky'
-                  ? 'bg-sky-container text-on-sky-container'
-                  : proj.tone === 'mint'
-                  ? 'bg-mint-container text-on-mint-container'
-                  : 'bg-amber-container text-on-amber-container';
-
-              if (isPrimaryProj) {
-                const projectTasks = tasks.filter((t) => t.projectId === proj.id && t.status !== 'done');
-                return (
-                  <div key={proj.id}>
-                    <button
-                      type="button"
-                      onClick={() => setCoreExpanded((p) => !p)}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 transition-colors ${
-                        sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className={`w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${toneClass}`}>
-                          <IconComp className="w-3.5 h-3.5" />
-                        </span>
-                        {!sidebarCollapsed && (
-                          <span className="font-label text-label-md truncate">{proj.name}</span>
-                        )}
-                      </span>
-                      {!sidebarCollapsed && (
-                        <ChevronDown
-                          className={`w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted transition-transform ${
-                            coreExpanded ? '' : '-rotate-90'
-                          }`}
-                        />
-                      )}
-                    </button>
-                    {!sidebarCollapsed && coreExpanded && (
-                      <div className="pl-7 pr-1 pt-1 flex flex-col gap-0.5">
-                        <Link
-                          href="/"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md transition-colors ${
-                            pathname === '/'
-                              ? 'text-light-primary dark:text-dark-primary bg-primary-container/50 font-label text-label-md'
-                              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm'
-                          }`}
-                        >
-                          Overview
-                        </Link>
-                        <Link
-                          href="/tasks"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors ${
-                            pathname === '/tasks'
-                              ? 'text-light-primary dark:text-dark-primary bg-primary-container/50 font-label text-label-md'
-                              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm'
-                          }`}
-                        >
-                          <span>Tasks</span>
-                          <span className="font-mono text-mono-sm tabular-nums">
-                            {projectTasks.filter((t) => t.kind === 'task').length}
-                          </span>
-                        </Link>
-                        <Link
-                          href="/tasks?filter=bugs"
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="flex items-center justify-between px-2.5 py-1.5 rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm"
-                        >
-                          <span>Bugs</span>
-                          <span className="font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums">
-                            {projectTasks.filter((t) => t.kind === 'bug').length}
-                          </span>
-                        </Link>
-                        <Link
-                          href="/docs"
-                          onClick={() => {
-                            const regularDoc = workspaceDocs.find(
-                              (d) => d.docKind !== 'journal' && d.icon !== 'book'
-                            );
-                            if (regularDoc && isJournalDocActive) setActiveDocId(regularDoc.id);
-                            setMobileMenuOpen(false);
-                          }}
-                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md transition-colors ${
-                            pathname === '/docs' && !isJournalDocActive
-                              ? 'text-light-primary dark:text-dark-primary bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-sm font-label text-label-md'
-                              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface font-body text-body-sm'
-                          }`}
-                        >
-                          Documentation
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-
-              return (
-                <Link
-                  key={proj.id}
-                  href="/tasks"
-                  onClick={() => {
-                    showToast(`Opened ${proj.name}`);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
-                    sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-                  }`}
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className={`w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${toneClass}`}>
-                      <IconComp className="w-3.5 h-3.5" />
-                    </span>
-                    {!sidebarCollapsed && <span className="font-label text-label-md truncate">{proj.name}</span>}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+            <Suspense fallback={<ProjectLinks projects={projects} collapsed={sidebarCollapsed} />}>
+              <ActiveProjectLinks projects={projects} collapsed={sidebarCollapsed} pathname={pathname} />
+            </Suspense>
+          </nav>
         </div>
 
         {/* Sidebar Footer */}
         <div className="p-3 border-t border-light-border dark:border-dark-border flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={openSettingsModal}
-            className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
-              sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <Settings className="w-[18px] h-[18px] shrink-0" />
-            {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Settings</span>}
-          </button>
+          <SidebarTooltip label="Settings" enabled={sidebarCollapsed}>
+            <button
+              type="button"
+              aria-label="Settings"
+              onClick={openSettingsModal}
+              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
+                sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+              }`}
+            >
+              <Settings className="w-[18px] h-[18px] shrink-0" />
+              {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Settings</span>}
+            </button>
+          </SidebarTooltip>
           <div className={`px-2 py-1.5 ${sidebarCollapsed ? 'lg:px-0' : ''}`}>
             <AccountBadge collapsed={sidebarCollapsed} />
           </div>
         </div>
-      </aside>
+      </DesktopSidebar>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
@@ -922,202 +730,8 @@ export function AppShell({ children }: AppShellProps) {
         <RoutePageViewport>{children}</RoutePageViewport>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border px-3 py-1.5 flex items-center justify-around"
-      >
-        <Link
-          href="/"
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
-            pathname === '/'
-              ? 'text-light-primary dark:text-dark-primary'
-              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
-          }`}
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          <span className="font-label text-label-sm">Home</span>
-        </Link>
-        <Link
-          href="/tasks"
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
-            pathname === '/tasks'
-              ? 'text-light-primary dark:text-dark-primary'
-              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
-          }`}
-        >
-          <CheckCircle2 className="w-5 h-5" />
-          <span className="font-label text-label-sm">Tasks</span>
-        </Link>
-        <button
-          type="button"
-          onClick={openCommandPalette}
-          className="flex items-center justify-center w-10 h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md"
-          aria-label="Command palette"
-        >
-          <Zap className="w-5 h-5" />
-        </button>
-        <Link
-          href="/docs"
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
-            pathname === '/docs'
-              ? 'text-light-primary dark:text-dark-primary'
-              : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
-          }`}
-        >
-          <FileText className="w-5 h-5" />
-          <span className="font-label text-label-sm">Docs</span>
-        </Link>
-        <Link
-          href="/workspaces"
-          className="flex flex-col items-center gap-0.5 px-2 py-1 text-light-on-surface-muted dark:text-dark-on-surface-muted"
-        >
-          <Folder className="w-5 h-5" />
-          <span className="font-label text-label-sm">Spaces</span>
-        </Link>
-      </nav>
-
-      {/* Command Palette Modal (Cmd+K, shadcn Dialog) */}
-      <Dialog open={commandPaletteOpen} onOpenChange={(open) => (!open ? closeCommandPalette() : openCommandPalette())}>
-        <DialogContent
-          hideClose
-          aria-label="Command palette"
-          className="top-[14%] translate-y-0 max-w-xl p-0 gap-0 overflow-hidden"
-        >
-          <DialogTitle className="sr-only">Command palette</DialogTitle>
-          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-light-border dark:border-dark-border">
-            <Search className="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" />
-            <Input variant="inline"
-              type="text"
-              autoFocus
-              value={commandQuery}
-              onChange={(e) => setCommandQuery(e.target.value)}
-              aria-label="Search commands, projects, tasks, and docs"
-              placeholder="Type a command or search projects, tasks, docs..."
-              className="w-full bg-transparent border-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted"
-            />
-            <button
-              type="button"
-              onClick={closeCommandPalette}
-              className="px-2 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            >
-              ESC
-            </button>
-          </div>
-          <div className="p-2 flex flex-col gap-1 max-h-80 overflow-y-auto">
-            <button
-              type="button"
-              onClick={() => {
-                closeCommandPalette();
-                openCreateTaskModal('task');
-              }}
-              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-            >
-              <span className="flex items-center gap-2.5">
-                <CirclePlus className="w-4 h-4 text-light-primary dark:text-dark-primary" />
-                <span className="font-label text-label-md">Create new task</span>
-              </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                C
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                closeCommandPalette();
-                toggleTheme();
-              }}
-              className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-            >
-              <span className="flex items-center gap-2.5">
-                <Contrast className="w-4 h-4 text-amber" />
-                <span className="font-label text-label-md">Toggle Light / Dark theme</span>
-              </span>
-              <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                ⌘T
-              </span>
-            </button>
-
-            {commandResults.taskMatches.length > 0 && (
-              <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
-                <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Tasks
-                </span>
-                {commandResults.taskMatches.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeCommandPalette();
-                        router.push(`/tasks/${t.key}`);
-                      }}
-                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left py-0.5"
-                    >
-                      <Rocket className="w-4 h-4 text-sky shrink-0" />
-                      <span className="font-label text-label-md truncate">
-                        {t.key}: {t.title}
-                      </span>
-                    </button>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeCommandPalette();
-                          openTaskDrawer(t.key);
-                        }}
-                        className="px-2 py-0.5 rounded bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary"
-                      >
-                        Peek
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeCommandPalette();
-                          router.push(`/tasks/${t.key}`);
-                        }}
-                        className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-mono text-mono-sm"
-                      >
-                        Page
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {commandResults.docMatches.length > 0 && (
-              <div className="pt-2 mt-1 border-t border-light-border dark:border-dark-border flex flex-col gap-0.5">
-                <span className="px-3 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Docs
-                </span>
-                {commandResults.docMatches.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveDocId(d.id);
-                      closeCommandPalette();
-                      router.push('/docs');
-                    }}
-                    className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-4 h-4 text-lavender shrink-0" />
-                      <span className="font-label text-label-md truncate">{d.title}</span>
-                    </span>
-                    <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0">
-                      Doc
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <MobileNavigation pathname={pathname} openDocumentation={openDocumentation} openJournal={openJournal} />
+      <CommandPalette />
 
       <TaskDrawer />
       <CreateTaskDialog />
@@ -1127,6 +741,66 @@ export function AppShell({ children }: AppShellProps) {
       <ToastBanner message={toastMessage} />
     </div>
   );
+}
+
+function DesktopSidebar({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <aside
+        aria-label="Sidebar"
+        className={`sticky top-0 z-20 hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-border bg-sidebar text-sidebar-foreground motion-safe:transition-[width] lg:flex ${collapsed ? 'w-[72px]' : 'w-[264px]'}`}
+      >
+        {children}
+      </aside>
+    </TooltipProvider>
+  );
+}
+
+const projectIcons = { rocket: Rocket, globe: Globe, terminal: Terminal, file: Folder };
+
+/** Current on the full list and on a task's page, but not on one project's list: that project is current then. */
+function ActiveTasksLink({ projects, pathname, ...props }: { projects: ProjectItem[]; pathname: string; collapsed: boolean; count: number }) {
+  const projectId = useSearchParams().get('project');
+  const inProject = projects.some((project) => project.id === projectId);
+  return <TasksLink active={pathname.startsWith('/tasks/') || (pathname === '/tasks' && !inProject)} {...props} />;
+}
+
+function TasksLink({ active, collapsed, count }: { active: boolean; collapsed: boolean; count: number }) {
+  return (
+    <SidebarLink
+      href="/tasks"
+      icon={<CheckCircle2 className="w-[18px] h-[18px] shrink-0" />}
+      label="My tasks"
+      active={active}
+      collapsed={collapsed}
+      badge={
+        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
+          {count}
+        </span>
+      }
+    />
+  );
+}
+
+function ActiveProjectLinks({ projects, collapsed, pathname }: { projects: ProjectItem[]; collapsed: boolean; pathname: string }) {
+  const projectId = useSearchParams().get('project');
+  return <ProjectLinks projects={projects} collapsed={collapsed} activeId={pathname === '/tasks' ? projectId : null} />;
+}
+
+function ProjectLinks({ projects, collapsed, activeId }: { projects: ProjectItem[]; collapsed: boolean; activeId?: string | null }) {
+  return projects.map((project) => {
+    const Icon = projectIcons[project.icon];
+    return (
+      <SidebarLink
+        key={project.id}
+        href={projectTasksHref(project.id)}
+        icon={<Icon className="size-[18px] shrink-0" />}
+        label={project.name}
+        active={project.id === activeId}
+        collapsed={collapsed}
+      />
+    );
+  });
 }
 
 function SidebarLink({
@@ -1147,24 +821,27 @@ function SidebarLink({
   onClick?: () => void;
 }) {
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg transition-colors ${
-        collapsed ? 'lg:justify-center lg:px-0' : ''
-      } ${
-        active
-          ? 'bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary border border-light-border dark:border-dark-border shadow-sm'
-          : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface'
-      }`}
-    >
-      <span className="flex items-center gap-2.5">
-        {icon}
-        {!collapsed && <span className="font-label text-label-lg whitespace-nowrap">{label}</span>}
-      </span>
-      {!collapsed && badge}
-    </Link>
+    <SidebarTooltip label={label} enabled={collapsed}>
+      <Link
+        href={href}
+        onClick={onClick}
+        aria-label={collapsed ? label : undefined}
+        aria-current={active ? 'page' : undefined}
+        className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+          collapsed ? 'lg:justify-center lg:px-0' : ''
+        } ${
+          active
+            ? 'border-primary/30 bg-accent font-semibold text-primary'
+            : 'border-transparent text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface'
+        }`}
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          {icon}
+          {!collapsed && <span className="truncate font-label text-label-lg">{label}</span>}
+        </span>
+        {!collapsed && badge}
+      </Link>
+    </SidebarTooltip>
   );
 }
 

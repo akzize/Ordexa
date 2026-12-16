@@ -20,14 +20,16 @@ import { useOpenTask, useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { dueLabel } from '@/lib/tasks';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import type { TaskPriority, TaskStatus } from '@/types/ordexa';
 
 export function TaskDrawer() {
   const { selectedTaskKey, closeTaskDrawer } = useOrdexa();
+  const returnFocus = useReturnFocus();
 
   return (
     <Sheet open={selectedTaskKey !== null} onOpenChange={(open) => !open && closeTaskDrawer()}>
-      <SheetContent hideClose aria-label="Task detail drawer">
+      <SheetContent hideClose aria-label="Task detail drawer" {...returnFocus}>
         {selectedTaskKey !== null && <DrawerContent key={selectedTaskKey} taskKey={selectedTaskKey} />}
       </SheetContent>
     </Sheet>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { Suspense, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import {
@@ -36,6 +37,7 @@ function MyTasksContent() {
   const router = useTransitionRouter();
   const searchParams = useSearchParams();
   const initialFilterParam = searchParams.get('filter');
+  const projectParam = searchParams.get('project');
 
   const { openTaskDrawer, openCreateTaskModal } = useOrdexa();
   const { tasks, toggleTaskComplete, updateTaskStatus } = useTasks();
@@ -56,10 +58,16 @@ function MyTasksContent() {
   }
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
+  const selectedProject = projectParam === null ? undefined : projectsById.get(projectParam);
 
   const { groups, openCount } = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const all = q ? tasks.filter((t) => t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q)) : tasks;
+    const scopedTasks = projectParam === null
+      ? tasks
+      : selectedProject
+        ? tasks.filter((task) => task.projectId === selectedProject.id)
+        : [];
+    const all = q ? scopedTasks.filter((t) => t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q)) : scopedTasks;
     const open = all.filter((t) => t.status !== 'done');
     return {
       openCount: open.length,
@@ -71,7 +79,7 @@ function MyTasksContent() {
         bugs: open.filter((t) => t.kind === 'bug'),
       },
     };
-  }, [tasks, searchQuery]);
+  }, [tasks, searchQuery, projectParam, selectedProject]);
 
   const filteredTasks = useMemo(() => {
     return [...groups[filterMode]].sort((a, b) => {
@@ -85,6 +93,8 @@ function MyTasksContent() {
       return compareDueDates(a, b);
     });
   }, [groups, projectsById, filterMode, sortMode]);
+
+  const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '';
 
   const kanbanColumns: { id: TaskStatus; title: string; titleTone: string; countTone: string }[] = [
     {
@@ -128,7 +138,16 @@ function MyTasksContent() {
               </span>
             </div>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Every task in {activeWorkspace?.name}.
+              {projectParam === null
+                ? `Every task in ${activeWorkspace?.name}.`
+                : selectedProject
+                  ? `Tasks in ${selectedProject.name}.`
+                  : 'This project is unavailable in the active workspace.'}
+              {projectParam !== null && (
+                <Link href="/tasks" className="ml-2 rounded text-primary underline focus-visible:outline-2 focus-visible:outline-ring">
+                  View all tasks
+                </Link>
+              )}
             </p>
           </div>
 
@@ -229,21 +248,25 @@ function MyTasksContent() {
       {/* Empty State */}
       {filteredTasks.length === 0 ? (
         <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-10 flex flex-col items-center text-center gap-3">
-          <h2 className="font-headline text-headline-md">No tasks match this filter</h2>
+          <h2 className="font-headline text-headline-md">
+            {isFiltered ? 'No tasks match this filter' : 'No tasks here yet'}
+          </h2>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-md">
-            Clear your search or create a new task.
+            {isFiltered ? 'Clear your search or create a new task.' : 'Create a task to get started.'}
           </p>
           <div className="flex items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setFilterMode('all');
-                setSearchQuery('');
-              }}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
-            >
-              Reset filters
-            </button>
+            {isFiltered && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterMode('all');
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
+              >
+                Reset filters
+              </button>
+            )}
             <button
               type="button"
               onClick={() => openCreateTaskModal('task')}
