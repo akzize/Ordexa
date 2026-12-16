@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
 import { DocBlock, TaskItem } from '@/types/ordexa';
 
@@ -29,6 +29,39 @@ describe('NotionBlockEditor', () => {
 
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(screen.getByTestId('block-type')).toHaveTextContent('heading1');
+  });
+
+  it('gives long text and line breaks more than one row, in every kind of text block', () => {
+    const long = 'A sentence that is too long for one row, '.repeat(4);
+    const text = 'First line\n\nThird line';
+    const blocks: DocBlock[] = [
+      ...(['heading1', 'heading2', 'paragraph', 'bullet', 'quote', 'callout'] as const).map((type) => ({
+        id: type,
+        type,
+        content: text,
+      })),
+      { id: 'long', type: 'bullet', content: long },
+      { id: 'list', type: 'checklist', content: '', checklistItems: [{ id: 'item', text: long, checked: false }] },
+    ];
+    render(<NotionBlockEditor blocks={blocks} onChange={() => {}} tasks={[]} />);
+
+    const boxes = screen.getAllByRole<HTMLTextAreaElement>('textbox').filter((box) => [text, long].includes(box.value));
+    expect(boxes).toHaveLength(8);
+    for (const box of boxes) {
+      expect(box.rows).toBeGreaterThanOrEqual(3);
+      expect(box).toHaveClass('field-sizing-content');
+    }
+  });
+
+  it('still starts a new list item on Enter', () => {
+    const onChange = vi.fn();
+    render(<NotionBlockEditor blocks={[{ id: 'a', type: 'bullet', content: 'One' }]} onChange={onChange} tasks={[]} />);
+    const notPrevented = fireEvent.keyDown(screen.getByDisplayValue('One'), { key: 'Enter' });
+    expect(notPrevented).toBe(false);
+    expect(onChange.mock.lastCall?.[0]).toMatchObject([
+      { type: 'bullet', content: 'One' },
+      { type: 'bullet', content: '' },
+    ]);
   });
 
   it('toggles checklist item state via shadcn Checkbox', () => {

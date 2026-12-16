@@ -155,6 +155,14 @@ function createEmptyBlock(type: DocBlockType, defaultTaskKey?: string): DocBlock
   };
 }
 
+/**
+ * The boxes grow with their text through `field-sizing-content`. This estimate
+ * is only used by browsers without it: Safari before 26.2 and Firefox before 152.
+ */
+function rowsFor(text: string, charactersPerRow: number): number {
+  return text.split('\n').reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / charactersPerRow)), 0);
+}
+
 export function NotionBlockEditor({
   blocks,
   onChange,
@@ -171,7 +179,7 @@ export function NotionBlockEditor({
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
 
   const inputRefs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({});
-  const checklistInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const checklistInputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const slashSearchRef = useRef<HTMLInputElement | null>(null);
   const slashMenuListRef = useRef<HTMLDivElement | null>(null);
   const prevSignalRef = useRef(externalSlashSignal);
@@ -820,16 +828,16 @@ export function NotionBlockEditor({
               >
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0">
-                  <Input variant="inline"
+                  <Textarea variant="inline"
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
-                    type="text"
+                    rows={rowsFor(block.content, 50)}
                     value={block.content}
                     placeholder={block.type === 'heading1' ? 'Heading 1' : 'Heading 2'}
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className={`w-full bg-transparent border-0 focus-visible:outline-none text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/45 dark:placeholder:text-dark-on-surface-muted/45 ${
+                    className={`w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/45 dark:placeholder:text-dark-on-surface-muted/45 ${
                       block.type === 'heading1' ? 'font-display text-headline-lg' : 'font-headline text-headline-md'
                     }`}
                   />
@@ -856,12 +864,12 @@ export function NotionBlockEditor({
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
-                    rows={Math.max(1, Math.ceil(Math.max(1, block.content.length) / 76))}
+                    rows={rowsFor(block.content, 76)}
                     value={block.content}
                     placeholder="Type '/' for commands, or start writing..."
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50"
+                    className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>
@@ -884,16 +892,16 @@ export function NotionBlockEditor({
                 <div className="relative flex-1 min-w-0 flex items-start gap-2.5 pl-1">
                   <span className="mt-2.5 w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" />
                   <div className="relative flex-1 min-w-0">
-                    <Input variant="inline"
+                    <Textarea variant="inline"
                       ref={(el) => {
                         inputRefs.current[block.id] = el;
                       }}
-                      type="text"
+                      rows={rowsFor(block.content, 72)}
                       value={block.content}
                       placeholder="List item (press Enter for next, '/' for blocks)"
                       onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                       onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                      className="w-full bg-transparent border-0 focus-visible:outline-none font-body text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50 py-0.5"
+                      className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50 py-0.5"
                     />
                     {renderSlashMenu(block.id)}
                   </div>
@@ -919,12 +927,12 @@ export function NotionBlockEditor({
                     ref={(el) => {
                       inputRefs.current[block.id] = el;
                     }}
-                    rows={Math.max(1, Math.ceil(Math.max(1, block.content.length) / 68))}
+                    rows={rowsFor(block.content, 68)}
                     value={block.content}
                     placeholder="Empty quote..."
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
-                    className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-lg italic text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50"
+                    className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg italic text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>
@@ -958,11 +966,11 @@ export function NotionBlockEditor({
                       ref={(el) => {
                         inputRefs.current[block.id] = el;
                       }}
-                      rows={Math.max(2, Math.ceil(Math.max(1, block.content.length) / 68))}
+                      rows={Math.max(2, rowsFor(block.content, 68))}
                       value={block.content}
                       placeholder="Write a callout note..."
                       onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                      className="w-full resize-none bg-transparent border-0 focus-visible:outline-none font-body text-body-md text-on-sky-container dark:text-dark-on-surface placeholder:text-on-sky-container/50 dark:placeholder:text-dark-on-surface-muted/50"
+                      className="w-full min-h-[2lh] resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-md text-on-sky-container dark:text-dark-on-surface placeholder:text-on-sky-container/50 dark:placeholder:text-dark-on-surface-muted/50"
                     />
                   </div>
                   <button
@@ -986,8 +994,9 @@ export function NotionBlockEditor({
                 {renderBlockGutter(block, idx)}
                 <div className="relative flex-1 min-w-0 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 flex flex-col gap-2">
                   {items.map((item, itemIdx) => (
-                    <div key={item.id} className="flex items-center gap-2.5">
+                    <div key={item.id} className="flex items-start gap-2.5">
                       <Checkbox
+                        className="mt-0.5"
                         checked={item.checked}
                         onCheckedChange={() => {
                           const nextItems = items.map((it) =>
@@ -997,11 +1006,11 @@ export function NotionBlockEditor({
                         }}
                         aria-label={`Toggle ${item.text || 'to-do item'}`}
                       />
-                      <Input variant="inline"
+                      <Textarea variant="inline"
                         ref={(el) => {
                           checklistInputRefs.current[item.id] = el;
                         }}
-                        type="text"
+                        rows={rowsFor(item.text, 68)}
                         value={item.text}
                         placeholder="To-do item"
                         onChange={(e) => {
@@ -1026,7 +1035,7 @@ export function NotionBlockEditor({
                             if (prevItem) setPendingFocusId(prevItem.id);
                           }
                         }}
-                        className={`flex-1 bg-transparent border-0 focus-visible:outline-none font-body text-body-md ${
+                        className={`flex-1 resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-md ${
                           item.checked
                             ? 'text-light-on-surface-muted dark:text-dark-on-surface-muted line-through'
                             : 'text-light-on-surface dark:text-dark-on-surface'
@@ -1117,7 +1126,7 @@ export function NotionBlockEditor({
                     value={block.content}
                     placeholder="// Write or paste code snippet..."
                     onChange={(e) => updateBlock(block.id, { content: e.target.value })}
-                    className="w-full p-4 rounded-xl bg-dark-surface text-dark-on-surface border border-dark-border font-mono text-mono-md leading-relaxed focus-visible:outline-none focus:border-lavender placeholder:text-dark-on-surface-muted/50"
+                    className="w-full min-h-[calc(4lh+2rem)] field-sizing-content p-4 rounded-xl bg-dark-surface text-dark-on-surface border border-dark-border font-mono text-mono-md leading-relaxed focus-visible:outline-none focus:border-lavender placeholder:text-dark-on-surface-muted/50"
                   />
                   {renderSlashMenu(block.id)}
                 </div>
