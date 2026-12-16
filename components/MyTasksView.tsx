@@ -52,37 +52,29 @@ function MyTasksContent() {
 
   if (initialFilterParam !== prevFilterParam) {
     setPrevFilterParam(initialFilterParam);
-    if (initialFilterParam === 'bugs') {
-      setFilterMode('bugs');
-    }
+    setFilterMode(initialFilterParam === 'bugs' ? 'bugs' : 'all');
   }
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
-  const counts = useMemo(() => {
-    const open = tasks.filter((t) => t.status !== 'done');
+  const { groups, openCount } = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const all = q ? tasks.filter((t) => t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q)) : tasks;
+    const open = all.filter((t) => t.status !== 'done');
     return {
-      all: tasks.length,
       openCount: open.length,
-      today: tasks.filter((t) => isDueToday(t) && t.status !== 'done').length,
-      inProgress: tasks.filter((t) => t.status === 'in-progress').length,
-      inReview: tasks.filter((t) => t.status === 'in-review').length,
-      bugs: tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length,
+      groups: {
+        all,
+        today: open.filter(isDueToday),
+        'in-progress': open.filter((t) => t.status === 'in-progress'),
+        'in-review': open.filter((t) => t.status === 'in-review'),
+        bugs: open.filter((t) => t.kind === 'bug'),
+      },
     };
-  }, [tasks]);
+  }, [tasks, searchQuery]);
 
   const filteredTasks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = tasks.filter((t) => {
-      if (q && !t.title.toLowerCase().includes(q) && !t.key.toLowerCase().includes(q)) return false;
-      if (filterMode === 'today') return isDueToday(t);
-      if (filterMode === 'in-progress') return t.status === 'in-progress';
-      if (filterMode === 'in-review') return t.status === 'in-review';
-      if (filterMode === 'bugs') return t.kind === 'bug';
-      return true;
-    });
-
-    return [...list].sort((a, b) => {
+    return [...groups[filterMode]].sort((a, b) => {
       if (sortMode === 'priority') {
         return (PRIORITY_WEIGHT[a.priority] ?? 9) - (PRIORITY_WEIGHT[b.priority] ?? 9);
       }
@@ -92,7 +84,7 @@ function MyTasksContent() {
       }
       return compareDueDates(a, b);
     });
-  }, [tasks, projectsById, searchQuery, filterMode, sortMode]);
+  }, [groups, projectsById, filterMode, sortMode]);
 
   const kanbanColumns: { id: TaskStatus; title: string; titleTone: string; countTone: string }[] = [
     {
@@ -132,7 +124,7 @@ function MyTasksContent() {
                 My tasks
               </h1>
               <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">
-                {counts.openCount} open · {counts.today} due today
+                {openCount} open · {groups.today.length} due today
               </span>
             </div>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -182,24 +174,25 @@ function MyTasksContent() {
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Task filters">
             {(
               [
-                { id: 'all', label: `All (${counts.all})` },
-                { id: 'today', label: `Due today (${counts.today})` },
-                { id: 'in-progress', label: `In progress (${counts.inProgress})` },
-                { id: 'in-review', label: `In review (${counts.inReview})` },
-                { id: 'bugs', label: `Bugs (${counts.bugs})` },
+                { id: 'all', label: 'All' },
+                { id: 'today', label: 'Due today' },
+                { id: 'in-progress', label: 'In progress' },
+                { id: 'in-review', label: 'In review' },
+                { id: 'bugs', label: 'Bugs' },
               ] as { id: FilterMode; label: string }[]
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterMode(tab.id)}
+                aria-pressed={filterMode === tab.id}
                 className={`px-3 py-1.5 rounded-lg font-label text-label-md whitespace-nowrap transition-colors ${
                   filterMode === tab.id
                     ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
                     : 'bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
                 }`}
               >
-                {tab.label}
+                {tab.label} ({groups[tab.id].length})
               </button>
             ))}
           </div>

@@ -17,7 +17,7 @@ import { apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type
 vi.mock('next/navigation', () => ({
   usePathname: () => '/tasks',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const LIST = 'GET /api/workspaces/1/tasks';
@@ -352,6 +352,64 @@ describe('creating a task', () => {
       assignee_id: 1,
     });
     expect(now().app.activities[0]).toMatchObject({ actionPrefix: 'Sam created', highlight: 'WEB-4' });
+  });
+});
+
+describe('task filters', () => {
+  const sample = () => {
+    const bug = { kind: 'bug', due_date: toDateString(new Date()) };
+    return {
+      ...TWO_WORKSPACES,
+      [LIST]: taskPage([apiTask(1, 'WEB-1', bug), apiTask(2, 'WEB-2', bug), apiTask(3, 'WEB-3')]),
+    };
+  };
+
+  it('keeps completed bugs in All and restores them to both open filters on reopening', async () => {
+    await open(sample(), <MyTasksView />);
+    fireEvent.click(screen.getByText('Due today (2)'));
+    fireEvent.click(screen.getAllByLabelText('Complete WEB-1')[0]);
+    expect(screen.queryByText('Task 1')).toBeNull();
+    expect(screen.getByText('Due today (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bugs (1)'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+    expect(screen.queryByText('Task 1')).toBeNull();
+    expect(screen.getByText('Task 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('All (3)'));
+    expect(screen.getByText('Task 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+    fireEvent.click(screen.getAllByLabelText('Complete WEB-1')[0]);
+    expect(screen.getByText('Due today (2)')).toBeInTheDocument();
+    expect(screen.getByText('Bugs (2)')).toBeInTheDocument();
+  });
+
+  it('counts search matches by title and key across filters', async () => {
+    await open(sample(), <MyTasksView />);
+    const search = screen.getByPlaceholderText('Search tasks...');
+    fireEvent.change(search, { target: { value: ' task 2 ' } });
+    expect(screen.getByText('All (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bugs (1)'));
+    fireEvent.change(search, { target: { value: 'web-3' } });
+    expect(screen.getByText('Bugs (0)')).toBeInTheDocument();
+    expect(screen.getByText('Due today (0)')).toBeInTheDocument();
+    expect(screen.getByText('No tasks match this filter')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('All (1)'));
+    expect(screen.getAllByText('Task 3').length).toBeGreaterThan(0);
+  });
+
+  it('returns to All when navigation removes the bugs parameter', async () => {
+    mockApi(sample());
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', '/tasks?filter=bugs');
+      const view = render(<MyTasksView />, { wrapper: AppProviders });
+      await screen.findByText('Bugs (2)');
+      expect(screen.queryByText('Task 3')).toBeNull();
+      window.history.replaceState(null, '', '/tasks');
+      view.rerender(<MyTasksView />);
+      expect(screen.getAllByText('Task 3').length).toBeGreaterThan(0);
+    } finally {
+      window.history.replaceState(null, '', original);
+    }
   });
 });
 
