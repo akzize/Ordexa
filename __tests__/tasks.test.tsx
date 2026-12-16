@@ -17,7 +17,7 @@ import { apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type
 vi.mock('next/navigation', () => ({
   usePathname: () => '/tasks',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const LIST = 'GET /api/workspaces/1/tasks';
@@ -317,8 +317,63 @@ describe('the task drawer', () => {
   });
 });
 
+describe('changing the due date', () => {
+  it('keeps the date when the selected day is picked again, and clears it only on request', async () => {
+    const dueDate = '2026-12-16';
+    const { now, bodies } = await open(
+      {
+        ...TWO_WORKSPACES,
+        [LIST]: taskPage([apiTask(1, 'WEB-1', { due_date: dueDate })]),
+        [TASK]: withDetails({ due_date: dueDate }),
+        [PATCH]: [ok(apiTask(1, 'WEB-1', { due_date: dueDate })), ok(apiTask(1, 'WEB-1'))],
+      },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    const trigger = await screen.findByLabelText('Due date');
+
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('button', { name: /December 16th, 2026/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose a date' })).toBeNull());
+    expect(now().tasks[0].dueDate).toBe(dueDate);
+    expect(trigger).toHaveTextContent('Dec 16, 2026');
+    expect(bodies(PATCH)).not.toContainEqual({ due_date: null });
+
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear date' }));
+    await waitFor(() => expect(bodies(PATCH)).toContainEqual({ due_date: null }));
+    expect(trigger).toHaveTextContent('Pick a date');
+  });
+});
+
 describe('creating a task', () => {
   const POST = 'POST /api/workspaces/1/tasks';
+
+  it('submits the day selected in the calendar as a local date string', async () => {
+    const { now, bodies } = await open(
+      { ...TWO_WORKSPACES, [POST]: ok(apiTask(4, 'WEB-4')) },
+      <CreateTaskDialog />
+    );
+    act(() => now().app.openCreateTaskModal('task'));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Scheduled task' } });
+    const dateTrigger = screen.getByLabelText('Due date (optional)');
+    fireEvent.click(dateTrigger);
+    const picker = await screen.findByRole('dialog', { name: 'Choose a date' });
+    fireEvent.keyDown(picker, { key: 'Escape' });
+    await waitFor(() => expect(picker).not.toBeInTheDocument());
+    expect(dateTrigger).toBeInTheDocument();
+
+    fireEvent.click(dateTrigger);
+    const selectedDate = new Date();
+    const day = selectedDate.getDate() === 1 ? 2 : 1;
+    selectedDate.setDate(day);
+    const label = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(selectedDate);
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`${label} ${day === 1 ? '1st' : '2nd'}`, 'i') }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => expect(bodies(POST)).toEqual([
+      expect.objectContaining({ due_date: toDateString(selectedDate) }),
+    ]));
+  });
 
   it('keeps the form open after a failure, then adds the task', async () => {
     const { now, bodies } = await open(
@@ -334,9 +389,15 @@ describe('creating a task', () => {
     act(() => now().app.openCreateTaskModal('task'));
     const title = await screen.findByLabelText('Title');
     fireEvent.change(title, { target: { value: 'New' } });
-    fireEvent.change(screen.getByLabelText('Due date (optional)'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
+    fireEvent.click(screen.getByLabelText('Due date (optional)'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear date' }));
+    await waitFor(() => expect(screen.getByLabelText('Due date (optional)')).toHaveFocus());
+    const submit = screen.getByRole('button', { name: 'Create task' });
+    submit.focus();
+    fireEvent.click(submit);
     await waitFor(() => expect(title).toHaveAccessibleDescription('The title field is required.'));
+    expect(title).toHaveFocus();
+    expect(title).toBeInvalid();
     expect(title).toHaveValue('New');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create task' }));
@@ -352,6 +413,64 @@ describe('creating a task', () => {
       assignee_id: 1,
     });
     expect(now().app.activities[0]).toMatchObject({ actionPrefix: 'Sam created', highlight: 'WEB-4' });
+  });
+});
+
+describe('task filters', () => {
+  const sample = () => {
+    const bug = { kind: 'bug', due_date: toDateString(new Date()) };
+    return {
+      ...TWO_WORKSPACES,
+      [LIST]: taskPage([apiTask(1, 'WEB-1', bug), apiTask(2, 'WEB-2', bug), apiTask(3, 'WEB-3')]),
+    };
+  };
+
+  it('keeps completed bugs in All and restores them to both open filters on reopening', async () => {
+    await open(sample(), <MyTasksView />);
+    fireEvent.click(screen.getByText('Due today (2)'));
+    fireEvent.click(screen.getAllByLabelText('Complete WEB-1')[0]);
+    expect(screen.queryByText('Task 1')).toBeNull();
+    expect(screen.getByText('Due today (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bugs (1)'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+    expect(screen.queryByText('Task 1')).toBeNull();
+    expect(screen.getByText('Task 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('All (3)'));
+    expect(screen.getByText('Task 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'List' }));
+    fireEvent.click(screen.getAllByLabelText('Complete WEB-1')[0]);
+    expect(screen.getByText('Due today (2)')).toBeInTheDocument();
+    expect(screen.getByText('Bugs (2)')).toBeInTheDocument();
+  });
+
+  it('counts search matches by title and key across filters', async () => {
+    await open(sample(), <MyTasksView />);
+    const search = screen.getByPlaceholderText('Search tasks...');
+    fireEvent.change(search, { target: { value: ' task 2 ' } });
+    expect(screen.getByText('All (1)')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bugs (1)'));
+    fireEvent.change(search, { target: { value: 'web-3' } });
+    expect(screen.getByText('Bugs (0)')).toBeInTheDocument();
+    expect(screen.getByText('Due today (0)')).toBeInTheDocument();
+    expect(screen.getByText('No tasks match this filter')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('All (1)'));
+    expect(screen.getAllByText('Task 3').length).toBeGreaterThan(0);
+  });
+
+  it('returns to All when navigation removes the bugs parameter', async () => {
+    mockApi(sample());
+    const original = window.location.href;
+    try {
+      window.history.replaceState(null, '', '/tasks?filter=bugs');
+      const view = render(<MyTasksView />, { wrapper: AppProviders });
+      await screen.findByText('Bugs (2)');
+      expect(screen.queryByText('Task 3')).toBeNull();
+      window.history.replaceState(null, '', '/tasks');
+      view.rerender(<MyTasksView />);
+      expect(screen.getAllByText('Task 3').length).toBeGreaterThan(0);
+    } finally {
+      window.history.replaceState(null, '', original);
+    }
   });
 });
 

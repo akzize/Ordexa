@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from './button';
 
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
@@ -17,7 +18,7 @@ const SheetOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-40 bg-light-on-surface/30 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'fixed inset-0 z-40 bg-overlay backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
       className
     )}
     {...props}
@@ -37,7 +38,7 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-y-0 z-50 flex flex-col justify-between w-full max-w-md bg-light-surface dark:bg-dark-surface border-light-border dark:border-dark-border shadow-2xl p-6 overflow-y-auto text-light-on-surface dark:text-dark-on-surface transition ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-250',
+        'fixed inset-y-0 z-50 flex flex-col justify-between w-full max-w-md bg-surface border-border shadow-2xl p-5 overflow-y-auto text-foreground transition ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-200',
         side === 'right'
           ? 'right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right'
           : 'left-0 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
@@ -49,7 +50,7 @@ const SheetContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close
           aria-label="Close drawer"
-          className="absolute right-4 top-4 w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
+          className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'absolute right-3 top-3' })}
         >
           <X className="w-4 h-4" />
         </DialogPrimitive.Close>
@@ -65,7 +66,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface', className)}
+    className={cn('font-headline text-headline-md text-foreground', className)}
     {...props}
   />
 ));
@@ -77,7 +78,7 @@ const SheetDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted', className)}
+    className={cn('font-body text-body-sm text-muted-foreground', className)}
     {...props}
   />
 ));

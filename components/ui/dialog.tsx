@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from './button';
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -17,7 +18,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      'fixed inset-0 z-50 bg-light-on-surface/40 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'fixed inset-0 z-50 bg-overlay backdrop-blur-[1px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
       className
     )}
     {...props}
@@ -34,7 +35,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-md translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 text-light-on-surface dark:text-dark-on-surface shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+        'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain max-w-md translate-x-[-50%] translate-y-[-50%] gap-5 rounded-xl border border-border bg-surface p-5 text-foreground shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
         className
       )}
       {...props}
@@ -43,7 +44,7 @@ const DialogContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close
           aria-label="Close modal"
-          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors focus:outline-none focus:ring-2 focus:ring-lavender/40"
+          className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'absolute right-3 top-3' })}
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>
@@ -61,7 +62,7 @@ DialogHeader.displayName = 'DialogHeader';
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border',
+      'flex items-center justify-end gap-2 pt-3 border-t border-border',
       className
     )}
     {...props}
@@ -75,7 +76,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface', className)}
+    className={cn('font-headline text-headline-md text-foreground', className)}
     {...props}
   />
 ));
@@ -87,7 +88,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted', className)}
+    className={cn('font-body text-body-sm text-muted-foreground', className)}
     {...props}
   />
 ));

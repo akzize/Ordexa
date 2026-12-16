@@ -2,14 +2,15 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { fieldStyles, inlineFieldStyles } from './field-styles';
 
-const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
-  ({ className, ...props }, ref) => {
+const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'> & { variant?: 'default' | 'inline' }>(
+  ({ className, variant = 'default', ...props }, ref) => {
     return (
       <textarea
         ref={ref}
         className={cn(
-          'appearance-none flex w-full rounded-lg border border-light-border dark:border-dark-border bg-light-background dark:bg-dark-background px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface shadow-xs transition-colors placeholder:text-light-on-surface-muted/70 dark:placeholder:text-dark-on-surface-muted/70 hover:border-lavender/70 focus:outline-none focus:ring-2 focus:ring-lavender/35 focus:border-lavender disabled:cursor-not-allowed disabled:opacity-50',
+          variant === 'inline' ? inlineFieldStyles : cn(fieldStyles, 'w-full py-2'),
           className
         )}
         {...props}

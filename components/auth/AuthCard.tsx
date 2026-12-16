@@ -47,7 +47,7 @@ export const AUTH_LINK_CLASS = 'font-semibold text-light-primary dark:text-dark-
 export function FormMessage({ tone, children }: { tone: 'error' | 'success'; children: React.ReactNode }) {
   const toneClass =
     tone === 'error'
-      ? 'bg-coral-container text-on-coral-container'
+      ? 'bg-destructive/10 text-destructive'
       : 'bg-mint-container text-on-mint-container';
   return (
     <p role={tone === 'error' ? 'alert' : 'status'} className={`px-3 py-2.5 rounded-lg font-body text-body-md ${toneClass}`}>

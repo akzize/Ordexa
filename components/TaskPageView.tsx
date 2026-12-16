@@ -27,6 +27,7 @@ import {
   useTextForm,
 } from '@/components/TaskParts';
 import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
 import { StyledSelect } from '@/components/ui/select';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
 
@@ -172,14 +173,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
 
         {/* Editable Task Title */}
         <header>
-          <input
+          <Input variant="inline"
             type="text"
             value={task.title}
             maxLength={500}
             onChange={(e) => updateTask(task.key, { title: e.target.value })}
             aria-label="Task title"
             placeholder="Untitled task"
-            className="w-full bg-transparent border-0 focus:outline-none font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
+            className="w-full bg-transparent border-0 font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
           />
         </header>
 
@@ -266,11 +267,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
               <Calendar className="w-3.5 h-3.5" />
               <span>Due</span>
             </span>
-            <Input
-              type="date"
-              value={task.dueDate ?? ''}
-              onChange={(e) => updateTask(task.key, { dueDate: e.target.value || null })}
-              className="w-36 h-8 px-2 py-1 bg-light-surface-container dark:bg-dark-surface-container font-mono text-mono-sm"
+            <DatePicker
+              aria-label="Due date"
+              value={task.dueDate}
+              onValueChange={(dueDate) => updateTask(task.key, { dueDate })}
+              className="w-36 h-8"
             />
           </label>
 
@@ -332,11 +333,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                   onSubmit={subtaskForm.onSubmit}
                   className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  <input
+                  <Input variant="inline"
                     {...subtaskForm.input}
                     aria-label="New subtask"
                     placeholder="Add a subtask..."
-                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                    className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
                     type="submit"
@@ -367,11 +368,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                   onSubmit={commentForm.onSubmit}
                   className="flex items-center gap-2 pt-1 border-t border-light-border/60 dark:border-dark-border/60"
                 >
-                  <input
+                  <Input variant="inline"
                     {...commentForm.input}
                     aria-label="Comment"
                     placeholder="Write a comment..."
-                    className="flex-1 bg-transparent border-0 focus:outline-none font-body text-body-sm py-1"
+                    className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
                     type="submit"

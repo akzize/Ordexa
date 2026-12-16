@@ -209,7 +209,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         }
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && !e.defaultPrevented) {
         setCommandPaletteOpen(false);
         setSelectedTaskKey(null);
         setCreateTaskModalOpen(false);

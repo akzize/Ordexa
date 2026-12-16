@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/input';
+
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -985,13 +987,14 @@ export function AppShell({ children }: AppShellProps) {
           <DialogTitle className="sr-only">Command palette</DialogTitle>
           <div className="flex items-center gap-2.5 px-4 py-3 border-b border-light-border dark:border-dark-border">
             <Search className="w-5 h-5 text-light-primary dark:text-dark-primary shrink-0" />
-            <input
+            <Input variant="inline"
               type="text"
               autoFocus
               value={commandQuery}
               onChange={(e) => setCommandQuery(e.target.value)}
+              aria-label="Search commands, projects, tasks, and docs"
               placeholder="Type a command or search projects, tasks, docs..."
-              className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted"
+              className="w-full bg-transparent border-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted"
             />
             <button
               type="button"
