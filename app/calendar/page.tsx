@@ -4,6 +4,15 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Input } from '@/components/ui/input';
+import { StyledSelect } from '@/components/ui/select';
+
+const timeOptions = (count: number) => Array.from({ length: count }, (_, index) => {
+  const time = String(index).padStart(2, '0');
+  return { value: time, label: time };
+});
+
+const hours = [{ value: 'none', label: 'No time' }, ...timeOptions(24)];
+const minutes = timeOptions(60);
 
 export default function CalendarPage() {
   const { calendarEvents, addCalendarEvent } = useOrdexa();
@@ -11,6 +20,7 @@ export default function CalendarPage() {
   const [selectedDay, setSelectedDay] = useState(1);
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('10:00');
+  const [hour = 'none', minute = '00'] = newTime ? newTime.split(':') : [];
 
   const calDate = new Date(2026, 11 + monthOffset, 1);
   const year = calDate.getFullYear();
@@ -150,16 +160,25 @@ export default function CalendarPage() {
               placeholder="Add event title..."
               className="text-body-sm"
             />
-            <div className="flex items-center gap-2">
-              <Input
-                type="time"
-                value={newTime}
-                onChange={(e) => setNewTime(e.target.value)}
-                className="w-32 font-mono text-mono-sm"
+            <div className="flex flex-wrap items-center gap-2">
+              <StyledSelect
+                ariaLabel="Event hour"
+                options={hours}
+                value={hour}
+                onValueChange={(nextHour) => setNewTime(nextHour === 'none' ? '' : `${nextHour}:${minute}`)}
+                className="w-28 tabular-nums"
+              />
+              <StyledSelect
+                ariaLabel="Event minute"
+                options={minutes}
+                value={minute}
+                onValueChange={(nextMinute) => setNewTime(`${hour}:${nextMinute}`)}
+                disabled={hour === 'none'}
+                className="w-18 tabular-nums"
               />
               <button
                 type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add event</span>

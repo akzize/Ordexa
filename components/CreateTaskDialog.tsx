@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Bug, CheckCircle2 } from 'lucide-react';
+import { ApiDateField } from '@/components/ApiDateField';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -60,6 +61,7 @@ function CreateTaskForm() {
   const { createTask } = useTasks();
   const [projectId, setProjectId] = useState(projects[0].id);
   const [priority, setPriority] = useState<TaskPriority>('Medium');
+  const [dueDate, setDueDate] = useState<string | null>(todayString);
   const isBug = kind === 'bug';
 
   return (
@@ -118,12 +120,11 @@ function CreateTaskForm() {
               />
             </div>
           </div>
-          <ApiField
+          <ApiDateField
             label="Due date (optional)"
             name="due_date"
-            type="date"
-            required={false}
-            defaultValue={todayString()}
+            value={dueDate}
+            onValueChange={setDueDate}
             error={errors.due_date}
           />
           <label className="flex flex-col gap-1.5">
