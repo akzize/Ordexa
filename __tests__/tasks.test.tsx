@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateTaskDialog } from '@/components/CreateTaskDialog';
 import { MyTasksView } from '@/components/MyTasksView';
+import { RoutePageViewport, RouteTransitionProvider } from '@/components/RouteTransitionManager';
 import { TaskDrawer } from '@/components/TaskDrawer';
 import { TaskPageView } from '@/components/TaskPageView';
 import { TaskSaveStatus } from '@/components/TaskParts';
@@ -413,6 +414,21 @@ describe('creating a task', () => {
       assignee_id: 1,
     });
     expect(now().app.activities[0]).toMatchObject({ actionPrefix: 'Sam created', highlight: 'WEB-4' });
+  });
+});
+
+describe('navigation', () => {
+  it('shows the loading overlay on Back only when the page itself changes', () => {
+    render(<RouteTransitionProvider><RoutePageViewport>Page</RoutePageViewport></RouteTransitionProvider>);
+    const goBackTo = (href: string) => {
+      window.history.replaceState(null, '', href);
+      fireEvent.popState(window);
+    };
+
+    goBackTo('/tasks?project=10');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    goBackTo('/docs');
+    expect(screen.getByRole('status', { name: 'Loading Documentation' })).toBeInTheDocument();
   });
 });
 

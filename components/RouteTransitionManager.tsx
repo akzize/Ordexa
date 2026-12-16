@@ -68,6 +68,13 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
     }
   }, []);
 
+  const stopTransition = useCallback(() => {
+    clearTimers();
+    startedAtRef.current = 0;
+    setPhase('idle');
+    setProgress(0);
+  }, [clearTimers]);
+
   const beginTransition = useCallback(
     (targetPath: string) => {
       clearTimers();
@@ -84,14 +91,9 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
         });
       }, 120);
 
-      safetyTimerRef.current = window.setTimeout(() => {
-        clearTimers();
-        startedAtRef.current = 0;
-        setPhase('idle');
-        setProgress(0);
-      }, 4500);
+      safetyTimerRef.current = window.setTimeout(stopTransition, 4500);
     },
-    [clearTimers]
+    [clearTimers, stopTransition]
   );
 
   // Detect internal link clicks, programmatic router.push events, and browser history back/forward
@@ -147,6 +149,11 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
     };
 
     const handlePopState = () => {
+      // Only the query changed (such as ?project=), so no new pathname will come to end the transition.
+      if (window.location.pathname === prevPathnameRef.current) {
+        stopTransition();
+        return;
+      }
       beginTransition(window.location.pathname);
     };
 
@@ -159,7 +166,7 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
       window.removeEventListener(ROUTE_START_EVENT, handleProgrammaticStart);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [beginTransition]);
+  }, [beginTransition, stopTransition]);
 
   // Complete loading transition whenever Next.js commits the new pathname
   useEffect(() => {
