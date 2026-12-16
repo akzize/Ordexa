@@ -176,3 +176,7 @@ export function timeLabel(timestamp: string): string {
   if (minutes < 60) return `${minutes} min ago`;
   return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
+
+export function projectTasksHref(projectId: string): string {
+  return `/tasks?${new URLSearchParams({ project: projectId })}`;
+}

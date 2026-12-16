@@ -1,6 +1,8 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShell } from '@/components/AppShell';
+import { CommandPalette } from '@/components/CommandPalette';
 import { CreateTaskDialog } from '@/components/CreateTaskDialog';
 import { MyTasksView } from '@/components/MyTasksView';
 import { RoutePageViewport, RouteTransitionProvider } from '@/components/RouteTransitionManager';
@@ -13,11 +15,13 @@ import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { compareDueDates, dueLabel, toDateString } from '@/lib/tasks';
 import type { TaskItem } from '@/types/ordexa';
-import { apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type Answer } from './helpers';
+import { apiProject, apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type Answer } from './helpers';
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/tasks',
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => router,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
@@ -63,6 +67,9 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.history.replaceState(null, '', '/tasks');
+  router.push.mockClear();
+  router.replace.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
@@ -418,6 +425,51 @@ describe('creating a task', () => {
 });
 
 describe('navigation', () => {
+  it('opens a matching task with the keyboard and restores focus without leaving the view', async () => {
+    await open(ONE_TASK, <><button>Starting control</button><CommandPalette /><TaskDrawer /></>);
+    const opener = screen.getByRole('button', { name: 'Starting control' });
+    opener.focus();
+    fireEvent.keyDown(opener, { key: 'k', ctrlKey: true });
+    const search = await screen.findByRole('combobox', { name: 'Search commands, projects, tasks, and docs' });
+    expect(search).toHaveFocus();
+
+    fireEvent.change(search, { target: { value: 'web' } });
+    const task = screen.getByRole('option', { name: 'WEB-1: Task 1' });
+    const project = screen.getByRole('option', { name: 'Website' });
+    expect(task).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(project).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(search, { key: 'ArrowUp' });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    const title = await screen.findByLabelText('Task title');
+    fireEvent.keyDown(title, { key: 'Escape' });
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(screen.queryByLabelText('Task title')).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/tasks');
+  });
+
+  it('shows project-scoped tasks and counts without including other projects', async () => {
+    window.history.replaceState(null, '', '/tasks?project=11');
+    await open({
+      ...TWO_WORKSPACES,
+      'GET /api/workspaces/1/projects': ok([apiProject(10, 1, 'Website', 'WEB'), apiProject(11, 1, 'Brand', 'BR')]),
+      [LIST]: taskPage([apiTask(1, 'WEB-1'), apiTask(2, 'BR-2', { project_id: 11 })]),
+    }, <MyTasksView />);
+    expect(screen.getByText('Tasks in Brand.')).toBeInTheDocument();
+    expect(screen.getByText('All (1)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Task 2' })).toBeInTheDocument();
+    expect(screen.queryByText('Task 1')).not.toBeInTheDocument();
+  });
+
+  it('does not fall back to all tasks for a project outside the active workspace', async () => {
+    window.history.replaceState(null, '', '/tasks?project=20');
+    await open(ONE_TASK, <MyTasksView />);
+    expect(screen.getByText('This project is unavailable in the active workspace.')).toBeInTheDocument();
+    expect(screen.getByText('All (0)')).toBeInTheDocument();
+    expect(screen.queryByText('Task 1')).not.toBeInTheDocument();
+  });
+
   it('shows the loading overlay on Back only when the page itself changes', () => {
     render(<RouteTransitionProvider><RoutePageViewport>Page</RoutePageViewport></RouteTransitionProvider>);
     const goBackTo = (href: string) => {
@@ -429,6 +481,57 @@ describe('navigation', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     goBackTo('/docs');
     expect(screen.getByRole('status', { name: 'Loading Documentation' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Website', '/tasks?project=10'],
+    ['New document', '/docs'],
+  ])('closes the open task when the palette goes to %s', async (name, href) => {
+    const { now } = await open(ONE_TASK, <><CommandPalette /><TaskDrawer /></>);
+    act(() => now().app.openTaskDrawer('WEB-1'));
+    const title = await screen.findByLabelText('Task title');
+    fireEvent.keyDown(title, { key: 'k', ctrlKey: true });
+    const search = await screen.findByRole('combobox', { name: /^Search commands/ });
+    fireEvent.change(search, { target: { value: name } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(href, undefined));
+    await waitFor(() => expect(screen.queryByLabelText('Task title')).not.toBeInTheDocument());
+  });
+
+  it('offers to reset filters only when one is set', async () => {
+    await open(TWO_WORKSPACES, <MyTasksView />);
+    expect(screen.getByText('No tasks here yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Bugs (0)'));
+    expect(screen.getByText('No tasks match this filter')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(screen.getByText('No tasks here yet')).toBeInTheDocument();
+  });
+
+  it('marks only the open project as current, and leaves it when the workspace changes', async () => {
+    window.history.replaceState(null, '', '/tasks?project=10');
+    const { now } = await open(ONE_TASK, <AppShell>Page</AppShell>);
+    const sidebar = within(screen.getByRole('complementary', { name: 'Sidebar' }));
+    expect(sidebar.getAllByRole('link', { current: 'page' }).map((link) => link.textContent)).toEqual(['Website']);
+
+    fireEvent.click(sidebar.getByRole('button', { name: 'Switch workspace: Agency' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Studio/ }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tasks', undefined));
+    await waitFor(() => expect(now().ws.activeWorkspace?.name).toBe('Studio'));
+  });
+
+  it('has Sign out in the mobile menu, and returns focus there after Settings', async () => {
+    await open(ONE_TASK, <AppShell>Page</AppShell>);
+    const more = screen.getByRole('button', { name: 'More' });
+    fireEvent.click(more);
+    const menu = within(await screen.findByRole('dialog', { name: 'Workspace navigation' }));
+    expect(menu.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+
+    fireEvent.click(menu.getByRole('button', { name: 'Settings' }));
+    const settings = await screen.findByRole('dialog', { name: 'Workspace settings' });
+    fireEvent.keyDown(settings, { key: 'Escape' });
+    await waitFor(() => expect(more).toHaveFocus());
   });
 });
 
