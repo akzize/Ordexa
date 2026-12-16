@@ -397,7 +397,7 @@ describe('creating a task', () => {
     submit.focus();
     fireEvent.click(submit);
     await waitFor(() => expect(title).toHaveAccessibleDescription('The title field is required.'));
-    expect(title).toHaveFocus();
+    await waitFor(() => expect(title).toHaveFocus());
     expect(title).toBeInvalid();
     expect(title).toHaveValue('New');
 
