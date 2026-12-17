@@ -42,6 +42,7 @@ import { SidebarTooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { CommandPalette } from '@/components/CommandPalette';
 import { MobileNavigation } from '@/components/MobileNavigation';
 import { useT, type Message } from '@/lib/i18n';
+import { currentSocialResult } from '@/lib/social-auth';
 import { projectTasksHref } from '@/lib/tasks';
 import type { ProjectItem } from '@/types/ordexa';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -108,6 +109,11 @@ export function AppShell({ children }: AppShellProps) {
     () => tasks.filter((task) => task.status !== 'done' && task.kind === 'task').length,
     [tasks]
   );
+
+  // Back from connecting GitHub or Google, which starts in the settings. They show how it went.
+  useEffect(() => {
+    if (currentSocialResult()) openSettingsModal();
+  }, [openSettingsModal]);
 
   useEffect(() => {
     if (!notifOpen) return;

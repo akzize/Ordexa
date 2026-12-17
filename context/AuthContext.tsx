@@ -8,6 +8,8 @@ export interface AuthUser {
   name: string;
   email: string;
   avatar_url: string | null;
+  /** The services this person can sign in with, besides a password. */
+  connections: string[];
 }
 
 /** `unavailable` means the server did not answer, so we don't know who this is. */

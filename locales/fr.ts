@@ -149,6 +149,34 @@ export const fr = {
   'Create the first account': 'Créer le premier compte',
   'Signed in as {email}.': 'Compte utilisé : {email}.',
 
+  // Signing in with GitHub or Google
+  'or': 'ou',
+  'Continue with {provider}': 'Continuer avec {provider}',
+  'Something went wrong with {provider}. Try again.': 'Une erreur s’est produite avec {provider}. Réessayez.',
+  "This {provider} account isn't connected to an Ordexa account. If you have one, sign in with your password, then connect {provider} in the settings.":
+    'Ce compte {provider} n’est associé à aucun compte Ordexa. Si vous en avez un, connectez-vous avec votre mot de passe, puis associez {provider} dans les paramètres.',
+  'This invitation is no longer valid. Ask for a new one.':
+    'Cette invitation n’est plus valable. Demandez-en une autre.',
+  'Your {provider} account has no verified email address. Add one there, or choose a password here.':
+    'Votre compte {provider} n’a pas d’adresse e-mail vérifiée. Ajoutez-en une, ou choisissez un mot de passe ici.',
+  'There is already an Ordexa account with this email address. Sign in with your password, then connect {provider} in the settings.':
+    'Un compte Ordexa utilise déjà cette adresse e-mail. Connectez-vous avec votre mot de passe, puis associez {provider} dans les paramètres.',
+  'This {provider} account is already connected to another Ordexa account.':
+    'Ce compte {provider} est déjà associé à un autre compte Ordexa.',
+  '{provider} is connected. You can sign in with it from now on.':
+    '{provider} est associé. Vous pouvez désormais l’utiliser pour vous connecter.',
+  'Sign in with': 'Se connecter avec',
+  'Connected': 'Associé',
+  'Not connected': 'Non associé',
+  'Connect': 'Associer',
+  'Connect {provider}': 'Associer {provider}',
+  'Disconnect': 'Dissocier',
+  'Disconnect {provider}': 'Dissocier {provider}',
+  'Disconnect {provider}?': 'Dissocier {provider} ?',
+  'Disconnecting…': 'Dissociation…',
+  "You won't be able to sign in with {provider} until you connect it again.":
+    'Vous ne pourrez plus vous connecter avec {provider} tant que vous ne l’aurez pas associé de nouveau.',
+
   // Forgotten password
   'Forgot your password?': 'Mot de passe oublié ?',
   "Enter your email and we'll send you a link to choose a new one.":

@@ -63,7 +63,7 @@ export const apiInvitation = (id: number, changes: Record<string, unknown> = {})
   ...changes,
 });
 
-export const SAM = ok({ id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null });
+export const SAM = ok({ id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null, connections: [] });
 
 export const apiWorkspace = (id: number, name: string, role = 'owner') => ({
   id,
