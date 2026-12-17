@@ -177,7 +177,51 @@ Vercel also makes a preview for every pull request. Those open, but nobody can s
 
 **The first account needs no invitation, so anyone who finds the address first can take it.** As soon as the app opens, go to `https://app.yourdomain.com/register` and create yours. After that, new people need an invitation link.
 
-## 6. Check that it works
+## 6. Sign in with GitHub and Google
+
+This step is optional. Each button appears on the sign-in page once its two keys are in the API's `.env`. You can add one service, both, or none.
+
+Who can use them:
+
+- Someone with an account connects GitHub or Google in Settings, under "Sign in with", and can then use it to sign in.
+- A new person still needs an invitation link. On the page that the link opens, they can choose GitHub or Google instead of a password.
+- Anyone else is refused, even with a working GitHub or Google account.
+
+Ordexa never connects an account by its email address. Someone whose GitHub email already has an Ordexa account must sign in with their password and connect GitHub in the settings.
+
+### GitHub
+
+1. On GitHub, open Settings → Developer settings → OAuth Apps → New OAuth App. This is an OAuth App, not a GitHub App: the GitHub App for repos comes later, and is separate.
+2. Fill in:
+   - Application name: `Ordexa`
+   - Homepage URL: `https://app.yourdomain.com`
+   - Authorization callback URL: `https://api.yourdomain.com/api/auth/github/callback`
+3. Create it, then choose "Generate a new client secret". GitHub shows the secret only once.
+
+### Google
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project for Ordexa.
+2. Open Google Auth Platform and fill in Branding: the app name, a support email address, and `yourdomain.com` as an authorized domain. Don't upload a logo, because a logo has to be reviewed by Google first.
+3. Under Audience, choose External, then "Publish app". While the app is in testing, only the people listed as test users can sign in.
+4. Under Clients, create a client of the type "Web application", with this authorized redirect URI: `https://api.yourdomain.com/api/auth/google/callback`. Leave "Authorized JavaScript origins" empty.
+5. Copy the client ID and the client secret.
+
+### Add the keys
+
+Add these lines to `~/ordexa-api/.env`, leaving out a service that you don't use:
+
+```ini
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=''
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=''
+```
+
+Then run `php artisan optimize`. Keep the secrets in the password manager with the rest of `.env`.
+
+To check it, sign in with your password, connect GitHub or Google in Settings, sign out, and sign in with it.
+
+## 7. Check that it works
 
 - [ ] Reload the page. You are still signed in.
 - [ ] Create a workspace, a project and a task. Reload, and the task is still there.
@@ -186,7 +230,7 @@ Vercel also makes a preview for every pull request. Those open, but nobody can s
 - [ ] The second person sees the task after reloading.
 - [ ] Open the app on a phone.
 
-## 7. Nightly backups
+## 8. Nightly backups
 
 Hostinger makes [weekly backups on Premium](https://www.hostinger.com/support/10717644-what-are-the-limits-of-hostinger-hosting-plans/), so you could lose a week of work. Either buy [daily backups](https://www.hostinger.com/support/1665153-how-to-activate-daily-backups/) as an extra, or use this script.
 
@@ -274,6 +318,9 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 | The app calls `localhost:8000` | `NEXT_PUBLIC_API_URL` was missing during the build. Add it and deploy again |
 | No reset email | Look in Resend's log first, then in the API's log |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
+| No GitHub or Google button | Its two keys are missing from `.env`, or `optimize` was not run after adding them |
+| GitHub says the redirect_uri is not associated with the application, or Google shows `redirect_uri_mismatch` | The callback address at GitHub or Google is not exactly the one in step 6. It must start with `APP_URL` |
+| "Something went wrong with GitHub" (or Google) after choosing an account | Usually a wrong secret. The API's log has the details |
 
 ## What the team should know
 

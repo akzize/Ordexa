@@ -3,13 +3,21 @@
 import React from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
+import { SocialResultMessage, SocialSignIn } from '@/components/auth/SocialAuth';
 import { ApiField, ApiForm, NewPasswordFields } from '@/components/ApiForm';
 import { useAuth } from '@/context/AuthContext';
 import { loginPath } from '@/lib/auth-routes';
 import { useT } from '@/lib/i18n';
+import type { SocialResult } from '@/lib/social-auth';
 
 /** Without an invitation, only the very first account can be created. */
-export function RegisterView({ invitation }: { invitation?: string }) {
+export function RegisterView({
+  invitation,
+  socialResult = null,
+}: {
+  invitation?: string;
+  socialResult?: SocialResult | null;
+}) {
   const t = useT();
   const { register } = useAuth();
   const signInHref = loginPath(invitation ? `/invite/${encodeURIComponent(invitation)}` : '/');
@@ -31,6 +39,7 @@ export function RegisterView({ invitation }: { invitation?: string }) {
         </p>
       }
     >
+      <SocialResultMessage result={socialResult} />
       <ApiForm
         fields={['name', 'email', 'password']}
         submitLabel={t('Create account')}
@@ -53,6 +62,7 @@ export function RegisterView({ invitation }: { invitation?: string }) {
           </>
         )}
       </ApiForm>
+      <SocialSignIn invitation={invitation} />
     </AuthCard>
   );
 }

@@ -3,13 +3,21 @@
 import React from 'react';
 import Link from 'next/link';
 import { AUTH_LINK_CLASS, AuthCard, FormMessage } from '@/components/auth/AuthCard';
+import { SocialResultMessage, SocialSignIn } from '@/components/auth/SocialAuth';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/context/AuthContext';
 import { useT } from '@/lib/i18n';
+import type { SocialResult } from '@/lib/social-auth';
 
 /** After signing in, AuthGate moves on to the page in `?next=`. */
-export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
+export function LoginView({
+  passwordChanged,
+  socialResult = null,
+}: {
+  passwordChanged: boolean;
+  socialResult?: SocialResult | null;
+}) {
   const t = useT();
   const { login } = useAuth();
 
@@ -31,6 +39,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
       {passwordChanged && (
         <FormMessage tone="success">{t('Password changed. Sign in with your new one.')}</FormMessage>
       )}
+      <SocialResultMessage result={socialResult} />
       <ApiForm
         fields={['email', 'password']}
         submitLabel={t('Sign in')}
@@ -72,6 +81,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
           </>
         )}
       </ApiForm>
+      <SocialSignIn />
     </AuthCard>
   );
 }

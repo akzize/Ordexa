@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Trash2, UserMinus } from 'lucide-react';
 import { PersonAvatar } from '@/components/Avatar';
 import { LanguageSelect } from '@/components/LanguageSelect';
+import { ConnectedAccounts } from '@/components/auth/SocialAuth';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { ConfirmDialog, FormDialog, type FormDialogProps } from '@/components/FormDialog';
 import { Button } from '@/components/ui/button';
@@ -195,6 +196,8 @@ export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
         </section>
 
         {activeWorkspace?.role === 'owner' && <InvitePeople />}
+
+        <ConnectedAccounts />
 
         <section className="flex flex-col gap-3 pt-4 border-t border-light-border dark:border-dark-border">
           <div className="flex items-center justify-between gap-3">
