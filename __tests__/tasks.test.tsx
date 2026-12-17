@@ -325,6 +325,128 @@ describe('the task drawer', () => {
   });
 });
 
+describe('deleting a task', () => {
+  const DELETE = 'DELETE /api/workspaces/1/tasks/WEB-1';
+  const confirm = async () => {
+    const dialog = await screen.findByRole('dialog', { name: 'Delete WEB-1?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete task' }));
+    return dialog;
+  };
+
+  it('asks first, then removes it and leaves its page', async () => {
+    const { now, sent } = await open({ ...ONE_TASK, [DELETE]: { status: 204 } }, <TaskPageView taskKey="WEB-1" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await screen.findByText(/“Task 1” will be deleted for everyone/);
+    expect(sent(DELETE)).toEqual([]);
+    await confirm();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tasks', undefined));
+    expect(now().tasks).toEqual([]);
+    expect(now().app.toastMessage).toBe('Deleted WEB-1');
+  });
+
+  it('keeps the task open when it fails, and closes the drawer when it works', async () => {
+    const { now } = await open({ ...ONE_TASK, [DELETE]: ['offline', { status: 204 }] }, <TaskDrawer />);
+    act(() => now().app.openTaskDrawer('WEB-1'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    const dialog = await confirm();
+    expect(await within(dialog).findByText(/Can't reach the server/)).toBeInTheDocument();
+    expect(now().tasks).toHaveLength(1);
+
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Delete task' })).toBeEnabled());
+    await confirm();
+    await waitFor(() => expect(now().app.selectedTaskKey).toBeNull());
+    expect(now().tasks).toEqual([]);
+  });
+
+  it('does not send what was still being typed in it', async () => {
+    const { now, sent } = await open({ ...ONE_TASK, [DELETE]: { status: 204 } });
+    act(() => now().updateTask('WEB-1', { title: 'Typed' }));
+    await act(() => now().deleteTask('WEB-1'));
+    await wait(20_000);
+
+    expect(sent(PATCH)).toEqual([]);
+    // Unsaved text would make the browser ask before closing the page.
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
+  });
+
+  it('counts as done when a teammate was first', async () => {
+    const { now } = await open({ ...ONE_TASK, [DELETE]: { status: 404, body: { message: 'No query results' } } });
+    await act(() => now().deleteTask('WEB-1'));
+    expect(now().tasks).toEqual([]);
+  });
+
+  it('by a teammate is explained when a change can no longer be saved', async () => {
+    const { now } = await open({ ...ONE_TASK, [PATCH]: { status: 404, body: { message: 'No query results for model' } } });
+    act(() => now().updateTask('WEB-1', { priority: 'High' }));
+    await waitFor(() =>
+      expect(now().app.toastMessage).toBe('Change undone. It was deleted, or you no longer have access to it.')
+    );
+  });
+});
+
+describe('comments', () => {
+  const COMMENT = '/api/workspaces/1/tasks/WEB-1/comments';
+  const mine = { id: 7, body: 'First line\nSecond', author: { id: 1, name: 'Sam Reed' }, created_at: '2026-12-01T10:00:00Z' };
+  const theirs = { ...mine, id: 8, body: 'From Olive', author: { id: 2, name: 'Olive Hart' } };
+  const answers = { ...ONE_TASK, [TASK]: withDetails({ comments: [mine, theirs] }) };
+
+  it('can be edited by their author, and stay open when saving fails', async () => {
+    const { bodies } = await open(
+      { ...answers, [`PATCH ${COMMENT}/7`]: [{ status: 500 }, ok({ ...mine, body: 'Better' })] },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    // Only Sam's own comment has an edit button.
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit comment' }));
+    const field = screen.getByLabelText('Edit comment');
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('First line\nSecond');
+
+    fireEvent.change(field, { target: { value: 'Better' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/went wrong on the server/)).toBeInTheDocument();
+    expect(field).toHaveValue('Better');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Better', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit comment' })).toHaveFocus();
+    expect(bodies(`PATCH ${COMMENT}/7`)[1]).toEqual({ body: 'Better' });
+  });
+
+  it('can be deleted by an owner, after asking', async () => {
+    const { sent } = await open(
+      { ...answers, [`DELETE ${COMMENT}/8`]: { status: 204 } },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    const [, button] = await screen.findAllByRole('button', { name: 'Delete comment' });
+    button.focus();
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Delete this comment?' });
+    expect(sent(`DELETE ${COMMENT}/8`)).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete comment' }));
+
+    await waitFor(() => expect(screen.queryByText('From Olive')).not.toBeInTheDocument());
+    expect(screen.getByText('Comments (1)')).toBeInTheDocument();
+    // Its button is gone, so the focus goes to the first one that is left.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit comment' })).toHaveFocus());
+  });
+
+  it('of other people cannot be changed by a member', async () => {
+    const member = TWO_WORKSPACES['GET /api/workspaces'] as { body: { data: { role: string }[] } };
+    await open(
+      { ...answers, 'GET /api/workspaces': ok(member.body.data.map((w) => ({ ...w, role: 'member' }))) },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    await screen.findByText('From Olive');
+    expect(screen.getAllByRole('button', { name: 'Edit comment' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Delete comment' })).toHaveLength(1);
+  });
+});
+
 describe('changing the due date', () => {
   it('keeps the date when the selected day is picked again, and clears it only on request', async () => {
     const dueDate = '2026-12-16';

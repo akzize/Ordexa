@@ -4,6 +4,7 @@ import React from 'react';
 import { Maximize2, X } from 'lucide-react';
 import {
   CommentRow,
+  DeleteTaskButton,
   SubtaskRow,
   TaskDetailsPlaceholder,
   TaskSaveStatus,
@@ -200,6 +201,7 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
             {details.comments.map((c) => (
               <CommentRow
                 key={c.id}
+                taskKey={task.key}
                 comment={c}
                 className="p-2.5 rounded-lg bg-light-surface-container/60 dark:bg-dark-surface-container/60"
               />
@@ -219,7 +221,10 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
         )}
       </div>
 
-      <div className="pt-4 mt-4 border-t border-light-border dark:border-dark-border flex items-center justify-end gap-2">
+      <div className="pt-4 mt-4 border-t border-light-border dark:border-dark-border flex flex-wrap items-center justify-end gap-2">
+        <span className="mr-auto">
+          <DeleteTaskButton task={task} onDeleted={closeTaskDrawer} />
+        </span>
         <Button variant="outline" onClick={closeTaskDrawer}>
           Close
         </Button>

@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, errorMessage, isGone } from '@/lib/api';
 import {
   applyPatch,
   STATUS_LABELS,
@@ -49,9 +49,15 @@ interface TaskContextValue {
   /** Load a task with its page, subtasks and comments. Throws an ApiError. */
   loadTask: (key: string) => Promise<void>;
   toggleSubtask: (key: string, subtaskId: string) => void;
-  /** Throws an ApiError, like the two below. */
+  /** Throws an ApiError, like everything below. */
   addSubtask: (key: string, title: string) => Promise<void>;
   addComment: (key: string, text: string) => Promise<void>;
+  /** Only for the author. */
+  editComment: (key: string, commentId: string, text: string) => Promise<void>;
+  /** Only for the author and workspace owners. */
+  deleteComment: (key: string, commentId: string) => Promise<void>;
+  /** Also drops what was typed in the task and not saved yet. */
+  deleteTask: (key: string) => Promise<void>;
   createTask: (input: {
     title: string;
     description: string;
@@ -66,11 +72,6 @@ const TaskContext = createContext<TaskContextValue | null>(null);
 
 function taskUrl(workspaceId: string | undefined, key: string): string {
   return `/api/workspaces/${workspaceId}/tasks/${encodeURIComponent(key)}`;
-}
-
-function messageOf(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Try again.';
-  return Object.values(error.fieldErrors)[0] ?? error.message;
 }
 
 function isSignedOut(error: unknown): boolean {
@@ -137,6 +138,20 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const forgetTask = useCallback(
+    (url: string) => {
+      const id = draftId(url);
+      clearTimeout(timers.current.get(id));
+      timers.current.delete(id);
+      changeDraft(id, (draft) => ({ ...draft, patch: {} }));
+      setSaved((previous) => ({
+        ...previous,
+        tasks: previous.tasks.filter((task) => taskUrl(task.workspaceId, task.key) !== url),
+      }));
+    },
+    [draftId, changeDraft]
+  );
+
   const changeDetails = useCallback(
     (url: string, change: (details: TaskDetails) => TaskDetails) =>
       changeSavedTask(url, (task) => (task.details ? { ...task, details: change(task.details) } : task)),
@@ -178,7 +193,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
           } catch (error) {
             if (isSignedOut(error)) return;
             changeDraft(id, (draft) => ({ ...draft, patch: without(draft.patch, choices) }));
-            showToast(`Change undone. ${messageOf(error)}`);
+            showToast(`Change undone. ${errorMessage(error)}`);
           }
         }
 
@@ -191,7 +206,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
             await send(text);
           } catch (error) {
             if (isSignedOut(error)) return;
-            problem = messageOf(error);
+            problem = errorMessage(error);
             if (!draftsRef.current[id]?.problem) showToast(`Your text isn't saved yet. ${problem}`);
             if (isTemporary(error) && !timers.current.has(id)) {
               timers.current.set(
@@ -327,17 +342,12 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
             };
           });
         } catch (error) {
-          if (error instanceof ApiError && error.status === 404) {
-            setSaved((previous) => ({
-              ...previous,
-              tasks: previous.tasks.filter((task) => taskUrl(task.workspaceId, task.key) !== url),
-            }));
-          }
+          if (isGone(error)) forgetTask(url);
           throw error;
         }
       });
     },
-    [workspaceId, initialTasks, enqueue]
+    [workspaceId, initialTasks, enqueue, forgetTask]
   );
 
   const toggleSubtask = useCallback<TaskContextValue['toggleSubtask']>(
@@ -357,7 +367,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         () => show(done),
         (error) => {
           show(!done);
-          showToast(`Change undone. ${messageOf(error)}`);
+          showToast(`Change undone. ${errorMessage(error)}`);
         }
       );
     },
@@ -384,6 +394,53 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [workspaceId, changeDetails, enqueue]
+  );
+
+  const editComment = useCallback<TaskContextValue['editComment']>(
+    (key, commentId, text) => {
+      const url = taskUrl(workspaceId, key);
+      return enqueue(url, async () => {
+        const { data } = await api<{ data: ApiComment }>('PATCH', `${url}/comments/${commentId}`, { body: text });
+        changeDetails(url, (details) => ({
+          ...details,
+          comments: details.comments.map((c) => (c.id === commentId ? toComment(data) : c)),
+        }));
+      });
+    },
+    [workspaceId, changeDetails, enqueue]
+  );
+
+  const deleteComment = useCallback<TaskContextValue['deleteComment']>(
+    (key, commentId) => {
+      const url = taskUrl(workspaceId, key);
+      return enqueue(url, async () => {
+        try {
+          await api('DELETE', `${url}/comments/${commentId}`);
+        } catch (error) {
+          if (!isGone(error)) throw error;
+        }
+        changeDetails(url, (details) => ({
+          ...details,
+          comments: details.comments.filter((c) => c.id !== commentId),
+        }));
+      });
+    },
+    [workspaceId, changeDetails, enqueue]
+  );
+
+  const deleteTask = useCallback<TaskContextValue['deleteTask']>(
+    (key) => {
+      const url = taskUrl(workspaceId, key);
+      return enqueue(url, async () => {
+        try {
+          await api('DELETE', url);
+        } catch (error) {
+          if (!isGone(error)) throw error;
+        }
+        forgetTask(url);
+      });
+    },
+    [workspaceId, enqueue, forgetTask]
   );
 
   const createTask = useCallback<TaskContextValue['createTask']>(
@@ -420,6 +477,9 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       toggleSubtask,
       addSubtask,
       addComment,
+      editComment,
+      deleteComment,
+      deleteTask,
       createTask,
     }),
     [
@@ -433,6 +493,9 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
       toggleSubtask,
       addSubtask,
       addComment,
+      editComment,
+      deleteComment,
+      deleteTask,
       createTask,
     ]
   );
@@ -456,7 +519,7 @@ export function useOpenTask(key: string) {
       loadTask(key).then(
         () => setProblem(null),
         (error) =>
-          setProblem({ load: loadTask, key, missing: error instanceof ApiError && error.status === 404 })
+          setProblem({ load: loadTask, key, missing: isGone(error) })
       ),
     [loadTask, key]
   );

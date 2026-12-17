@@ -12,13 +12,22 @@ interface ApiFormProps {
   fields: string[];
   submitLabel: string;
   submittingLabel: string;
+  submitVariant?: React.ComponentProps<typeof Button>['variant'];
   onSubmit: (data: FormData) => Promise<void>;
   /** Adds a cancel button, for forms in a dialog. */
   onCancel?: () => void;
   children: (errors: Record<string, string>) => React.ReactNode;
 }
 
-export function ApiForm({ fields, submitLabel, submittingLabel, onSubmit, onCancel, children }: ApiFormProps) {
+export function ApiForm({
+  fields,
+  submitLabel,
+  submittingLabel,
+  submitVariant,
+  onSubmit,
+  onCancel,
+  children,
+}: ApiFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -60,7 +69,13 @@ export function ApiForm({ fields, submitLabel, submittingLabel, onSubmit, onCanc
             Cancel
           </Button>
         )}
-        <Button type="submit" size={onCancel ? 'default' : 'lg'} disabled={submitting} aria-busy={submitting}>
+        <Button
+          type="submit"
+          variant={submitVariant}
+          size={onCancel ? 'default' : 'lg'}
+          disabled={submitting}
+          aria-busy={submitting}
+        >
           {submitting && <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
           {submitting ? submittingLabel : submitLabel}
         </Button>
