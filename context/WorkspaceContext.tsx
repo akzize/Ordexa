@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { api, isGone } from '@/lib/api';
+import { getT } from '@/lib/i18n';
 import { fetchTasks } from '@/lib/tasks';
 import type {
   Invitation,
@@ -321,7 +322,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ...data,
       status,
-      memberName: (id) => data.members.find((m) => m.id === id)?.name ?? 'Former member',
+      memberName: (id) => data.members.find((m) => m.id === id)?.name ?? getT()('Former member'),
       reload,
       switchWorkspace: load,
       createWorkspace,

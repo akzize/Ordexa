@@ -3,6 +3,7 @@
 import React from 'react';
 import { Check, PauseCircle, PlayCircle, Timer } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
+import { useT, type Message } from '@/lib/i18n';
 
 function formatSeconds(sec: number) {
   const hrs = Math.floor(sec / 3600);
@@ -18,6 +19,7 @@ function formatDuration(sec: number) {
 }
 
 export default function TimeTrackingPage() {
+  const t = useT();
   const { timeEntries, timerSeconds, timerRunning, timerProjectName, timerTaskTitle, toggleTimer, logTimerSession } =
     useOrdexa();
 
@@ -28,10 +30,12 @@ export default function TimeTrackingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Time tracking
+            {t('Time tracking')}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-            Live session timer and billable project logs ({formatDuration(totalSeconds)} total this week).
+            {t('Live session timer and billable project logs ({duration} total this week).', {
+              duration: formatDuration(totalSeconds),
+            })}
           </p>
         </div>
       </div>
@@ -60,7 +64,7 @@ export default function TimeTrackingPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface font-label text-label-md hover:border-lavender"
           >
             {timerRunning ? <PauseCircle className="w-4 h-4 text-coral" /> : <PlayCircle className="w-4 h-4 text-mint" />}
-            <span>{timerRunning ? 'Pause' : 'Resume'}</span>
+            <span>{timerRunning ? t('Pause') : t('Resume')}</span>
           </button>
           <button
             type="button"
@@ -68,7 +72,7 @@ export default function TimeTrackingPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
           >
             <Check className="w-4 h-4" />
-            <span>Log session</span>
+            <span>{t('Log session')}</span>
           </button>
         </div>
       </section>
@@ -80,19 +84,19 @@ export default function TimeTrackingPage() {
             <thead>
               <tr className="border-b border-light-border dark:border-dark-border bg-light-surface-container/60 dark:bg-dark-surface-container/60">
                 <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Project
+                  {t('Project')}
                 </th>
                 <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Task
+                  {t('Task')}
                 </th>
                 <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Billing
+                  {t('Billing')}
                 </th>
                 <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Logged
+                  {t('Logged')}
                 </th>
                 <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">
-                  Duration
+                  {t('Duration')}
                 </th>
               </tr>
             </thead>
@@ -103,7 +107,7 @@ export default function TimeTrackingPage() {
                     colSpan={5}
                     className="py-6 px-4 text-center font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted"
                   >
-                    No time logged in this workspace yet
+                    {t('No time logged in this workspace yet')}
                   </td>
                 </tr>
               )}
@@ -121,11 +125,11 @@ export default function TimeTrackingPage() {
                           : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted'
                       }`}
                     >
-                      {entry.billable ? 'Billable' : 'Internal'}
+                      {entry.billable ? t('Billable') : t('Internal')}
                     </span>
                   </td>
                   <td className="py-3 px-4 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {entry.dateLabel}
+                    {t(entry.dateLabel as Message)}
                   </td>
                   <td className="py-3 px-4 text-right font-mono text-mono-md tabular-nums">
                     {formatDuration(entry.durationSeconds)}

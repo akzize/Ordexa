@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { toDateString } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
@@ -20,11 +21,10 @@ interface DatePickerProps {
   'aria-invalid'?: boolean;
 }
 
-const displayDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
-
 export function DatePicker({
   name, value, onValueChange, className, 'aria-describedby': description, ...props
 }: DatePickerProps) {
+  const t = useT();
   const valueId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -49,7 +49,7 @@ export function DatePicker({
           {...props}
         >
           <span id={valueId} className={cn('truncate', !selected && 'text-muted-foreground')}>
-            {selected ? displayDate.format(selected) : 'Pick a date'}
+            {selected ? t.date(selected, { dateStyle: 'medium' }) : t('Pick a date')}
           </span>
           <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </button>
@@ -57,7 +57,7 @@ export function DatePicker({
       <PopoverContent
         ref={content}
         align="start"
-        aria-label="Choose a date"
+        aria-label={t('Choose a date')}
         className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
         onOpenAutoFocus={(event) => {
           const day = content.current?.querySelector<HTMLButtonElement>('[data-day] button[tabindex="0"]');
@@ -74,7 +74,7 @@ export function DatePicker({
         {selected && (
           <div className="border-t border-border px-3 py-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => selectDate()}>
-              Clear date
+              {t('Clear date')}
             </Button>
           </div>
         )}

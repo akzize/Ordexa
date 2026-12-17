@@ -8,12 +8,14 @@ import { Input } from '@/components/ui/input';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
+import { useT } from '@/lib/i18n';
 import { projectTasksHref } from '@/lib/tasks';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
 type Command = { id: string; label: string; icon: typeof Search; run: () => void };
 
 export function CommandPalette() {
+  const t = useT();
   const {
     commandPaletteOpen, closeCommandPalette, workspaceDocs, setActiveDocId, createDocPage,
     openTaskDrawer, closeTaskDrawer, openCreateTaskModal, openCreateProjectModal, toggleTheme,
@@ -37,21 +39,21 @@ export function CommandPalette() {
   }
 
   const actions: Command[] = [
-    { id: 'new-task', label: 'New task', icon: Plus, run: () => openCreateTaskModal('task') },
-    { id: 'log-bug', label: 'Log bug', icon: Bug, run: () => openCreateTaskModal('bug') },
-    { id: 'new-project', label: 'Create project', icon: FolderPlus, run: openCreateProjectModal },
-    { id: 'new-doc', label: 'New document', icon: FilePlus, run: () => { createDocPage(); goTo('/docs'); } },
-    { id: 'theme', label: 'Toggle light or dark theme', icon: Contrast, run: toggleTheme },
+    { id: 'new-task', label: t('New task'), icon: Plus, run: () => openCreateTaskModal('task') },
+    { id: 'log-bug', label: t('Log bug'), icon: Bug, run: () => openCreateTaskModal('bug') },
+    { id: 'new-project', label: t('Create project'), icon: FolderPlus, run: openCreateProjectModal },
+    { id: 'new-doc', label: t('New document'), icon: FilePlus, run: () => { createDocPage(); goTo('/docs'); } },
+    { id: 'theme', label: t('Toggle light or dark theme'), icon: Contrast, run: toggleTheme },
   ];
   const groups = [
-    { label: 'Actions', items: actions.filter((command) => matches(command.label)) },
-    { label: 'Tasks', items: tasks.filter((t) => matches(t.title, t.key)).slice(0, 5).map((t) => ({
-      id: `task-${t.key}`, label: `${t.key}: ${t.title}`, icon: SquareCheck, run: () => openTaskDrawer(t.key),
+    { label: t('Actions'), items: actions.filter((command) => matches(command.label)) },
+    { label: t('Tasks'), items: tasks.filter((task) => matches(task.title, task.key)).slice(0, 5).map((task) => ({
+      id: `task-${task.key}`, label: `${task.key}: ${task.title}`, icon: SquareCheck, run: () => openTaskDrawer(task.key),
     })) },
-    { label: 'Projects', items: projects.filter((p) => matches(p.name, p.prefix)).slice(0, 5).map((p) => ({
+    { label: t('Projects'), items: projects.filter((p) => matches(p.name, p.prefix)).slice(0, 5).map((p) => ({
       id: `project-${p.id}`, label: p.name, icon: Folder, run: () => goTo(projectTasksHref(p.id)),
     })) },
-    { label: 'Docs', items: workspaceDocs.filter((d) => matches(d.title)).slice(0, 4).map((d) => ({
+    { label: t('Docs'), items: workspaceDocs.filter((d) => matches(d.title)).slice(0, 4).map((d) => ({
       id: `doc-${d.id}`, label: d.title, icon: FileText, run: () => { setActiveDocId(d.id); goTo('/docs'); },
     })) },
   ];
@@ -99,29 +101,29 @@ export function CommandPalette() {
           run?.();
         }}
       >
-        <DialogTitle className="sr-only">Command palette</DialogTitle>
+        <DialogTitle className="sr-only">{t('Command palette')}</DialogTitle>
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
           <Search className="size-5 shrink-0 text-primary" aria-hidden="true" />
           <Input
             variant="inline"
             ref={input}
             role="combobox"
-            aria-label="Search commands, projects, tasks, and docs"
+            aria-label={t('Search commands, projects, tasks, and docs')}
             aria-autocomplete="list"
             aria-expanded={commandPaletteOpen}
             aria-controls={listId}
             aria-activedescendant={active ? optionId(active.id) : undefined}
-            placeholder="Search tasks, projects, and commands"
+            placeholder={t('Search tasks, projects, and commands')}
             className="flex-1"
             value={query}
             onChange={(event) => { setQuery(event.target.value); setActiveId(''); }}
             onKeyDown={navigate}
           />
-          <Button type="button" size="sm" variant="ghost" onClick={closeCommandPalette} aria-label="Close command palette">
-            Esc
+          <Button type="button" size="sm" variant="ghost" onClick={closeCommandPalette} aria-label={t('Close command palette')}>
+            {t('Esc')}
           </Button>
         </div>
-        <div id={listId} role="listbox" aria-label="Search results" className="overflow-y-auto overscroll-contain p-2">
+        <div id={listId} role="listbox" aria-label={t('Search results')} className="overflow-y-auto overscroll-contain p-2">
           {groups.filter(({ items }) => items.length > 0).map(({ label, items }) => (
             <div key={label} role="group" aria-label={label} className="mb-1 last:mb-0">
               <p aria-hidden="true" className="px-3 py-1 font-label text-label-sm text-muted-foreground">{label}</p>
@@ -143,7 +145,7 @@ export function CommandPalette() {
             </div>
           ))}
         </div>
-        {commands.length === 0 && <p role="status" className="px-4 pb-4 text-body-md text-muted-foreground">No matching results.</p>}
+        {commands.length === 0 && <p role="status" className="px-4 pb-4 text-body-md text-muted-foreground">{t('No matching results.')}</p>}
       </DialogContent>
     </Dialog>
   );

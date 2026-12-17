@@ -19,8 +19,10 @@ import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
 import { StyledSelect } from '@/components/ui/select';
+import { useT, type Message } from '@/lib/i18n';
 
 export function ProjectDocsView() {
+  const t = useT();
   const router = useTransitionRouter();
   const {
     workspaceDocs,
@@ -71,21 +73,21 @@ export function ProjectDocsView() {
   if (!activeDoc) {
     return (
       <main className="flex-1 p-8 flex flex-col items-center justify-center gap-3">
-        <p className="font-title text-title-lg">No documentation pages yet</p>
+        <p className="font-title text-title-lg">{t('No documentation pages yet')}</p>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => createDocPage('Getting Started', 'doc')}
+            onClick={() => createDocPage(t('Getting Started'), 'doc')}
             className="px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
           >
-            Create first doc
+            {t('Create first doc')}
           </button>
           <button
             type="button"
-            onClick={() => createDocPage('Engineering Log', 'journal')}
+            onClick={() => createDocPage(t('Engineering Log'), 'journal')}
             className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
           >
-            Create journal entry
+            {t('Create journal entry')}
           </button>
         </div>
       </main>
@@ -98,20 +100,20 @@ export function ProjectDocsView() {
     <div className="flex-1 flex flex-col lg:flex-row">
       {/* Nested Docs & Developer Journal Sidebar (Desktop) */}
       <aside
-        aria-label="Documentation and journal pages"
+        aria-label={t('Documentation and journal pages')}
         className="hidden md:flex w-64 border-r border-light-border dark:border-dark-border bg-light-surface/60 dark:bg-dark-surface/60 p-4 flex-col gap-5 shrink-0"
       >
         {/* Developer Journal Section */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-              Developer Journal
+              {t('Developer Journal')}
             </span>
             <button
               type="button"
               onClick={() => createDocPage(undefined, 'journal')}
-              aria-label="Add journal entry"
-              title="New Dev Journal entry"
+              aria-label={t('Add journal entry')}
+              title={t('New Dev Journal entry')}
               className="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
             >
               <Plus className="w-4 h-4" />
@@ -143,13 +145,13 @@ export function ProjectDocsView() {
         <div className="flex flex-col gap-2 pt-3 border-t border-light-border dark:border-dark-border">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-              Project Docs
+              {t('Project Docs')}
             </span>
             <button
               type="button"
               onClick={() => createDocPage(undefined, 'doc')}
-              aria-label="Add doc page"
-              title="New documentation page"
+              aria-label={t('Add doc page')}
+              title={t('New documentation page')}
               className="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
             >
               <Plus className="w-4 h-4" />
@@ -196,7 +198,7 @@ export function ProjectDocsView() {
         <div className="md:hidden flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <StyledSelect
-              ariaLabel="Select documentation or journal page"
+              ariaLabel={t('Select documentation or journal page')}
               value={activeDoc.id}
               onValueChange={setActiveDocId}
               className="w-full"
@@ -204,13 +206,13 @@ export function ProjectDocsView() {
                 ...(journalPages.length > 0
                   ? [
                       {
-                        label: 'Developer Journal',
+                        label: t('Developer Journal'),
                         options: journalPages.map((d) => ({ value: d.id, label: d.title })),
                       },
                     ]
                   : []),
                 {
-                  label: 'Project Docs',
+                  label: t('Project Docs'),
                   options: docPages.map((d) => ({ value: d.id, label: d.title })),
                 },
               ]}
@@ -219,10 +221,10 @@ export function ProjectDocsView() {
           <button
             type="button"
             onClick={() => createDocPage(undefined, isJournal ? 'journal' : 'doc')}
-            aria-label="New page"
+            aria-label={t('New page')}
             className="px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md whitespace-nowrap"
           >
-            + {isJournal ? 'Journal' : 'Page'}
+            + {isJournal ? t('Journal') : t('Page')}
           </button>
         </div>
 
@@ -243,14 +245,14 @@ export function ProjectDocsView() {
                 type="text"
                 value={activeDoc.badgeText}
                 onChange={(e) => updateDocMeta(activeDoc.id, { badgeText: e.target.value })}
-                aria-label="Page category badge"
+                aria-label={t('Page category badge')}
                 className="w-full bg-transparent border-0 font-label text-label-sm text-on-primary-container dark:text-dark-primary"
               />
               <Input variant="inline"
                 type="text"
                 value={activeDoc.linkedInfo}
                 onChange={(e) => updateDocMeta(activeDoc.id, { linkedInfo: e.target.value })}
-                aria-label="Linked project or task"
+                aria-label={t('Linked project or task')}
                 className="w-full bg-transparent border-0 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
               />
             </div>
@@ -261,7 +263,7 @@ export function ProjectDocsView() {
             onClick={() => setSlashSignal((s) => s + 1)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors shrink-0"
           >
-            <span>/ Insert block</span>
+            <span>/ {t('Insert block')}</span>
           </button>
         </div>
 
@@ -271,8 +273,8 @@ export function ProjectDocsView() {
             type="text"
             value={activeDoc.title}
             onChange={(e) => updateDocTitle(activeDoc.id, e.target.value)}
-            aria-label="Document title"
-            placeholder="Untitled page"
+            aria-label={t('Document title')}
+            placeholder={t('Untitled page')}
             className="w-full bg-transparent border-0 font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
           />
           <div className="flex flex-wrap items-center gap-2.5 text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -283,10 +285,11 @@ export function ProjectDocsView() {
               </span>
             </div>
             <span aria-hidden="true">·</span>
-            <span className="font-body text-body-sm">{activeDoc.updatedAtLabel}</span>
+            <span className="font-body text-body-sm">{t(activeDoc.updatedAtLabel as Message)}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono text-mono-sm tabular-nums">
-              {wordStats.words} words · {wordStats.readMin} min read
+              {t.count(wordStats.words, '{count} word', '{count} words')} ·{' '}
+              {t('{count} min read', { count: wordStats.readMin })}
             </span>
           </div>
         </header>
@@ -304,14 +307,14 @@ export function ProjectDocsView() {
       </main>
 
       {/* Right Table of Contents (xl desktop) */}
-      <aside aria-label="Document outline" className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
+      <aside aria-label={t('Document outline')} className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
         <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-          On this page
+          {t('On this page')}
         </span>
         <nav className="flex flex-col gap-1.5 border-l border-light-border dark:border-dark-border pl-3">
           {outlineHeadings.length === 0 ? (
             <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Add headings to generate an outline
+              {t('Add headings to generate an outline')}
             </span>
           ) : (
             outlineHeadings.map((h, idx) => (

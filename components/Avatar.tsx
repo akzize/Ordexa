@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useWorkspaces } from '@/context/WorkspaceContext';
+import { useT } from '@/lib/i18n';
 
 const SIZE_CLASSES = {
   xs: 'w-5 h-5 text-[10px]',
@@ -41,11 +42,12 @@ export function PersonAvatar({
   size = 'md',
   className = '',
 }: AvatarStyleProps & { id: string; name: string | null }) {
+  const t = useT();
   const colorClass = name ? COLOR_CLASSES[Number(id) % COLOR_CLASSES.length] : UNKNOWN_COLOR_CLASS;
 
   return (
     <span
-      title={name ?? 'Former member'}
+      title={name ?? t('Former member')}
       className={`${SIZE_CLASSES[size]} ${colorClass} border border-light-border dark:border-dark-border rounded-full inline-flex items-center justify-center font-label font-semibold shrink-0 ${className}`}
     >
       {name ? initialsOf(name) : '?'}

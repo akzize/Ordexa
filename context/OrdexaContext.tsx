@@ -15,6 +15,7 @@ import {
 } from '@/types/ordexa';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
+import { getT } from '@/lib/i18n';
 
 interface PersistedState {
   docs: DocPage[];
@@ -308,18 +309,24 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
 
   const createDocPage = useCallback(
     (title?: string, kind: 'doc' | 'journal' = 'doc') => {
+      const t = getT();
+      const today = new Date();
       const isJournal = kind === 'journal';
       const pageTitle =
         title?.trim() ||
-        (isJournal ? `Dev Journal · Dec ${new Date().getDate()}` : `Untitled RFC ${workspaceDocs.length + 1}`);
+        (isJournal
+          ? t('Dev Journal · {date}', { date: t.date(today, { month: 'short', day: 'numeric' }) })
+          : t('Untitled RFC {number}', { number: workspaceDocs.length + 1 }));
       const newDoc: DocPage = {
         id: `doc-${Date.now()}`,
         workspaceId: workspaceId,
         projectId: projects[0]?.id ?? '',
         docKind: kind,
         title: pageTitle,
-        subtitle: isJournal ? 'Engineering log · Live notes' : 'Draft document',
-        badgeText: isJournal ? 'Dev Journal · Dec 2026' : 'Draft Note · Live',
+        subtitle: isJournal ? t('Engineering log · Live notes') : t('Draft document'),
+        badgeText: isJournal
+          ? t('Dev Journal · {date}', { date: t.date(today, { month: 'short', year: 'numeric' }) })
+          : t('Draft Note · Live'),
         linkedInfo: projects[0]?.name ?? '',
         icon: isJournal ? 'book' : 'article',
         authorId: userId,
@@ -328,7 +335,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
           {
             id: `blk-${Date.now()}-1`,
             type: 'heading2',
-            content: isJournal ? 'Today’s Engineering Notes' : '1. Context & Problem Statement',
+            content: isJournal ? t('Today’s Engineering Notes') : t('1. Context & Problem Statement'),
           },
           {
             id: `blk-${Date.now()}-2`,
@@ -342,7 +349,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         docs: [newDoc, ...prev.docs],
         activeDocId: newDoc.id,
       }));
-      showToast(`Created ${isJournal ? 'journal entry' : 'page'} "${pageTitle}"`);
+      showToast(t(isJournal ? 'Created journal entry “{title}”' : 'Created page “{title}”', { title: pageTitle }));
       return newDoc;
     },
     [workspaceDocs.length, workspaceId, projects, userId, showToast]
@@ -444,6 +451,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         divider: 'Divider',
         'task-embed': 'Embedded Task',
       };
+      // eslint-disable-next-line no-restricted-syntax -- nothing calls this function at the moment
       showToast(`Inserted ${names[type]}`);
     },
     [showToast]
@@ -513,7 +521,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
   const toggleTimer = useCallback(() => {
     setState((prev) => {
       const nextRunning = !prev.timerRunning;
-      showToast(nextRunning ? 'Timer resumed' : 'Timer paused');
+      showToast(getT()(nextRunning ? 'Timer resumed' : 'Timer paused'));
       return { ...prev, timerRunning: nextRunning };
     });
   }, [showToast]);
@@ -538,7 +546,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         timerRunning: false,
       };
     });
-    showToast('Time session logged!');
+    showToast(getT()('Time session logged!'));
   }, [workspaceId, projects, showToast]);
 
   const addCalendarEvent = useCallback(
@@ -559,7 +567,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         calendarEvents: [...prev.calendarEvents, newEv],
       }));
-      showToast(`Scheduled "${clean}"`);
+      showToast(getT()('Scheduled “{title}”', { title: clean }));
     },
     [workspaceId, showToast]
   );
@@ -576,7 +584,7 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
         n.workspaceId === workspaceId ? { ...n, unread: false } : n
       ),
     }));
-    showToast('All inbox notifications marked read');
+    showToast(getT()('All inbox notifications marked read'));
   }, [workspaceId, showToast]);
 
   const markNotificationRead = useCallback((id: string) => {

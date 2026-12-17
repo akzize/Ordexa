@@ -12,10 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { todayString } from '@/lib/tasks';
+import { useT } from '@/lib/i18n';
+import { priorityOptions, todayString } from '@/lib/tasks';
 import type { TaskPriority } from '@/types/ordexa';
 
 export function CreateTaskDialog() {
+  const t = useT();
   const { createTaskModalOpen, createTaskModalDefaultKind, closeCreateTaskModal, openCreateProjectModal } =
     useOrdexa();
   const { activeWorkspace, projects } = useWorkspaces();
@@ -23,7 +25,7 @@ export function CreateTaskDialog() {
 
   return (
     <Dialog open={createTaskModalOpen} onOpenChange={(open) => !open && closeCreateTaskModal()}>
-      <DialogContent aria-label={isBug ? 'Log bug' : 'Create task'}>
+      <DialogContent aria-label={isBug ? t('Log bug') : t('Create task')}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-8">
             {isBug ? (
@@ -31,13 +33,15 @@ export function CreateTaskDialog() {
             ) : (
               <CheckCircle2 className="size-5 text-primary" />
             )}
-            <span>{isBug ? 'Log bug report' : 'Create new task'}</span>
+            <span>{isBug ? t('Log bug report') : t('Create new task')}</span>
           </DialogTitle>
         </DialogHeader>
         {projects.length === 0 ? (
           <div className="flex flex-col items-start gap-4">
             <p className="font-body text-body-md text-muted-foreground">
-              Every task belongs to a project, and {activeWorkspace?.name} has none yet.
+              {t('Every task belongs to a project, and {workspace} has none yet.', {
+                workspace: activeWorkspace?.name ?? '',
+              })}
             </p>
             <Button
               onClick={() => {
@@ -45,7 +49,7 @@ export function CreateTaskDialog() {
                 openCreateProjectModal();
               }}
             >
-              Create a project
+              {t('Create a project')}
             </Button>
           </div>
         ) : (
@@ -57,6 +61,7 @@ export function CreateTaskDialog() {
 }
 
 function CreateTaskForm() {
+  const t = useT();
   const { createTaskModalDefaultKind: kind, closeCreateTaskModal, showToast } = useOrdexa();
   const { projects } = useWorkspaces();
   const { createTask } = useTasks();
@@ -73,8 +78,8 @@ function CreateTaskForm() {
   return (
     <ApiForm
       fields={['title', 'due_date']}
-      submitLabel={isBug ? 'Log bug' : 'Create task'}
-      submittingLabel="Creating…"
+      submitLabel={isBug ? t('Log bug') : t('Create task')}
+      submittingLabel={t('Creating…')}
       onCancel={closeCreateTaskModal}
       onSubmit={async (data) => {
         const task = await createTask({
@@ -85,25 +90,25 @@ function CreateTaskForm() {
           kind,
           dueDate: String(data.get('due_date')) || null,
         });
-        showToast(`${isBug ? 'Bug' : 'Task'} ${task.key} created!`);
+        showToast(isBug ? t('Bug {key} created!', { key: task.key }) : t('Task {key} created!', { key: task.key }));
         closeCreateTaskModal();
       }}
     >
       {(errors) => (
         <>
           <ApiField
-            label="Title"
+            label={t('Title')}
             name="title"
             autoFocus
             maxLength={500}
-            placeholder={isBug ? 'e.g. Fix OAuth redirect on Safari' : 'e.g. Write the welcome email'}
+            placeholder={isBug ? t('e.g. Fix OAuth redirect on Safari') : t('e.g. Write the welcome email')}
             error={errors.title}
           />
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">Project</span>
+              <span className="font-label text-label-md">{t('Project')}</span>
               <StyledSelect
-                ariaLabel="Project"
+                ariaLabel={t('Project')}
                 value={projectId}
                 onValueChange={setProjectId}
                 className="w-full"
@@ -111,35 +116,30 @@ function CreateTaskForm() {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">Priority</span>
+              <span className="font-label text-label-md">{t('Priority')}</span>
               <StyledSelect
-                ariaLabel="Priority"
+                ariaLabel={t('Priority')}
                 value={priority}
                 onValueChange={(v) => setPriority(v as TaskPriority)}
                 className="w-full"
-                options={[
-                  { value: 'Urgent', label: 'Urgent' },
-                  { value: 'High', label: 'High' },
-                  { value: 'Medium', label: 'Medium' },
-                  { value: 'Low', label: 'Low' },
-                ]}
+                options={priorityOptions()}
               />
             </div>
           </div>
           <ApiDateField
-            label="Due date (optional)"
+            label={t('Due date (optional)')}
             name="due_date"
             value={dueDate}
             onValueChange={setDueDate}
             error={errors.due_date}
           />
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md">Notes (optional)</span>
+            <span className="font-label text-label-md">{t('Notes (optional)')}</span>
             <Textarea
               name="description"
               rows={2}
               maxLength={20000}
-              placeholder="Details or acceptance criteria..."
+              placeholder={t('Details or acceptance criteria...')}
             />
           </label>
         </>

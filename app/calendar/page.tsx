@@ -1,20 +1,21 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
 
 const timeOptions = (count: number) => Array.from({ length: count }, (_, index) => {
   const time = String(index).padStart(2, '0');
   return { value: time, label: time };
 });
 
-const hours = [{ value: 'none', label: 'No time' }, ...timeOptions(24)];
 const minutes = timeOptions(60);
 
 export default function CalendarPage() {
+  const t = useT();
   const { calendarEvents, addCalendarEvent } = useOrdexa();
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState(1);
@@ -25,19 +26,16 @@ export default function CalendarPage() {
   const calDate = new Date(2026, 11 + monthOffset, 1);
   const year = calDate.getFullYear();
   const month = calDate.getMonth();
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
+  const monthLabel = t.date(calDate, { month: 'long', year: 'numeric' });
+  // January 1st, 2024 was a Monday.
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((day) => t.date(new Date(2024, 0, day), { weekday: 'short' }));
+  const hours = [{ value: 'none', label: t('No time') }, ...timeOptions(24)];
 
-  const days = useMemo(() => {
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-    const cells: { day: number | null }[] = [];
-    for (let i = 0; i < firstWeekday; i++) cells.push({ day: null });
-    for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d });
-    return cells;
-  }, [year, month]);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  const days: { day: number | null }[] = [];
+  for (let i = 0; i < firstWeekday; i++) days.push({ day: null });
+  for (let d = 1; d <= daysInMonth; d++) days.push({ day: d });
 
   const selectedDayEvents = calendarEvents.filter(
     (e) => e.day === selectedDay && e.month === month && e.year === year
@@ -48,28 +46,28 @@ export default function CalendarPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Calendar
+            {t('Calendar')}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-            Milestones, reviews, and standup schedule for {monthNames[month]} {year}.
+            {t('Milestones, reviews, and standup schedule for {month}.', { month: monthLabel })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMonthOffset((m) => m - 1)}
-            aria-label="Previous month"
+            aria-label={t('Previous month')}
             className="p-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:border-lavender"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-title text-title-md min-w-[140px] text-center">
-            {monthNames[month]} {year}
+          <span className="font-title text-title-md min-w-[140px] text-center inline-block first-letter:uppercase">
+            {monthLabel}
           </span>
           <button
             type="button"
             onClick={() => setMonthOffset((m) => m + 1)}
-            aria-label="Next month"
+            aria-label={t('Next month')}
             className="p-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:border-lavender"
           >
             <ChevronRight className="w-4 h-4" />
@@ -80,7 +78,7 @@ export default function CalendarPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <section className="lg:col-span-8 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5">
           <div className="grid grid-cols-7 gap-2 text-center mb-2">
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+            {weekdays.map((d) => (
               <span key={d} className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted py-1">
                 {d}
               </span>
@@ -123,12 +121,12 @@ export default function CalendarPage() {
 
         <section className="lg:col-span-4 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col gap-4">
           <h2 className="font-title text-title-lg">
-            {monthNames[month]} {selectedDay}, {year}
+            {t.date(new Date(year, month, selectedDay), { month: 'long', day: 'numeric', year: 'numeric' })}
           </h2>
           <div className="flex flex-col gap-2">
             {selectedDayEvents.length === 0 ? (
               <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                No events scheduled for this day.
+                {t('No events scheduled for this day.')}
               </p>
             ) : (
               selectedDayEvents.map((ev) => (
@@ -157,19 +155,19 @@ export default function CalendarPage() {
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Add event title..."
+              placeholder={t('Add event title...')}
               className="text-body-sm"
             />
             <div className="flex flex-wrap items-center gap-2">
               <StyledSelect
-                ariaLabel="Event hour"
+                ariaLabel={t('Event hour')}
                 options={hours}
                 value={hour}
                 onValueChange={(nextHour) => setNewTime(nextHour === 'none' ? '' : `${nextHour}:${minute}`)}
                 className="w-28 tabular-nums"
               />
               <StyledSelect
-                ariaLabel="Event minute"
+                ariaLabel={t('Event minute')}
                 options={minutes}
                 value={minute}
                 onValueChange={(nextMinute) => setNewTime(`${hour}:${nextMinute}`)}
@@ -181,7 +179,7 @@ export default function CalendarPage() {
                 className="flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add event</span>
+                <span>{t('Add event')}</span>
               </button>
             </div>
           </form>

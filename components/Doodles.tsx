@@ -2,11 +2,13 @@
 
 import React from 'react';
 import { Check, FolderOpen, NotebookPen, Sparkles } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 
 export function FolderDoodleIllustration() {
+  const t = useT();
   return (
     <div
-      aria-label="Workspace folder illustration"
+      aria-label={t('Workspace folder illustration')}
       className="relative w-48 h-36 flex items-center justify-center select-none"
     >
       <div className="absolute right-4 top-2 w-16 h-16 rounded-full bg-primary-container dark:bg-dark-surface-container" />
@@ -28,9 +30,10 @@ export function FolderDoodleIllustration() {
 }
 
 export function WorkspaceNotebookIllustration() {
+  const t = useT();
   return (
     <div
-      aria-label="Workspace notebook illustration"
+      aria-label={t('Workspace notebook illustration')}
       className="relative w-56 h-40 flex items-center justify-center select-none"
     >
       <div className="absolute right-4 top-3 w-16 h-16 rounded-full bg-primary-container dark:bg-dark-surface-container" />

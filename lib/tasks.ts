@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { getT, type Message } from '@/lib/i18n';
 import type {
   DocBlock,
   TaskComment,
@@ -118,12 +119,25 @@ export async function fetchTasks(workspaceId: string): Promise<TaskItem[]> {
   return [...byId.values()];
 }
 
-export const STATUS_LABELS: Record<TaskStatus, string> = {
+export const STATUS_LABELS: Record<TaskStatus, Message> = {
   todo: 'Todo',
   'in-progress': 'In progress',
   'in-review': 'In review',
   done: 'Done',
 };
+
+const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Medium', 'Low'];
+
+/** For a select. The component must also call `useT`, as with the labels below. */
+export function statusOptions() {
+  const t = getT();
+  return Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label: t(label) }));
+}
+
+export function priorityOptions() {
+  const t = getT();
+  return PRIORITIES.map((priority) => ({ value: priority, label: t(priority) }));
+}
 
 /** The calendar day where the person is, in the format of `dueDate`. */
 export function toDateString(date: Date): string {
@@ -146,14 +160,15 @@ export function needsAttention(task: TaskItem): boolean {
 }
 
 export function dueLabel(dueDate: string | null): string {
-  if (dueDate === null) return 'No date';
+  const t = getT();
+  if (dueDate === null) return t('No date');
   const [year, month, day] = dueDate.split('-').map(Number);
   const now = new Date();
   const inDays = (days: number) => toDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
-  if (dueDate === inDays(0)) return 'Today';
-  if (dueDate === inDays(1)) return 'Tomorrow';
-  if (dueDate === inDays(-1)) return 'Yesterday';
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+  if (dueDate === inDays(0)) return t('Today');
+  if (dueDate === inDays(1)) return t('Tomorrow');
+  if (dueDate === inDays(-1)) return t('Yesterday');
+  return t.date(new Date(year, month - 1, day), {
     month: 'short',
     day: 'numeric',
     year: year === now.getFullYear() ? undefined : 'numeric',
@@ -170,11 +185,12 @@ export function compareDueDates(a: TaskItem, b: TaskItem): number {
 
 /** When a comment was written. */
 export function timeLabel(timestamp: string): string {
+  const t = getT();
   const date = new Date(timestamp);
   const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  if (minutes < 1) return t('Just now');
+  if (minutes < 60) return t('{count} min ago', { count: minutes });
+  return t.date(date, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 export function projectTasksHref(projectId: string): string {

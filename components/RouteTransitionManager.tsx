@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
+import { useT, type Message, type Translate } from '@/lib/i18n';
 import { ROUTE_START_EVENT } from '@/lib/useTransitionRouter';
 
 type TransitionPhase = 'idle' | 'loading' | 'completing';
@@ -11,36 +12,40 @@ type TransitionPhase = 'idle' | 'loading' | 'completing';
 interface RouteTransitionContextValue {
   phase: TransitionPhase;
   progress: number;
-  targetLabel: string;
+  targetPath: string;
 }
 
 const RouteTransitionContext = createContext<RouteTransitionContextValue>({
   phase: 'idle',
   progress: 0,
-  targetLabel: 'page',
+  targetPath: '',
 });
 
-function resolveRouteLabel(path: string): string {
-  if (path === '/') return 'Dashboard';
-  if (path === '/tasks') return 'My tasks';
+const ROUTE_LABELS: Record<string, Message> = {
+  '/': 'Dashboard',
+  '/tasks': 'My tasks',
+  '/docs': 'Documentation',
+  '/calendar': 'Calendar',
+  '/time': 'Time tracking',
+  '/reports': 'Reports',
+  '/workspaces': 'Workspaces',
+  '/login': 'Sign in',
+};
+
+function loadingLabel(t: Translate, path: string): string {
   if (path.startsWith('/tasks/')) {
     const key = decodeURIComponent(path.replace('/tasks/', ''));
-    return key ? `Task ${key}` : 'Task';
+    return t('Loading {page}', { page: t('Task {key}', { key }) });
   }
-  if (path === '/docs') return 'Documentation';
-  if (path === '/calendar') return 'Calendar';
-  if (path === '/time') return 'Time tracking';
-  if (path === '/reports') return 'Reports';
-  if (path === '/workspaces') return 'Workspaces';
-  if (path === '/login') return 'Sign in';
-  return 'page';
+  const label = ROUTE_LABELS[path];
+  return label ? t('Loading {page}', { page: t(label) }) : t('Loading page');
 }
 
 export function RouteTransitionProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [phase, setPhase] = useState<TransitionPhase>('idle');
   const [progress, setProgress] = useState(0);
-  const [targetLabel, setTargetLabel] = useState('page');
+  const [targetPath, setTargetPath] = useState('');
 
   const prevPathnameRef = useRef(pathname);
   const startedAtRef = useRef(0);
@@ -76,10 +81,10 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
   }, [clearTimers]);
 
   const beginTransition = useCallback(
-    (targetPath: string) => {
+    (path: string) => {
       clearTimers();
       startedAtRef.current = performance.now();
-      setTargetLabel(resolveRouteLabel(targetPath));
+      setTargetPath(path);
       setPhase('loading');
       setProgress(32);
 
@@ -176,7 +181,7 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
     const startKickoff = window.setTimeout(() => {
       if (startedAtRef.current === 0) {
         startedAtRef.current = performance.now();
-        setTargetLabel(resolveRouteLabel(pathname));
+        setTargetPath(pathname);
         setPhase('loading');
         setProgress(58);
       }
@@ -212,7 +217,7 @@ export function RouteTransitionProvider({ children }: { children: React.ReactNod
   useEffect(() => clearTimers, [clearTimers]);
 
   return (
-    <RouteTransitionContext.Provider value={{ phase, progress, targetLabel }}>
+    <RouteTransitionContext.Provider value={{ phase, progress, targetPath }}>
       {children}
     </RouteTransitionContext.Provider>
   );
@@ -256,8 +261,9 @@ export function RoutePageViewport({
   fullscreen?: boolean;
 }) {
   const pathname = usePathname();
-  const { phase, progress, targetLabel } = useRouteTransition();
+  const { phase, progress, targetPath } = useRouteTransition();
   const isLoading = phase === 'loading';
+  const label = loadingLabel(useT(), targetPath);
 
   return (
     <div className="relative flex-1 flex flex-col min-w-0">
@@ -270,7 +276,7 @@ export function RoutePageViewport({
             transition={{ duration: 0.14 }}
             role="status"
             aria-live="polite"
-            aria-label={`Loading ${targetLabel}`}
+            aria-label={label}
             className={`${
               fullscreen ? 'fixed' : 'absolute'
             } inset-0 z-30 bg-light-background/75 dark:bg-dark-background/75 backdrop-blur-[2px] pointer-events-auto`}
@@ -288,7 +294,7 @@ export function RoutePageViewport({
                 </span>
                 <div className="flex flex-col min-w-[132px]">
                   <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
-                    Loading {targetLabel}
+                    {label}
                   </span>
                   <div className="mt-1.5 h-1 w-full rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
                     <div

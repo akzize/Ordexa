@@ -41,6 +41,7 @@ import { Avatar } from '@/components/Avatar';
 import { SidebarTooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { CommandPalette } from '@/components/CommandPalette';
 import { MobileNavigation } from '@/components/MobileNavigation';
+import { useT, type Message } from '@/lib/i18n';
 import { projectTasksHref } from '@/lib/tasks';
 import type { ProjectItem } from '@/types/ordexa';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -55,16 +56,17 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Workspace Dashboard',
-  '/tasks': 'My Tasks',
+const ROUTE_TITLES: Record<string, Message> = {
+  '/': 'Workspace dashboard',
+  '/tasks': 'My tasks',
   '/docs': 'Documentation',
   '/calendar': 'Calendar',
-  '/time': 'Time Tracking',
+  '/time': 'Time tracking',
   '/reports': 'Reports',
 };
 
 export function AppShell({ children }: AppShellProps) {
+  const t = useT();
   const pathname = usePathname();
   const router = useTransitionRouter();
   const {
@@ -103,7 +105,7 @@ export function AppShell({ children }: AppShellProps) {
   const isStandaloneWorkspacePicker = pathname === '/workspaces';
 
   const openTaskCount = useMemo(
-    () => tasks.filter((t) => t.status !== 'done' && t.kind === 'task').length,
+    () => tasks.filter((task) => task.status !== 'done' && task.kind === 'task').length,
     [tasks]
   );
 
@@ -141,7 +143,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const isTaskDetailRoute = pathname.startsWith('/tasks/');
   const activeTaskRouteKey = isTaskDetailRoute ? decodeURIComponent(pathname.replace('/tasks/', '')).toUpperCase() : null;
-  const pageBreadcrumb = isTaskDetailRoute ? activeTaskRouteKey || 'Task' : ROUTE_TITLES[pathname] || 'Workspace';
+  const pageBreadcrumb = isTaskDetailRoute ? activeTaskRouteKey || t('Task') : t(ROUTE_TITLES[pathname] ?? 'Workspace');
   const isJournalDocActive =
     pathname === '/docs' && (activeDoc?.docKind === 'journal' || activeDoc?.icon === 'book');
 
@@ -158,7 +160,7 @@ export function AppShell({ children }: AppShellProps) {
         router.replace('/tasks');
       }
     } catch {
-      showToast("Couldn't open that workspace. Try again.");
+      showToast(t("Couldn't open that workspace. Try again."));
     }
   };
 
@@ -185,12 +187,12 @@ export function AppShell({ children }: AppShellProps) {
 
   const primaryCtaLabel =
     pathname === '/tasks' || isTaskDetailRoute
-      ? 'New task'
+      ? t('New task')
       : pathname === '/docs'
       ? isJournalDocActive
-        ? 'New journal'
-        : 'New page'
-      : 'Create project';
+        ? t('New journal')
+        : t('New page')
+      : t('Create project');
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface">
@@ -203,13 +205,13 @@ export function AppShell({ children }: AppShellProps) {
             </span>
             <span className="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
               {isTaskDetailRoute
-                ? activeTaskRouteKey || 'Task'
+                ? activeTaskRouteKey || t('Task')
                 : pathname === '/tasks'
-                ? 'My tasks'
+                ? t('My tasks')
                 : pathname === '/docs'
                 ? isJournalDocActive
-                  ? 'Dev journal'
-                  : 'Ordexa Docs'
+                  ? t('Dev journal')
+                  : t('Ordexa Docs')
                 : 'Ordexa'}
             </span>
           </Link>
@@ -219,7 +221,7 @@ export function AppShell({ children }: AppShellProps) {
           <button
             type="button"
             onClick={openCommandPalette}
-            aria-label="Open command palette"
+            aria-label={t('Open command palette')}
             aria-keyshortcuts="Control+K Meta+K"
             className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
           >
@@ -229,7 +231,7 @@ export function AppShell({ children }: AppShellProps) {
             type="button"
             data-notif-zone="true"
             onClick={() => setNotifOpen((p) => !p)}
-            aria-label="Open notifications"
+            aria-label={t('Open notifications')}
             aria-expanded={notifOpen}
             className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted"
           >
@@ -248,7 +250,7 @@ export function AppShell({ children }: AppShellProps) {
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    aria-label={`Switch workspace: ${activeWorkspace.name}`}
+                    aria-label={t('Switch workspace: {name}', { name: activeWorkspace.name })}
                     className={`flex min-w-0 items-center gap-2.5 rounded-lg text-left hover:text-primary focus-visible:outline-2 focus-visible:outline-ring ${sidebarCollapsed ? 'justify-center p-1' : 'flex-1 px-2 py-1'}`}
                   >
                     <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -260,18 +262,18 @@ export function AppShell({ children }: AppShellProps) {
                           <span className="truncate">{activeWorkspace.name}</span>
                           <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
                         </span>
-                        <span className="truncate text-body-sm text-muted-foreground">{activeWorkspace.category}</span>
+                        <span className="truncate text-body-sm text-muted-foreground">{t(activeWorkspace.category)}</span>
                       </span>
                     )}
                   </button>
                 </PopoverTrigger>
               </SidebarTooltip>
 
-              <SidebarTooltip label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+              <SidebarTooltip label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}>
                 <button
                   type="button"
                   onClick={toggleSidebarCollapsed}
-                  aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
                   className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors shrink-0"
                 >
                   {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
@@ -279,7 +281,7 @@ export function AppShell({ children }: AppShellProps) {
               </SidebarTooltip>
               <PopoverContent align="start" sideOffset={8} className="w-60 p-2 flex flex-col gap-1">
                 <span className="px-2 py-1 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  Switch workspace
+                  {t('Switch workspace')}
                 </span>
                 {workspaces.map((ws) => (
                   <button
@@ -307,7 +309,7 @@ export function AppShell({ children }: AppShellProps) {
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
                     >
                       <UserPlus className="w-4 h-4" />
-                      <span>Invite people</span>
+                      <span>{t('Invite people')}</span>
                     </button>
                   )}
                   <Link
@@ -318,7 +320,7 @@ export function AppShell({ children }: AppShellProps) {
                     className="flex items-center gap-2 px-2.5 py-2 rounded-lg font-label text-label-md text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container"
                   >
                     <Globe className="w-4 h-4" />
-                    <span>All workspaces</span>
+                    <span>{t('All workspaces')}</span>
                   </Link>
                 </div>
               </PopoverContent>
@@ -326,18 +328,18 @@ export function AppShell({ children }: AppShellProps) {
           </Popover>
 
           {/* Command Palette Trigger */}
-          <SidebarTooltip label="Command palette" enabled={sidebarCollapsed}>
+          <SidebarTooltip label={t('Command palette')} enabled={sidebarCollapsed}>
             <button
               type="button"
               onClick={openCommandPalette}
-              aria-label="Open command palette"
+              aria-label={t('Open command palette')}
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
               }`}
             >
               <span className="flex items-center gap-2">
                 <Search className="w-4 h-4 shrink-0" />
-                {!sidebarCollapsed && <span className="font-body text-body-sm whitespace-nowrap">Jump to anything...</span>}
+                {!sidebarCollapsed && <span className="font-body text-body-sm whitespace-nowrap">{t('Jump to anything...')}</span>}
               </span>
               {!sidebarCollapsed && (
                 <kbd className="px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -349,29 +351,29 @@ export function AppShell({ children }: AppShellProps) {
           </SidebarTooltip>
 
           {/* Primary Navigation */}
-          <nav aria-label="Workspace navigation" className="flex flex-col gap-1">
-            {!sidebarCollapsed && <span className="px-3 py-1 font-label text-label-sm text-muted-foreground">Workspace</span>}
+          <nav aria-label={t('Workspace navigation')} className="flex flex-col gap-1">
+            {!sidebarCollapsed && <span className="px-3 py-1 font-label text-label-sm text-muted-foreground">{t('Workspace')}</span>}
             <SidebarLink
               href="/workspaces"
               icon={<Globe className="w-[18px] h-[18px] shrink-0" />}
-              label="Workspaces"
+              label={t('Workspaces')}
               active={false}
               collapsed={sidebarCollapsed}
             />
             <SidebarLink
               href="/"
               icon={<LayoutDashboard className="w-[18px] h-[18px] shrink-0" />}
-              label="Dashboard"
+              label={t('Dashboard')}
               active={pathname === '/'}
               collapsed={sidebarCollapsed}
             />
             <Suspense fallback={<TasksLink active={false} collapsed={sidebarCollapsed} count={openTaskCount} />}>
               <ActiveTasksLink projects={projects} pathname={pathname} collapsed={sidebarCollapsed} count={openTaskCount} />
             </Suspense>
-            <SidebarTooltip label="Inbox" enabled={sidebarCollapsed}>
+            <SidebarTooltip label={t('Inbox')} enabled={sidebarCollapsed}>
               <button
                 type="button"
-                aria-label="Inbox"
+                aria-label={t('Inbox')}
                 data-notif-zone="true"
                 aria-expanded={notifOpen}
                 onClick={() => {
@@ -383,7 +385,7 @@ export function AppShell({ children }: AppShellProps) {
               >
                 <span className="flex items-center gap-2.5">
                   <Inbox className="w-[18px] h-[18px] shrink-0" />
-                  {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Inbox</span>}
+                  {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">{t('Inbox')}</span>}
                 </span>
                 {!sidebarCollapsed && (
                   <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
@@ -396,14 +398,14 @@ export function AppShell({ children }: AppShellProps) {
             <SidebarLink
               href="/calendar"
               icon={<Calendar className="w-[18px] h-[18px] shrink-0" />}
-              label="Calendar"
+              label={t('Calendar')}
               active={pathname === '/calendar'}
               collapsed={sidebarCollapsed}
             />
             <SidebarLink
               href="/docs"
               icon={<FileText className="size-[18px] shrink-0" />}
-              label="Documentation"
+              label={t('Documentation')}
               active={pathname === '/docs' && !isJournalDocActive}
               collapsed={sidebarCollapsed}
               onClick={openDocumentation}
@@ -411,7 +413,7 @@ export function AppShell({ children }: AppShellProps) {
             <SidebarLink
               href="/docs"
               icon={<BookOpen className="size-[18px] shrink-0" />}
-              label="Dev journal"
+              label={t('Dev journal')}
               active={isJournalDocActive}
               collapsed={sidebarCollapsed}
               onClick={openJournal}
@@ -419,17 +421,17 @@ export function AppShell({ children }: AppShellProps) {
             <SidebarLink
               href="/reports"
               icon={<BarChart3 className="w-[18px] h-[18px] shrink-0" />}
-              label="Reports"
+              label={t('Reports')}
               active={pathname === '/reports'}
               collapsed={sidebarCollapsed}
             />
           </nav>
 
-          <nav aria-label="Projects" className="flex flex-col gap-1 border-t border-border pt-2">
+          <nav aria-label={t('Projects')} className="flex flex-col gap-1 border-t border-border pt-2">
             {!sidebarCollapsed && (
               <div className="flex items-center justify-between px-3 py-1">
-                <span className="font-label text-label-sm text-muted-foreground">Projects</span>
-                <button type="button" onClick={openCreateProjectModal} aria-label="Create project" className="rounded p-1 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                <span className="font-label text-label-sm text-muted-foreground">{t('Projects')}</span>
+                <button type="button" onClick={openCreateProjectModal} aria-label={t('Create project')} className="rounded p-1 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
                   <Plus className="size-4" />
                 </button>
               </div>
@@ -442,17 +444,17 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Sidebar Footer */}
         <div className="p-3 border-t border-light-border dark:border-dark-border flex flex-col gap-1.5">
-          <SidebarTooltip label="Settings" enabled={sidebarCollapsed}>
+          <SidebarTooltip label={t('Settings')} enabled={sidebarCollapsed}>
             <button
               type="button"
-              aria-label="Settings"
+              aria-label={t('Settings')}
               onClick={openSettingsModal}
               className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
               }`}
             >
               <Settings className="w-[18px] h-[18px] shrink-0" />
-              {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">Settings</span>}
+              {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">{t('Settings')}</span>}
             </button>
           </SidebarTooltip>
           <div className={`px-2 py-1.5 ${sidebarCollapsed ? 'lg:px-0' : ''}`}>
@@ -465,7 +467,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
         {/* Desktop Top Utility Bar */}
         <header className="hidden lg:flex items-center justify-between gap-8 px-6 py-3 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border sticky top-0 z-20">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 min-w-0">
+          <nav aria-label={t('Breadcrumb')} className="flex items-center gap-2 min-w-0">
             <Link
               href="/workspaces"
               className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap"
@@ -476,11 +478,11 @@ export function AppShell({ children }: AppShellProps) {
             {pathname === '/docs' ? (
               <>
                 <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap">
-                  {isJournalDocActive ? 'Dev journal' : 'Documentation'}
+                  {isJournalDocActive ? t('Dev journal') : t('Documentation')}
                 </span>
                 <ChevronRight className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
                 <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">
-                  {activeDoc ? activeDoc.title || 'Untitled page' : 'No pages yet'}
+                  {activeDoc ? activeDoc.title || t('Untitled page') : t('No pages yet')}
                 </span>
               </>
             ) : isTaskDetailRoute ? (
@@ -489,7 +491,7 @@ export function AppShell({ children }: AppShellProps) {
                   href="/tasks"
                   className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface whitespace-nowrap"
                 >
-                  My Tasks
+                  {t('My tasks')}
                 </Link>
                 <ChevronRight className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
                 <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary whitespace-nowrap">
@@ -508,13 +510,13 @@ export function AppShell({ children }: AppShellProps) {
               <TaskSaveStatus taskKey={activeTaskRouteKey} />
             ) : pathname === '/docs' ? (
               <span className="font-label text-label-sm text-on-mint-container dark:text-mint whitespace-nowrap">
-                Saved
+                {t('Saved')}
               </span>
             ) : (
               <div
                 className="inline-flex items-center p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-1"
                 role="group"
-                aria-label="Interface density"
+                aria-label={t('Interface density')}
               >
                 <button
                   type="button"
@@ -525,7 +527,7 @@ export function AppShell({ children }: AppShellProps) {
                       : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
                   }`}
                 >
-                  Comfortable
+                  {t('Comfortable')}
                 </button>
                 <button
                   type="button"
@@ -536,7 +538,7 @@ export function AppShell({ children }: AppShellProps) {
                       : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
                   }`}
                 >
-                  Compact
+                  {t('Compact')}
                 </button>
               </div>
             )}
@@ -544,11 +546,11 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Switch theme mode"
+              aria-label={t('Toggle theme')}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              <span className="font-label text-label-md">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              <span className="font-label text-label-md">{theme === 'dark' ? t('Light') : t('Dark')}</span>
             </button>
 
             {pathname === '/docs' ? (
@@ -558,19 +560,19 @@ export function AppShell({ children }: AppShellProps) {
                   if (typeof navigator !== 'undefined' && navigator.clipboard) {
                     navigator.clipboard.writeText(window.location.href).catch(() => {});
                   }
-                  showToast('Copied share link');
+                  showToast(t('Link copied'));
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
               >
                 <Share2 className="w-4 h-4" />
-                <span className="font-label text-label-md">Share</span>
+                <span className="font-label text-label-md">{t('Share')}</span>
               </button>
             ) : (
               <button
                 type="button"
                 data-notif-zone="true"
                 onClick={() => setNotifOpen((p) => !p)}
-                aria-label="Open notifications"
+                aria-label={t('Open notifications')}
                 aria-expanded={notifOpen}
                 className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors shrink-0"
               >
@@ -593,12 +595,12 @@ export function AppShell({ children }: AppShellProps) {
               <div
                 data-notif-zone="true"
                 role="dialog"
-                aria-label="Inbox notifications"
+                aria-label={t('Inbox')}
                 className="absolute right-0 top-12 w-80 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-40"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
                   <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                    Inbox ({unreadCount})
+                    {t('Inbox')} ({unreadCount})
                   </span>
                   <button
                     type="button"
@@ -608,13 +610,13 @@ export function AppShell({ children }: AppShellProps) {
                     }}
                     className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
                   >
-                    Mark all read
+                    {t('Mark all read')}
                   </button>
                 </div>
                 <div className="flex flex-col gap-3 pt-3">
                   {notifications.length === 0 && (
                     <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      No notifications yet
+                      {t('No notifications yet')}
                     </p>
                   )}
                   {notifications.map((n) => (
@@ -646,8 +648,8 @@ export function AppShell({ children }: AppShellProps) {
                           )}
                         </p>
                         <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                          {n.timeAgo}
-                          {n.unread ? ' · Unread' : ''}
+                          {t(n.timeAgo as Message)}
+                          {n.unread && ` · ${t('Unread')}`}
                         </span>
                       </div>
                     </button>
@@ -663,12 +665,12 @@ export function AppShell({ children }: AppShellProps) {
           <div
             data-notif-zone="true"
             role="dialog"
-            aria-label="Inbox notifications"
+            aria-label={t('Inbox')}
             className="lg:hidden fixed right-4 top-16 w-[calc(100%-2rem)] max-w-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-xl p-4 z-50"
           >
             <div className="flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border">
               <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Inbox ({unreadCount})
+                {t('Inbox')} ({unreadCount})
               </span>
               <button
                 type="button"
@@ -678,13 +680,13 @@ export function AppShell({ children }: AppShellProps) {
                 }}
                 className="font-label text-label-sm text-light-primary dark:text-dark-primary"
               >
-                Mark all read
+                {t('Mark all read')}
               </button>
             </div>
             <div className="flex flex-col gap-3 pt-3">
               {notifications.length === 0 && (
                 <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  No notifications yet
+                  {t('No notifications yet')}
                 </p>
               )}
               {notifications.map((n) => (
@@ -716,8 +718,8 @@ export function AppShell({ children }: AppShellProps) {
                       )}
                     </p>
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {n.timeAgo}
-                      {n.unread ? ' · Unread' : ''}
+                      {t(n.timeAgo as Message)}
+                      {n.unread && ` · ${t('Unread')}`}
                     </span>
                   </div>
                 </button>
@@ -744,10 +746,11 @@ export function AppShell({ children }: AppShellProps) {
 }
 
 function DesktopSidebar({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  const t = useT();
   return (
     <TooltipProvider delayDuration={300}>
       <aside
-        aria-label="Sidebar"
+        aria-label={t('Sidebar')}
         className={`sticky top-0 z-20 hidden h-dvh shrink-0 flex-col justify-between overflow-y-auto border-r border-border bg-sidebar text-sidebar-foreground motion-safe:transition-[width] lg:flex ${collapsed ? 'w-[72px]' : 'w-[264px]'}`}
       >
         {children}
@@ -766,11 +769,12 @@ function ActiveTasksLink({ projects, pathname, ...props }: { projects: ProjectIt
 }
 
 function TasksLink({ active, collapsed, count }: { active: boolean; collapsed: boolean; count: number }) {
+  const t = useT();
   return (
     <SidebarLink
       href="/tasks"
       icon={<CheckCircle2 className="w-[18px] h-[18px] shrink-0" />}
-      label="My tasks"
+      label={t('My tasks')}
       active={active}
       collapsed={collapsed}
       badge={

@@ -24,6 +24,7 @@ import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/ui/button';
+import { useT, type Message } from '@/lib/i18n';
 import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
 import { WorkspaceNotebookIllustration } from '@/components/Doodles';
 
@@ -36,6 +37,7 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
 }
 
 export function WorkspaceDashboardView() {
+  const t = useT();
   const router = useTransitionRouter();
   const {
     workspaceDocs,
@@ -57,19 +59,19 @@ export function WorkspaceDashboardView() {
   const upcomingTasks = useMemo(
     () =>
       tasks
-        .filter((t) => t.kind === 'task' && t.status !== 'done' && t.dueDate !== null)
+        .filter((task) => task.kind === 'task' && task.status !== 'done' && task.dueDate !== null)
         .sort(compareDueDates)
         .slice(0, 4),
     [tasks]
   );
 
   const openBugs = useMemo(
-    () => tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').slice(0, 3),
+    () => tasks.filter((task) => task.kind === 'bug' && task.status !== 'done').slice(0, 3),
     [tasks]
   );
 
   const dueTodayCount = useMemo(
-    () => tasks.filter((t) => isDueToday(t) && t.status !== 'done').length,
+    () => tasks.filter((task) => isDueToday(task) && task.status !== 'done').length,
     [tasks]
   );
 
@@ -78,21 +80,11 @@ export function WorkspaceDashboardView() {
   const calDate = new Date(2026, baseMonth, 1);
   const calYear = calDate.getFullYear();
   const calMonthIndex = calDate.getMonth();
-  const monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  const calLabel = `${monthNames[calMonthIndex]} ${calYear}`;
+  const calLabel = t.date(calDate, { month: 'long', year: 'numeric' });
+  // January 1st, 2024 was a Monday.
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((day) =>
+    t.date(new Date(2024, 0, day), { weekday: 'short' }).slice(0, 2)
+  );
 
   const dayEvents = useMemo(
     () =>
@@ -125,12 +117,12 @@ export function WorkspaceDashboardView() {
             {activeWorkspace?.name}
           </span>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-            Good morning{user ? `, ${user.name.split(' ')[0]}` : ''}!
+            {user ? t('Good morning, {name}!', { name: user.name.split(' ')[0] }) : t('Good morning!')}
           </h1>
           <p className="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
             {dueTodayCount === 0
-              ? 'Nothing is due today.'
-              : `${dueTodayCount} ${dueTodayCount === 1 ? 'task is' : 'tasks are'} due today.`}
+              ? t('Nothing is due today.')
+              : t.count(dueTodayCount, '{count} task is due today.', '{count} tasks are due today.')}
           </p>
 
           {/* Quick Actions Row */}
@@ -141,7 +133,7 @@ export function WorkspaceDashboardView() {
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap"
             >
               <ListPlus className="w-4 h-4" />
-              <span className="font-label text-label-md">New task</span>
+              <span className="font-label text-label-md">{t('New task')}</span>
             </button>
             <button
               type="button"
@@ -149,7 +141,7 @@ export function WorkspaceDashboardView() {
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
             >
               <Bug className="w-4 h-4 text-coral" />
-              <span className="font-label text-label-md">Log bug</span>
+              <span className="font-label text-label-md">{t('Log bug')}</span>
             </button>
             <button
               type="button"
@@ -160,7 +152,7 @@ export function WorkspaceDashboardView() {
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
             >
               <FileEdit className="w-4 h-4 text-sky" />
-              <span className="font-label text-label-md">New doc</span>
+              <span className="font-label text-label-md">{t('New doc')}</span>
             </button>
           </div>
         </div>
@@ -175,7 +167,7 @@ export function WorkspaceDashboardView() {
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-2.5">
             <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-              Projects
+              {t('Projects')}
             </h2>
             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
               {projects.length}
@@ -185,7 +177,7 @@ export function WorkspaceDashboardView() {
             href="/tasks"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
           >
-            <span className="font-label text-label-md">All tasks</span>
+            <span className="font-label text-label-md">{t('All tasks')}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -193,17 +185,17 @@ export function WorkspaceDashboardView() {
         {projects.length === 0 && (
           <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-wrap items-center justify-between gap-4">
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Tasks belong to projects. Create the first one to get started.
+              {t('Tasks belong to projects. Create the first one to get started.')}
             </p>
-            <Button onClick={openCreateProjectModal}>Create project</Button>
+            <Button onClick={openCreateProjectModal}>{t('Create project')}</Button>
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 density-gap items-stretch">
           {projects.map((proj) => {
-            const projectTasks = tasks.filter((t) => t.projectId === proj.id);
-            const doneCount = projectTasks.filter((t) => t.status === 'done').length;
-            const openBugCount = projectTasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length;
+            const projectTasks = tasks.filter((task) => task.projectId === proj.id);
+            const doneCount = projectTasks.filter((task) => task.status === 'done').length;
+            const openBugCount = projectTasks.filter((task) => task.kind === 'bug' && task.status !== 'done').length;
             const progress = projectTasks.length === 0 ? 0 : Math.round((doneCount / projectTasks.length) * 100);
             const IconComp =
               proj.icon === 'rocket'
@@ -259,7 +251,7 @@ export function WorkspaceDashboardView() {
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {doneCount} of {projectTasks.length} tasks done
+                      {t('{done} of {total} tasks done', { done: doneCount, total: projectTasks.length })}
                     </span>
                     <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
                       {progress}%
@@ -269,7 +261,7 @@ export function WorkspaceDashboardView() {
                     <div className={`h-full rounded-full ${barColor}`} style={{ width: `${progress}%` }} />
                   </div>
                   <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {openBugCount} open {openBugCount === 1 ? 'bug' : 'bugs'}
+                    {t.count(openBugCount, '{count} open bug', '{count} open bugs')}
                   </span>
                 </div>
               </Link>
@@ -287,16 +279,16 @@ export function WorkspaceDashboardView() {
             <header className="flex items-center justify-between gap-4">
               <div className="flex items-baseline gap-2.5">
                 <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Upcoming deadlines
+                  {t('Upcoming deadlines')}
                 </h2>
               </div>
               <Link href="/tasks" className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
-                All tasks
+                {t('All tasks')}
               </Link>
             </header>
 
             <div className="divide-y divide-light-border dark:divide-dark-border">
-              {upcomingTasks.length === 0 && <EmptyNote>No open tasks with a due date</EmptyNote>}
+              {upcomingTasks.length === 0 && <EmptyNote>{t('No open tasks with a due date')}</EmptyNote>}
               {upcomingTasks.map((task) => {
                 const statusBadge =
                   task.status === 'in-progress'
@@ -313,7 +305,7 @@ export function WorkspaceDashboardView() {
                       <button
                         type="button"
                         onClick={() => toggleTaskComplete(task.key)}
-                        aria-label={`Complete task ${task.key}`}
+                        aria-label={t('Complete {key}', { key: task.key })}
                         className={`w-5 h-5 rounded border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
                           task.status === 'done'
                             ? 'bg-mint border-mint text-dark-on-primary animate-check'
@@ -345,7 +337,7 @@ export function WorkspaceDashboardView() {
                       <span
                         className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm whitespace-nowrap ${statusBadge}`}
                       >
-                        {STATUS_LABELS[task.status]}
+                        {t(STATUS_LABELS[task.status])}
                       </span>
                       <span
                         className={`font-mono text-mono-sm tabular-nums ${
@@ -369,22 +361,22 @@ export function WorkspaceDashboardView() {
               <div className="flex items-center gap-2">
                 <Bug className="w-5 h-5 text-coral" />
                 <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                  Open bugs
+                  {t('Open bugs')}
                 </h2>
                 <span className="font-mono text-mono-sm text-on-coral-container dark:text-coral tabular-nums">
-                  {tasks.filter((t) => t.kind === 'bug' && t.status !== 'done').length} open
+                  {tasks.filter((task) => task.kind === 'bug' && task.status !== 'done').length}
                 </span>
               </div>
               <Link
                 href="/tasks?filter=bugs"
                 className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
               >
-                Bug tracker
+                {t('Bug tracker')}
               </Link>
             </header>
 
             <div className="flex flex-col gap-2">
-              {openBugs.length === 0 && <EmptyNote>No open bugs</EmptyNote>}
+              {openBugs.length === 0 && <EmptyNote>{t('No open bugs')}</EmptyNote>}
               {openBugs.map((bug) => {
                 const keyColor =
                   bug.priority === 'High' || bug.priority === 'Urgent'
@@ -414,7 +406,7 @@ export function WorkspaceDashboardView() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${prioBadge}`}>
-                        {bug.priority}
+                        {t(bug.priority)}
                       </span>
                       {bug.assigneeId && <Avatar memberId={bug.assigneeId} size="sm" />}
                     </div>
@@ -432,7 +424,7 @@ export function WorkspaceDashboardView() {
             <header className="flex items-center justify-between">
               <Link
                 href="/calendar"
-                className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors"
+                className="first-letter:uppercase font-title text-title-lg text-light-on-surface dark:text-dark-on-surface hover:text-light-primary dark:hover:text-dark-primary transition-colors"
               >
                 {calLabel}
               </Link>
@@ -440,7 +432,7 @@ export function WorkspaceDashboardView() {
                 <button
                   type="button"
                   onClick={() => setCalendarMonthOffset((m) => m - 1)}
-                  aria-label="Previous month"
+                  aria-label={t('Previous month')}
                   className="w-7 h-7 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -448,7 +440,7 @@ export function WorkspaceDashboardView() {
                 <button
                   type="button"
                   onClick={() => setCalendarMonthOffset((m) => m + 1)}
-                  aria-label="Next month"
+                  aria-label={t('Next month')}
                   className="w-7 h-7 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -457,7 +449,7 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="grid grid-cols-7 gap-1 text-center">
-              {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
+              {weekdays.map((d) => (
                 <span
                   key={d}
                   className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted py-1"
@@ -514,10 +506,12 @@ export function WorkspaceDashboardView() {
               {dayEvents.length === 0 ? (
                 <div className="flex items-center justify-between py-1">
                   <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    No events on {monthNames[calMonthIndex]} {selectedCalDay}
+                    {t('No events on {date}', {
+                      date: t.date(new Date(calYear, calMonthIndex, selectedCalDay), { month: 'long', day: 'numeric' }),
+                    })}
                   </span>
                   <Link href="/calendar" className="font-label text-label-sm text-light-primary dark:text-dark-primary">
-                    Schedule
+                    {t('Schedule')}
                   </Link>
                 </div>
               ) : (
@@ -546,15 +540,15 @@ export function WorkspaceDashboardView() {
           <article className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col gap-3">
             <header className="flex items-center justify-between">
               <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                Recent documents
+                {t('Recent documents')}
               </h2>
               <Link href="/docs" className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
-                All docs
+                {t('All docs')}
               </Link>
             </header>
 
             <div className="flex flex-col gap-1.5">
-              {workspaceDocs.length === 0 && <EmptyNote>No documents yet</EmptyNote>}
+              {workspaceDocs.length === 0 && <EmptyNote>{t('No documents yet')}</EmptyNote>}
               {workspaceDocs.slice(0, 2).map((doc, idx) => (
                 <button
                   key={doc.id}
@@ -580,7 +574,7 @@ export function WorkspaceDashboardView() {
                         {doc.title}
                       </span>
                       <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {doc.updatedAtLabel}
+                        {t(doc.updatedAtLabel as Message)}
                       </span>
                     </div>
                   </div>
@@ -594,15 +588,15 @@ export function WorkspaceDashboardView() {
           <article className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col gap-3">
             <header className="flex items-center justify-between">
               <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                Recent activity
+                {t('Recent activity')}
               </h2>
               <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                Today
+                {t('Today')}
               </span>
             </header>
 
             <div className="flex flex-col gap-3">
-              {activities.length === 0 && <EmptyNote>No activity yet</EmptyNote>}
+              {activities.length === 0 && <EmptyNote>{t('No activity yet')}</EmptyNote>}
               {activities.slice(0, 4).map((act) => (
                 <div key={act.id} className="flex items-start gap-2.5">
                   <Avatar memberId={act.actorId} size="md" className="mt-0.5" />
@@ -623,7 +617,7 @@ export function WorkspaceDashboardView() {
                       {act.actionSuffix}
                     </p>
                     <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {act.timeAgo}
+                      {t(act.timeAgo as Message)}
                     </span>
                   </div>
                 </div>
