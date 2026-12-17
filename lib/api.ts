@@ -1,3 +1,5 @@
+import { getLocale, getT } from '@/lib/i18n';
+
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 /** Sent when the API says nobody is signed in, for example because the session ended. */
@@ -20,9 +22,10 @@ export class ApiError extends Error {
 
 /** What went wrong, for a message outside a form. */
 export function errorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Something went wrong. Try again.';
+  const t = getT();
+  if (!(error instanceof ApiError)) return t('Something went wrong. Try again.');
   // Laravel's own text for this names the database model.
-  if (error.status === 404) return 'It was deleted, or you no longer have access to it.';
+  if (error.status === 404) return t('It was deleted, or you no longer have access to it.');
   return Object.values(error.fieldErrors)[0] ?? error.message;
 }
 
@@ -36,7 +39,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
     // Laravel redirects guest-only requests (such as signing in) when you are already signed in.
     return await fetch(`${API_URL}${path}`, { ...init, credentials: 'include', redirect: 'manual' });
   } catch {
-    throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+    throw new ApiError(0, getT()("Can't reach the server. Check your connection and try again."));
   }
 }
 
@@ -46,14 +49,15 @@ function readCsrfToken(): string | null {
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
+  const t = getT();
   if (response.type === 'opaqueredirect') {
-    return new ApiError(409, "You're already signed in. Reload the page to continue.");
+    return new ApiError(409, t("You're already signed in. Reload the page to continue."));
   }
   if (response.status === 429) {
-    return new ApiError(429, 'Too many attempts. Wait a minute and try again.');
+    return new ApiError(429, t('Too many attempts. Wait a minute and try again.'));
   }
   if (response.status >= 500) {
-    return new ApiError(response.status, 'Something went wrong on the server. Try again in a moment.');
+    return new ApiError(response.status, t('Something went wrong on the server. Try again in a moment.'));
   }
 
   const body = (await response.json().catch(() => null)) as {
@@ -63,13 +67,14 @@ async function toApiError(response: Response): Promise<ApiError> {
   const fieldErrors = Object.fromEntries(
     Object.entries(body?.errors ?? {}).map(([field, messages]) => [field, messages[0]])
   );
-  return new ApiError(response.status, body?.message || 'Something went wrong. Try again.', fieldErrors);
+  return new ApiError(response.status, body?.message || t('Something went wrong. Try again.'), fieldErrors);
 }
 
 /** Call the Laravel API as the signed-in person. Throws an ApiError when it fails. */
 export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
   const request = () => {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    // The API writes its messages and emails in this language.
+    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getLocale() };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const csrfToken = readCsrfToken();
     if (method !== 'GET' && csrfToken) headers['X-XSRF-TOKEN'] = csrfToken;

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { useT, type Message } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from './button';
 
@@ -26,6 +27,20 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/** The cross in the corner, also used by the sheet. */
+export function CornerClose({ name }: { name: Message }) {
+  const t = useT();
+
+  return (
+    <DialogPrimitive.Close
+      aria-label={t(name)}
+      className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'absolute right-3 top-3' })}
+    >
+      <X className="h-4 w-4" />
+    </DialogPrimitive.Close>
+  );
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean }
@@ -41,14 +56,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      {!hideClose && (
-        <DialogPrimitive.Close
-          aria-label="Close modal"
-          className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'absolute right-3 top-3' })}
-        >
-          <X className="h-4 w-4" />
-        </DialogPrimitive.Close>
-      )}
+      {!hideClose && <CornerClose name="Close modal" />}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

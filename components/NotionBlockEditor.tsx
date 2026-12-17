@@ -24,12 +24,13 @@ import {
 import { DocBlock, DocBlockType, TaskItem } from '@/types/ordexa';
 import { Checkbox } from '@/components/ui/checkbox';
 import { StyledSelect } from '@/components/ui/select';
+import { useT, type Message } from '@/lib/i18n';
 import { dueLabel, STATUS_LABELS } from '@/lib/tasks';
 
 interface SlashCommandOption {
   type: DocBlockType;
-  label: string;
-  description: string;
+  label: Message;
+  description: Message;
   keywords: string[];
   badge?: string;
   badgeTone: string;
@@ -174,6 +175,7 @@ export function NotionBlockEditor({
   showToolbar = true,
   compact = false,
 }: NotionBlockEditorProps) {
+  const t = useT();
   const [slashState, setSlashState] = useState<SlashState | null>(null);
   const [activeSlashIdx, setActiveSlashIdx] = useState(0);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
@@ -195,11 +197,11 @@ export function NotionBlockEditor({
     if (!q) return SLASH_COMMANDS;
     return SLASH_COMMANDS.filter(
       (cmd) =>
-        cmd.label.toLowerCase().includes(q) ||
-        cmd.description.toLowerCase().includes(q) ||
+        t(cmd.label).toLowerCase().includes(q) ||
+        t(cmd.description).toLowerCase().includes(q) ||
         cmd.keywords.some((k) => k.includes(q))
     );
-  }, [slashState]);
+  }, [slashState, t]);
 
   const clampedSlashIdx =
     filteredCommands.length === 0 ? 0 : Math.min(activeSlashIdx, filteredCommands.length - 1);
@@ -565,7 +567,7 @@ export function NotionBlockEditor({
       <div
         role="listbox"
         data-slash-menu="true"
-        aria-label="Insert block menu"
+        aria-label={t('Insert block menu')}
         className="absolute left-0 top-full mt-1.5 z-40 w-80 max-w-[calc(100vw-2rem)] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl shadow-2xl overflow-hidden"
       >
         {slashState.triggerType === 'button' ? (
@@ -599,14 +601,14 @@ export function NotionBlockEditor({
                   setSlashState(null);
                 }
               }}
-              placeholder="Filter blocks (e.g. h1, code, todo)..."
+              placeholder={t('Filter blocks (e.g. h1, code, todo)...')}
               className="w-full bg-transparent border-0 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
             />
           </div>
         ) : (
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-light-border dark:border-dark-border bg-light-surface-container/50 dark:bg-dark-surface-container/50">
             <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Basic blocks {slashState.query ? `· "${slashState.query}"` : ''}
+              {t('Basic blocks')} {slashState.query ? `· "${slashState.query}"` : ''}
             </span>
             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               ↑↓ · ↵
@@ -617,7 +619,7 @@ export function NotionBlockEditor({
         <div ref={slashMenuListRef} className="p-1.5 max-h-72 overflow-y-auto flex flex-col gap-0.5">
           {filteredCommands.length === 0 ? (
             <div className="px-3 py-4 text-center font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              No blocks match &ldquo;{slashState.query}&rdquo;
+              {t('No blocks match “{query}”', { query: slashState.query })}
             </div>
           ) : (
             filteredCommands.map((cmd, idx) => {
@@ -662,9 +664,9 @@ export function NotionBlockEditor({
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="font-label text-label-md block truncate">{cmd.label}</span>
+                    <span className="font-label text-label-md block truncate">{t(cmd.label)}</span>
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted block truncate">
-                      {cmd.description}
+                      {t(cmd.description)}
                     </span>
                   </div>
                 </button>
@@ -690,8 +692,8 @@ export function NotionBlockEditor({
           });
           setActiveSlashIdx(0);
         }}
-        title="Insert block below"
-        aria-label="Insert block below"
+        title={t('Insert block below')}
+        aria-label={t('Insert block below')}
         className="w-6 h-6 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -700,8 +702,8 @@ export function NotionBlockEditor({
         <button
           type="button"
           onClick={() => moveBlock(block.id, -1)}
-          title="Move block up"
-          aria-label="Move block up"
+          title={t('Move block up')}
+          aria-label={t('Move block up')}
           className="hidden sm:inline-flex w-6 h-6 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
         >
           <ArrowUp className="w-3 h-3" />
@@ -711,8 +713,8 @@ export function NotionBlockEditor({
         <button
           type="button"
           onClick={() => moveBlock(block.id, 1)}
-          title="Move block down"
-          aria-label="Move block down"
+          title={t('Move block down')}
+          aria-label={t('Move block down')}
           className="hidden sm:inline-flex w-6 h-6 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
         >
           <ArrowDown className="w-3 h-3" />
@@ -728,13 +730,13 @@ export function NotionBlockEditor({
         <div
           className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-sm self-start"
           role="toolbar"
-          aria-label="Block formatting"
+          aria-label={t('Block formatting')}
         >
           <button
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'heading1')}
             className="px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md"
-            title="Add Heading 1"
+            title={t('Heading 1')}
           >
             H1
           </button>
@@ -742,7 +744,7 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'heading2')}
             className="px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md"
-            title="Add Heading 2"
+            title={t('Heading 2')}
           >
             H2
           </button>
@@ -750,8 +752,8 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'bullet')}
             className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            aria-label="Insert Bulleted list"
-            title="Bulleted list"
+            aria-label={t('Bulleted list')}
+            title={t('Bulleted list')}
           >
             <List className="w-4 h-4" />
           </button>
@@ -759,8 +761,8 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'checklist')}
             className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            aria-label="Insert To-do list"
-            title="To-do list"
+            aria-label={t('To-do list')}
+            title={t('To-do list')}
           >
             <CheckSquare className="w-4 h-4" />
           </button>
@@ -768,8 +770,8 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'callout')}
             className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            aria-label="Insert Callout"
-            title="Callout"
+            aria-label={t('Callout')}
+            title={t('Callout')}
           >
             <Lightbulb className="w-4 h-4" />
           </button>
@@ -777,8 +779,8 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'quote')}
             className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            aria-label="Insert Quote"
-            title="Quote"
+            aria-label={t('Quote')}
+            title={t('Quote')}
           >
             <Quote className="w-4 h-4" />
           </button>
@@ -786,8 +788,8 @@ export function NotionBlockEditor({
             type="button"
             onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'code')}
             className="w-8 h-8 rounded-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container inline-flex items-center justify-center font-mono text-mono-md text-light-on-surface-muted dark:text-dark-on-surface-muted"
-            aria-label="Insert Code block"
-            title="Code block"
+            aria-label={t('Code block')}
+            title={t('Code block')}
           >
             &lt;/&gt;
           </button>
@@ -811,7 +813,7 @@ export function NotionBlockEditor({
             }}
             className="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-mono text-mono-sm"
           >
-            / Slash
+            / {t('Insert block')}
           </button>
         </div>
       )}
@@ -834,7 +836,7 @@ export function NotionBlockEditor({
                     }}
                     rows={rowsFor(block.content, 50)}
                     value={block.content}
-                    placeholder={block.type === 'heading1' ? 'Heading 1' : 'Heading 2'}
+                    placeholder={block.type === 'heading1' ? t('Heading 1') : t('Heading 2')}
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
                     className={`w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/45 dark:placeholder:text-dark-on-surface-muted/45 ${
@@ -846,7 +848,7 @@ export function NotionBlockEditor({
                 <button
                   type="button"
                   onClick={() => deleteBlock(block.id)}
-                  aria-label="Delete block"
+                  aria-label={t('Delete block')}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity mt-1"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -866,7 +868,7 @@ export function NotionBlockEditor({
                     }}
                     rows={rowsFor(block.content, 76)}
                     value={block.content}
-                    placeholder="Type '/' for commands, or start writing..."
+                    placeholder={t("Type '/' for commands, or start writing...")}
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
                     className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg leading-relaxed text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50"
@@ -876,7 +878,7 @@ export function NotionBlockEditor({
                 <button
                   type="button"
                   onClick={() => deleteBlock(block.id)}
-                  aria-label="Delete block"
+                  aria-label={t('Delete block')}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity mt-1"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -898,7 +900,7 @@ export function NotionBlockEditor({
                       }}
                       rows={rowsFor(block.content, 72)}
                       value={block.content}
-                      placeholder="List item (press Enter for next, '/' for blocks)"
+                      placeholder={t("List item (press Enter for next, '/' for blocks)")}
                       onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                       onKeyDown={(e) => handleBlockKeyDown(e, block)}
                       className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50 dark:placeholder:text-dark-on-surface-muted/50 py-0.5"
@@ -909,7 +911,7 @@ export function NotionBlockEditor({
                 <button
                   type="button"
                   onClick={() => deleteBlock(block.id)}
-                  aria-label="Delete bullet"
+                  aria-label={t('Delete bullet')}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity mt-1"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -929,7 +931,7 @@ export function NotionBlockEditor({
                     }}
                     rows={rowsFor(block.content, 68)}
                     value={block.content}
-                    placeholder="Empty quote..."
+                    placeholder={t('Empty quote...')}
                     onChange={(e) => handleTextChange(block, e.target.value, e.target.selectionStart)}
                     onKeyDown={(e) => handleBlockKeyDown(e, block)}
                     className="w-full resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-lg italic text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted/50"
@@ -939,7 +941,7 @@ export function NotionBlockEditor({
                 <button
                   type="button"
                   onClick={() => deleteBlock(block.id)}
-                  aria-label="Delete quote"
+                  aria-label={t('Delete quote')}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity mt-1"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -959,7 +961,7 @@ export function NotionBlockEditor({
                       type="text"
                       value={block.calloutTitle ?? 'Note'}
                       onChange={(e) => updateBlock(block.id, { calloutTitle: e.target.value })}
-                      placeholder="Callout title"
+                      placeholder={t('Callout title')}
                       className="bg-transparent border-0 focus-visible:outline-none font-label text-label-md text-on-sky-container dark:text-sky"
                     />
                     <Textarea variant="inline"
@@ -968,7 +970,7 @@ export function NotionBlockEditor({
                       }}
                       rows={Math.max(2, rowsFor(block.content, 68))}
                       value={block.content}
-                      placeholder="Write a callout note..."
+                      placeholder={t('Write a callout note...')}
                       onChange={(e) => updateBlock(block.id, { content: e.target.value })}
                       className="w-full min-h-[2lh] resize-none field-sizing-content bg-transparent border-0 focus-visible:outline-none font-body text-body-md text-on-sky-container dark:text-dark-on-surface placeholder:text-on-sky-container/50 dark:placeholder:text-dark-on-surface-muted/50"
                     />
@@ -976,7 +978,7 @@ export function NotionBlockEditor({
                   <button
                     type="button"
                     onClick={() => deleteBlock(block.id)}
-                    aria-label="Delete callout"
+                    aria-label={t('Delete callout')}
                     className="opacity-0 group-hover:opacity-100 p-1 rounded text-on-sky-container/60 hover:text-coral transition-opacity"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1004,7 +1006,7 @@ export function NotionBlockEditor({
                           );
                           updateBlock(block.id, { checklistItems: nextItems });
                         }}
-                        aria-label={`Toggle ${item.text || 'to-do item'}`}
+                        aria-label={item.text || t('To-do item')}
                       />
                       <Textarea variant="inline"
                         ref={(el) => {
@@ -1012,7 +1014,7 @@ export function NotionBlockEditor({
                         }}
                         rows={rowsFor(item.text, 68)}
                         value={item.text}
-                        placeholder="To-do item"
+                        placeholder={t('To-do item')}
                         onChange={(e) => {
                           const nextItems = items.map((it) =>
                             it.id === item.id ? { ...it, text: e.target.value } : it
@@ -1055,12 +1057,12 @@ export function NotionBlockEditor({
                       }}
                       className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
                     >
-                      + Add to-do item
+                      + {t('Add to-do item')}
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteBlock(block.id)}
-                      aria-label="Delete checklist"
+                      aria-label={t('Delete checklist')}
                       className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1079,7 +1081,7 @@ export function NotionBlockEditor({
                 <div className="relative flex-1 min-w-0 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <StyledSelect
-                      ariaLabel="Code language"
+                      ariaLabel={t('Code language')}
                       size="xs"
                       value={block.language || 'typescript'}
                       onValueChange={(val) => updateBlock(block.id, { language: val })}
@@ -1100,17 +1102,17 @@ export function NotionBlockEditor({
                           if (typeof navigator !== 'undefined' && navigator.clipboard) {
                             navigator.clipboard.writeText(block.content).catch(() => {});
                           }
-                          showToast?.('Copied code snippet');
+                          showToast?.(t('Copied code snippet'));
                         }}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface"
                       >
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copy</span>
+                        <span>{t('Copy')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteBlock(block.id)}
-                        aria-label="Delete code block"
+                        aria-label={t('Delete code block')}
                         className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1124,7 +1126,7 @@ export function NotionBlockEditor({
                     data-code-editor="true"
                     rows={Math.max(4, block.content.split('\n').length)}
                     value={block.content}
-                    placeholder="// Write or paste code snippet..."
+                    placeholder={t('// Write or paste code snippet...')}
                     onChange={(e) => updateBlock(block.id, { content: e.target.value })}
                     className="w-full min-h-[calc(4lh+2rem)] field-sizing-content p-4 rounded-xl bg-dark-surface text-dark-on-surface border border-dark-border font-mono text-mono-md leading-relaxed focus-visible:outline-none focus:border-lavender placeholder:text-dark-on-surface-muted/50"
                   />
@@ -1145,7 +1147,7 @@ export function NotionBlockEditor({
                 <button
                   type="button"
                   onClick={() => deleteBlock(block.id)}
-                  aria-label="Delete divider"
+                  aria-label={t('Delete divider')}
                   className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -1155,7 +1157,7 @@ export function NotionBlockEditor({
           }
 
           if (block.type === 'task-embed') {
-            const linked = tasks.find((t) => t.key === block.embeddedTaskKey);
+            const linked = tasks.find((task) => task.key === block.embeddedTaskKey);
             if (!linked) {
               return (
                 <div key={block.id} className="group relative flex items-start gap-1.5">
@@ -1163,26 +1165,26 @@ export function NotionBlockEditor({
                   <div className="relative flex-1 min-w-0 p-4 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center justify-between gap-3">
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                       {tasks.length === 0
-                        ? 'No tasks in this workspace to link yet'
+                        ? t('No tasks in this workspace to link yet')
                         : block.embeddedTaskKey
-                        ? `${block.embeddedTaskKey} isn't in this workspace`
-                        : 'Choose a task to link'}
+                        ? t("{key} isn't in this workspace", { key: block.embeddedTaskKey })
+                        : t('Choose a task to link')}
                     </span>
                     {tasks.length > 0 && (
                       <StyledSelect
-                        ariaLabel="Choose linked task"
+                        ariaLabel={t('Choose linked task')}
                         size="xs"
                         value=""
-                        placeholder="Choose task"
+                        placeholder={t('Choose task')}
                         onValueChange={(val) => updateBlock(block.id, { embeddedTaskKey: val })}
                         className="min-w-[100px] ml-auto bg-light-surface-container dark:bg-dark-surface-container"
-                        options={tasks.map((t) => ({ value: t.key, label: t.key }))}
+                        options={tasks.map((task) => ({ value: task.key, label: task.key }))}
                       />
                     )}
                     <button
                       type="button"
                       onClick={() => deleteBlock(block.id)}
-                      aria-label="Delete task embed"
+                      aria-label={t('Delete task embed')}
                       className="p-1 rounded text-light-on-surface-muted hover:text-coral"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1207,25 +1209,25 @@ export function NotionBlockEditor({
                         {linked.title}
                       </button>
                       <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {linked.key} · {STATUS_LABELS[linked.status]} · {dueLabel(linked.dueDate)}
+                        {linked.key} · {t(STATUS_LABELS[linked.status])} · {dueLabel(linked.dueDate)}
                       </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <StyledSelect
-                      ariaLabel="Choose linked task"
+                      ariaLabel={t('Choose linked task')}
                       size="xs"
                       value={linked.key}
                       onValueChange={(val) => updateBlock(block.id, { embeddedTaskKey: val })}
                       className="min-w-[100px] bg-light-surface-container dark:bg-dark-surface-container"
-                      options={tasks.map((t) => ({ value: t.key, label: t.key }))}
+                      options={tasks.map((task) => ({ value: task.key, label: task.key }))}
                     />
                     {onNavigateTaskPage && (
                       <button
                         type="button"
                         onClick={() => onNavigateTaskPage(linked.key)}
-                        title="Open task page"
-                        aria-label={`Open ${linked.key} page`}
+                        title={t('Open as page')}
+                        aria-label={t('Open {key} as page', { key: linked.key })}
                         className="p-1.5 rounded-lg bg-primary-container/70 text-on-primary-container hover:bg-primary-container transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -1234,7 +1236,7 @@ export function NotionBlockEditor({
                     <button
                       type="button"
                       onClick={() => deleteBlock(block.id)}
-                      aria-label="Delete task embed"
+                      aria-label={t('Delete task embed')}
                       className="opacity-0 group-hover:opacity-100 p-1 rounded text-light-on-surface-muted hover:text-coral transition-opacity"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1256,7 +1258,10 @@ export function NotionBlockEditor({
         onClick={() => insertBlockAfter(safeBlocks[safeBlocks.length - 1]?.id || null, 'paragraph')}
         className="text-left py-3 px-8 rounded-lg text-light-on-surface-muted/60 dark:text-dark-on-surface-muted/60 hover:text-light-on-surface-muted dark:hover:text-dark-on-surface-muted hover:bg-light-surface-container/40 dark:hover:bg-dark-surface-container/40 font-body text-body-sm transition-colors"
       >
-        + Click to add a block, or type <span className="font-mono text-mono-sm">/</span> inside any line
+        +{' '}
+        {t.rich('Click to add a block, or type {slash} inside any line', {
+          slash: <span className="font-mono text-mono-sm">/</span>,
+        })}
       </button>
     </div>
   );

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Trash2, UserMinus } from 'lucide-react';
 import { PersonAvatar } from '@/components/Avatar';
+import { LanguageSelect } from '@/components/LanguageSelect';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { ConfirmDialog, FormDialog, type FormDialogProps } from '@/components/FormDialog';
 import { Button } from '@/components/ui/button';
@@ -12,50 +13,62 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { ApiError, errorMessage } from '@/lib/api';
+import { useT, type Message } from '@/lib/i18n';
 import { timeLabel } from '@/lib/tasks';
 import { invitationTokenFrom, suggestPrefix } from '@/lib/workspaces';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import type { Invitation, Member, WorkspaceCategory, WorkspaceRole } from '@/types/ordexa';
 
+const CATEGORIES: WorkspaceCategory[] = ['Professional', 'Freelance', 'Personal'];
+
 export function CreateWorkspaceDialog({ open, onClose }: FormDialogProps) {
+  const t = useT();
   const router = useTransitionRouter();
   const { createWorkspace } = useWorkspaces();
   const { showToast } = useOrdexa();
   const [category, setCategory] = useState<WorkspaceCategory>('Professional');
 
   return (
-    <FormDialog open={open} onClose={onClose} title="Create workspace">
+    <FormDialog open={open} onClose={onClose} title={t('Create workspace')}>
       <ApiForm
         fields={['name', 'description']}
-        submitLabel="Create workspace"
-        submittingLabel="Creating…"
+        submitLabel={t('Create workspace')}
+        submittingLabel={t('Creating…')}
         onCancel={onClose}
         onSubmit={async (data) => {
           const name = String(data.get('name'));
           await createWorkspace({ name, category, description: String(data.get('description')) });
-          showToast(`Created ${name}`);
+          showToast(t('Created {name}', { name }));
           onClose();
           router.push('/');
         }}
       >
         {(errors) => (
           <>
-            <ApiField label="Name" name="name" autoFocus maxLength={255} placeholder="e.g. Studio Violet" error={errors.name} />
+            <ApiField
+              label={t('Name')}
+              name="name"
+              autoFocus
+              maxLength={255}
+              placeholder={t('e.g. Studio Violet')}
+              error={errors.name}
+            />
             <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">Category</span>
+              <span className="font-label text-label-md">{t('Category')}</span>
               <StyledSelect
-                ariaLabel="Workspace category"
+                ariaLabel={t('Workspace category')}
                 value={category}
                 onValueChange={(v) => setCategory(v as WorkspaceCategory)}
                 className="w-full bg-light-background dark:bg-dark-background"
-                options={[
-                  { value: 'Professional', label: 'Professional' },
-                  { value: 'Freelance', label: 'Freelance' },
-                  { value: 'Personal', label: 'Personal' },
-                ]}
+                options={CATEGORIES.map((name) => ({ value: name, label: t(name) }))}
               />
             </div>
-            <ApiField label="Description (optional)" name="description" required={false} error={errors.description} />
+            <ApiField
+              label={t('Description (optional)')}
+              name="description"
+              required={false}
+              error={errors.description}
+            />
           </>
         )}
       </ApiForm>
@@ -64,27 +77,28 @@ export function CreateWorkspaceDialog({ open, onClose }: FormDialogProps) {
 }
 
 export function JoinWorkspaceDialog({ open, onClose }: FormDialogProps) {
+  const t = useT();
   const router = useTransitionRouter();
 
   return (
-    <FormDialog open={open} onClose={onClose} title="Join with a link">
+    <FormDialog open={open} onClose={onClose} title={t('Join with a link')}>
       <ApiForm
         fields={['link']}
-        submitLabel="Continue"
-        submittingLabel="Opening…"
+        submitLabel={t('Continue')}
+        submittingLabel={t('Opening…')}
         onCancel={onClose}
         onSubmit={async (data) => {
           const token = invitationTokenFrom(String(data.get('link')));
-          if (!token) throw new ApiError(422, '', { link: "This isn't an invitation link. Ask for a new one." });
+          if (!token) throw new ApiError(422, '', { link: t("This isn't an invitation link. Ask for a new one.") });
           router.push(`/invite/${token}`);
         }}
       >
         {(errors) => (
           <ApiField
-            label="Invitation link"
+            label={t('Invitation link')}
             name="link"
             autoFocus
-            hint="Paste the link that a workspace owner sent you."
+            hint={t('Paste the link that a workspace owner sent you.')}
             error={errors.link}
           />
         )}
@@ -94,14 +108,17 @@ export function JoinWorkspaceDialog({ open, onClose }: FormDialogProps) {
 }
 
 export function CreateProjectDialog({ open, onClose }: FormDialogProps) {
+  const t = useT();
+
   return (
-    <FormDialog open={open} onClose={onClose} title="Create project">
+    <FormDialog open={open} onClose={onClose} title={t('Create project')}>
       <CreateProjectForm onClose={onClose} />
     </FormDialog>
   );
 }
 
 function CreateProjectForm({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { createProject } = useWorkspaces();
   const { showToast } = useOrdexa();
   const [name, setName] = useState('');
@@ -110,8 +127,8 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
   return (
     <ApiForm
       fields={['name', 'prefix', 'description']}
-      submitLabel="Create project"
-      submittingLabel="Creating…"
+      submitLabel={t('Create project')}
+      submittingLabel={t('Creating…')}
       onCancel={onClose}
       onSubmit={async (data) => {
         await createProject({
@@ -119,33 +136,38 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
           prefix: String(data.get('prefix')),
           description: String(data.get('description')),
         });
-        showToast(`Created project ${name}`);
+        showToast(t('Created project {name}', { name }));
         onClose();
       }}
     >
       {(errors) => (
         <>
           <ApiField
-            label="Name"
+            label={t('Name')}
             name="name"
             autoFocus
             maxLength={255}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Website"
+            placeholder={t('e.g. Website')}
             error={errors.name}
           />
           <ApiField
-            label="Task prefix"
+            label={t('Task prefix')}
             name="prefix"
             minLength={2}
             maxLength={10}
             value={typedPrefix ?? suggestPrefix(name)}
             onChange={(e) => setTypedPrefix(e.target.value.toUpperCase())}
-            hint="Starts the number of every task, such as WEB-12. You can't change it later."
+            hint={t("Starts the number of every task, such as WEB-12. You can't change it later.")}
             error={errors.prefix}
           />
-          <ApiField label="Description (optional)" name="description" required={false} error={errors.description} />
+          <ApiField
+            label={t('Description (optional)')}
+            name="description"
+            required={false}
+            error={errors.description}
+          />
         </>
       )}
     </ApiForm>
@@ -153,14 +175,17 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
 }
 
 export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
+  const t = useT();
   const { theme, toggleTheme } = useOrdexa();
   const { activeWorkspace, members } = useWorkspaces();
 
   return (
-    <FormDialog open={open} onClose={onClose} title="Workspace settings">
+    <FormDialog open={open} onClose={onClose} title={t('Workspace settings')}>
       <div className="flex min-w-0 flex-col gap-5">
         <section className="flex flex-col gap-2">
-          <h3 className="font-label text-label-md">People in {activeWorkspace?.name}</h3>
+          <h3 className="font-label text-label-md">
+            {t('People in {workspace}', { workspace: activeWorkspace?.name ?? '' })}
+          </h3>
           {/* The padding keeps focus outlines visible. */}
           <ul className="-m-1 flex max-h-56 flex-col gap-2.5 overflow-y-auto p-1">
             {members.map((member) => (
@@ -171,21 +196,28 @@ export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
 
         {activeWorkspace?.role === 'owner' && <InvitePeople />}
 
-        <section className="flex items-center justify-between gap-3 pt-4 border-t border-light-border dark:border-dark-border">
-          <span className="font-label text-label-md">{theme === 'dark' ? 'Dark mode' : 'Light mode'}</span>
-          <Button variant="outline" size="sm" onClick={toggleTheme}>
-            Switch
-          </Button>
+        <section className="flex flex-col gap-3 pt-4 border-t border-light-border dark:border-dark-border">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-label text-label-md">{t('Language')}</span>
+            <LanguageSelect />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-label text-label-md">{theme === 'dark' ? t('Dark mode') : t('Light mode')}</span>
+            <Button variant="outline" size="sm" onClick={toggleTheme}>
+              {t('Switch')}
+            </Button>
+          </div>
         </section>
       </div>
     </FormDialog>
   );
 }
 
-const ROLE_NAMES: Record<WorkspaceRole, string> = { owner: 'Owner', member: 'Member' };
+const ROLE_NAMES: Record<WorkspaceRole, Message> = { owner: 'Owner', member: 'Member' };
 
 /** Owners can change everyone. Other people can only leave. */
 function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
+  const t = useT();
   const router = useTransitionRouter();
   const { user } = useAuth();
   const { activeWorkspace, changeRole, removeMember } = useWorkspaces();
@@ -196,13 +228,16 @@ function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
 
   const isMe = member.id === String(user?.id);
   const isOwner = activeWorkspace?.role === 'owner';
+  const workspaceName = activeWorkspace?.name ?? '';
 
   const saveRole = async (role: WorkspaceRole) => {
     if (saving) return;
     setSaving(true);
     try {
       await changeRole(member.id, role);
-      showToast(`${member.name} is now ${role === 'owner' ? 'an owner' : 'a member'}`);
+      showToast(
+        t('{name} is now {role}', { name: member.name, role: role === 'owner' ? t('an owner') : t('a member') })
+      );
     } catch (error) {
       showToast(errorMessage(error));
     }
@@ -215,7 +250,7 @@ function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
       <div className="min-w-0 flex-1">
         <span className="font-label text-label-md block truncate">
           {member.name}
-          {isMe && ' (you)'}
+          {isMe && ` ${t('(you)')}`}
         </span>
         <span className="font-body text-body-sm block truncate text-light-on-surface-muted dark:text-dark-on-surface-muted">
           {member.email}
@@ -223,27 +258,27 @@ function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
       </div>
       {isOwner ? (
         <StyledSelect
-          ariaLabel={`Role of ${member.name}`}
+          ariaLabel={t('Role of {name}', { name: member.name })}
           size="sm"
           value={member.role}
           onValueChange={(role) => (isMe ? setAsking('step-down') : void saveRole(role as WorkspaceRole))}
           className="w-26 shrink-0"
           options={[
-            { value: 'member', label: ROLE_NAMES.member },
-            { value: 'owner', label: ROLE_NAMES.owner },
+            { value: 'member', label: t(ROLE_NAMES.member) },
+            { value: 'owner', label: t(ROLE_NAMES.owner) },
           ]}
         />
       ) : (
         <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          {ROLE_NAMES[member.role]}
+          {t(ROLE_NAMES[member.role])}
         </span>
       )}
       {(isOwner || isMe) && (
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={isMe ? 'Leave workspace' : `Remove ${member.name}`}
-          title={isMe ? 'Leave workspace' : `Remove ${member.name}`}
+          aria-label={isMe ? t('Leave workspace') : t('Remove {name}', { name: member.name })}
+          title={isMe ? t('Leave workspace') : t('Remove {name}', { name: member.name })}
           onClick={() => setAsking('remove')}
         >
           {isMe ? <LogOut /> : <UserMinus />}
@@ -253,41 +288,48 @@ function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
       <ConfirmDialog
         open={asking === 'remove'}
         onClose={() => setAsking(null)}
-        title={isMe ? `Leave ${activeWorkspace?.name}?` : `Remove ${member.name}?`}
-        confirmLabel={isMe ? 'Leave workspace' : 'Remove person'}
-        confirmingLabel={isMe ? 'Leaving…' : 'Removing…'}
+        title={isMe ? t('Leave {name}?', { name: workspaceName }) : t('Remove {name}?', { name: member.name })}
+        confirmLabel={isMe ? t('Leave workspace') : t('Remove person')}
+        confirmingLabel={isMe ? t('Leaving…') : t('Removing…')}
         onConfirm={async () => {
           await removeMember(member.id);
           if (isMe) {
-            showToast(`You left ${activeWorkspace?.name}`);
+            showToast(t('You left {name}', { name: workspaceName }));
             onLeft();
             router.push('/');
           } else {
-            showToast(`Removed ${member.name}`);
+            showToast(t('Removed {name}', { name: member.name }));
           }
         }}
       >
         {isMe
-          ? "You won't see this workspace any more. Your tasks stay, but with nobody assigned, and so do your comments. You need a new invitation to come back."
-          : `They won't see ${activeWorkspace?.name} any more. Their tasks stay, but with nobody assigned, and so do their comments. They need a new invitation to come back.`}
+          ? t(
+              "You won't see this workspace any more. Your tasks stay, but with nobody assigned, and so do your comments. You need a new invitation to come back."
+            )
+          : t(
+              "They won't see {workspace} any more. Their tasks stay, but with nobody assigned, and so do their comments. They need a new invitation to come back.",
+              { workspace: workspaceName }
+            )}
       </ConfirmDialog>
       <ConfirmDialog
         open={asking === 'step-down'}
         near={row}
         onClose={() => setAsking(null)}
-        title="Stop being an owner?"
-        confirmLabel="Become a member"
-        confirmingLabel="Saving…"
+        title={t('Stop being an owner?')}
+        confirmLabel={t('Become a member')}
+        confirmingLabel={t('Saving…')}
         onConfirm={() => changeRole(member.id, 'member')}
       >
-        You won&apos;t be able to manage people any more, and unused invitation links you made stop working. Only another
-        owner can make you an owner again.
+        {t(
+          "You won't be able to manage people any more, and unused invitation links you made stop working. Only another owner can make you an owner again."
+        )}
       </ConfirmDialog>
     </li>
   );
 }
 
 function InvitePeople() {
+  const t = useT();
   const { members, createInvitation, fetchInvitations } = useWorkspaces();
   const { showToast } = useOrdexa();
   const [role, setRole] = useState<WorkspaceRole>('member');
@@ -308,41 +350,41 @@ function InvitePeople() {
     try {
       // Browsers only offer the clipboard on https and localhost.
       await navigator.clipboard.writeText(link!.url);
-      showToast('Link copied');
+      showToast(t('Link copied'));
     } catch {
-      showToast("Couldn't copy. Select the link and copy it yourself.");
+      showToast(t("Couldn't copy. Select the link and copy it yourself."));
     }
   };
 
   return (
     <section className="flex flex-col gap-3 pt-4 border-t border-light-border dark:border-dark-border">
-      <h3 className="font-label text-label-md">Invite someone</h3>
+      <h3 className="font-label text-label-md">{t('Invite someone')}</h3>
       {link ? (
         <>
           <div className="flex items-center gap-2">
             <Input
               readOnly
-              aria-label="Invitation link"
+              aria-label={t('Invitation link')}
               value={link.url}
               onFocus={(e) => e.target.select()}
               className="font-mono text-mono-sm"
             />
             <Button variant="outline" onClick={copyLink}>
-              Copy
+              {t('Copy')}
             </Button>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-            Send this link to one person. It works once, for a week, and won&apos;t be shown again.
+            {t("Send this link to one person. It works once, for a week, and won't be shown again.")}
           </p>
           <Button variant="outline" size="sm" className="self-start" onClick={() => setLink(null)}>
-            Invite someone else
+            {t('Invite someone else')}
           </Button>
         </>
       ) : (
         <ApiForm
           fields={[]}
-          submitLabel="Create invitation link"
-          submittingLabel="Creating…"
+          submitLabel={t('Create invitation link')}
+          submittingLabel={t('Creating…')}
           onSubmit={async () => {
             const { invitation, url } = await createInvitation(role);
             setLink({ id: invitation.id, url });
@@ -351,13 +393,13 @@ function InvitePeople() {
         >
           {() => (
             <StyledSelect
-              ariaLabel="Role"
+              ariaLabel={t('Role')}
               value={role}
               onValueChange={(v) => setRole(v as WorkspaceRole)}
               className="w-full bg-light-background dark:bg-dark-background"
               options={[
-                { value: 'member', label: 'Member: works on projects and tasks' },
-                { value: 'owner', label: 'Owner: also manages people and settings' },
+                { value: 'member', label: t('Member: works on projects and tasks') },
+                { value: 'owner', label: t('Owner: also manages people and settings') },
               ]}
             />
           )}
@@ -366,15 +408,15 @@ function InvitePeople() {
 
       {invitations === 'failed' ? (
         <div role="status" className="flex items-center justify-between gap-3 font-body text-body-sm text-muted-foreground">
-          <span>Couldn&apos;t load the unused invitations.</span>
+          <span>{t("Couldn't load the unused invitations.")}</span>
           <Button variant="outline" size="sm" onClick={loadInvitations}>
-            Try again
+            {t('Try again')}
           </Button>
         </div>
       ) : (
         invitations.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h4 className="font-label text-label-sm text-muted-foreground">Unused invitations</h4>
+            <h4 className="font-label text-label-sm text-muted-foreground">{t('Unused invitations')}</h4>
             <ul className="-m-1 flex max-h-40 flex-col gap-1 overflow-y-auto p-1">
               {invitations.map((invitation) => (
                 <InvitationRow
@@ -397,25 +439,27 @@ function InvitePeople() {
 }
 
 function InvitationRow({ invitation, onDeleted }: { invitation: Invitation; onDeleted: () => void }) {
+  const t = useT();
   const { deleteInvitation } = useWorkspaces();
   const { showToast } = useOrdexa();
   const [asking, setAsking] = useState(false);
-  const expires = new Date(invitation.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const expires = t.date(new Date(invitation.expiresAt), { month: 'short', day: 'numeric' });
 
   return (
     <li className="flex items-center gap-2.5">
       <div className="min-w-0 flex-1">
-        <span className="font-label text-label-md block">{ROLE_NAMES[invitation.role]}</span>
+        <span className="font-label text-label-md block">{t(ROLE_NAMES[invitation.role])}</span>
         <span className="font-body text-body-sm block text-muted-foreground">
           {timeLabel(invitation.createdAt)}
-          {invitation.invitedBy && ` by ${invitation.invitedBy}`} · Works until {expires}
+          {invitation.invitedBy && ` ${t('by {name}', { name: invitation.invitedBy })}`} ·{' '}
+          {t('Works until {date}', { date: expires })}
         </span>
       </div>
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="Delete invitation"
-        title="Delete invitation"
+        aria-label={t('Delete invitation')}
+        title={t('Delete invitation')}
         onClick={() => setAsking(true)}
       >
         <Trash2 />
@@ -423,16 +467,16 @@ function InvitationRow({ invitation, onDeleted }: { invitation: Invitation; onDe
       <ConfirmDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title="Delete this invitation?"
-        confirmLabel="Delete invitation"
-        confirmingLabel="Deleting…"
+        title={t('Delete this invitation?')}
+        confirmLabel={t('Delete invitation')}
+        confirmingLabel={t('Deleting…')}
         onConfirm={async () => {
           await deleteInvitation(invitation.id);
-          showToast('Invitation deleted');
+          showToast(t('Invitation deleted'));
           onDeleted();
         }}
       >
-        Its link stops working. To invite the person after all, create a new link.
+        {t('Its link stops working. To invite the person after all, create a new link.')}
       </ConfirmDialog>
     </li>
   );

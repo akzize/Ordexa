@@ -13,11 +13,13 @@ import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { errorMessage } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { timeLabel } from '@/lib/tasks';
 import type { Subtask, TaskComment, TaskItem } from '@/types/ordexa';
 
 /** Whether the latest changes to a task have reached the server. */
 export function TaskSaveStatus({ taskKey }: { taskKey: string }) {
+  const t = useT();
   const { saveStatus, retrySave } = useTasks();
   const status = saveStatus(taskKey);
 
@@ -25,14 +27,14 @@ export function TaskSaveStatus({ taskKey }: { taskKey: string }) {
     return (
       <span role="alert" className="inline-flex items-center gap-2 font-label text-label-sm">
         <span className="text-on-coral-container dark:text-coral" title={status.problem}>
-          Not saved
+          {t('Not saved')}
         </span>
         <button
           type="button"
           onClick={() => retrySave(taskKey)}
           className="text-light-primary dark:text-dark-primary hover:underline"
         >
-          Try again
+          {t('Try again')}
         </button>
       </span>
     );
@@ -45,22 +47,24 @@ export function TaskSaveStatus({ taskKey }: { taskKey: string }) {
           : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
       }`}
     >
-      {status.state === 'saved' ? 'Saved' : 'Saving…'}
+      {status.state === 'saved' ? t('Saved') : t('Saving…')}
     </span>
   );
 }
 
 /** Shown in place of the parts of a task that are loaded when it is opened. */
 export function TaskDetailsPlaceholder({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  const t = useT();
+
   return (
     <div
       role="status"
       className="flex items-center justify-between gap-3 py-2 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
     >
-      <span>{failed ? "Couldn't load the rest of this task." : 'Loading…'}</span>
+      <span>{failed ? t("Couldn't load the rest of this task.") : t('Loading…')}</span>
       {failed && (
         <Button variant="outline" size="sm" onClick={onRetry}>
-          Try again
+          {t('Try again')}
         </Button>
       )}
     </div>
@@ -85,6 +89,7 @@ export function SubtaskRow({ subtask, onToggle }: { subtask: Subtask; onToggle: 
 }
 
 export function DeleteTaskButton({ task, onDeleted }: { task: TaskItem; onDeleted: () => void }) {
+  const t = useT();
   const { deleteTask } = useTasks();
   const { showToast } = useOrdexa();
   const [asking, setAsking] = useState(false);
@@ -93,21 +98,23 @@ export function DeleteTaskButton({ task, onDeleted }: { task: TaskItem; onDelete
     <>
       <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
         <Trash2 aria-hidden="true" />
-        <span className="max-sm:sr-only">Delete</span>
+        <span className="max-sm:sr-only">{t('Delete')}</span>
       </Button>
       <ConfirmDialog
         open={asking}
         onClose={() => setAsking(false)}
-        title={`Delete ${task.key}?`}
-        confirmLabel="Delete task"
-        confirmingLabel="Deleting…"
+        title={t('Delete {key}?', { key: task.key })}
+        confirmLabel={t('Delete task')}
+        confirmingLabel={t('Deleting…')}
         onConfirm={async () => {
           await deleteTask(task.key);
-          showToast(`Deleted ${task.key}`);
+          showToast(t('Deleted {key}', { key: task.key }));
           onDeleted();
         }}
       >
-        “{task.title}” will be deleted for everyone, with its page, subtasks and comments. You can&apos;t undo this.
+        {t("“{title}” will be deleted for everyone, with its page, subtasks and comments. You can't undo this.", {
+          title: task.title,
+        })}
       </ConfirmDialog>
     </>
   );
@@ -120,6 +127,7 @@ interface CommentRowProps {
 }
 
 export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps) {
+  const t = useT();
   const { user } = useAuth();
   const { activeWorkspace } = useWorkspaces();
   const { editComment, deleteComment } = useTasks();
@@ -136,7 +144,7 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-            <span className="font-label text-label-sm">{comment.author?.name ?? 'Deleted account'}</span>
+            <span className="font-label text-label-sm">{comment.author?.name ?? t('Deleted account')}</span>
             <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               {timeLabel(comment.createdAt)}
             </span>
@@ -147,7 +155,7 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Edit comment"
+                  aria-label={t('Edit comment')}
                   autoFocus={mode === 'edited'}
                   onClick={() => setMode('edit')}
                 >
@@ -155,7 +163,12 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
                 </Button>
               )}
               {canDelete && (
-                <Button variant="ghost" size="icon-sm" aria-label="Delete comment" onClick={() => setDeleting(true)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('Delete comment')}
+                  onClick={() => setDeleting(true)}
+                >
                   <Trash2 className="size-3.5" />
                 </Button>
               )}
@@ -166,8 +179,8 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
           <div className="mt-2">
             <ApiForm
               fields={['body']}
-              submitLabel="Save"
-              submittingLabel="Saving…"
+              submitLabel={t('Save')}
+              submittingLabel={t('Saving…')}
               onCancel={() => setMode('edited')}
               onSubmit={async (data) => {
                 await editComment(taskKey, comment.id, String(data.get('body')));
@@ -175,7 +188,7 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
               }}
             >
               {(errors) => (
-                <ApiFieldLayout label="Edit comment" error={errors.body}>
+                <ApiFieldLayout label={t('Edit comment')} error={errors.body}>
                   {(attributes) => (
                     <Textarea
                       {...attributes}
@@ -200,12 +213,12 @@ export function CommentRow({ taskKey, comment, className = '' }: CommentRowProps
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
-        title="Delete this comment?"
-        confirmLabel="Delete comment"
-        confirmingLabel="Deleting…"
+        title={t('Delete this comment?')}
+        confirmLabel={t('Delete comment')}
+        confirmingLabel={t('Deleting…')}
         onConfirm={() => deleteComment(taskKey, comment.id)}
       >
-        It will be deleted for everyone. You can&apos;t undo this.
+        {t("It will be deleted for everyone. You can't undo this.")}
       </ConfirmDialog>
     </div>
   );

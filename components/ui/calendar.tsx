@@ -1,12 +1,17 @@
 'use client';
 
 import { DayPicker } from 'react-day-picker';
+import { enUS, fr } from 'react-day-picker/locale';
 import { buttonVariants } from './button';
+import { useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+
+const LOCALES = { en: enUS, fr };
 
 export function Calendar(props: React.ComponentProps<typeof DayPicker>) {
   return (
     <DayPicker
+      locale={LOCALES[useLocale()]}
       showOutsideDays
       classNames={{
         root: 'relative p-3',

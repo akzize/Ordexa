@@ -11,6 +11,7 @@ import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { api, ApiError } from '@/lib/api';
 import { loginPath } from '@/lib/auth-routes';
+import { useT } from '@/lib/i18n';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
 interface Invitation {
@@ -21,6 +22,7 @@ interface Invitation {
 }
 
 export function InviteView({ token }: { token: string }) {
+  const t = useT();
   const router = useTransitionRouter();
   const { status, user, logout } = useAuth();
   const { showToast } = useOrdexa();
@@ -47,12 +49,12 @@ export function InviteView({ token }: { token: string }) {
   if (error) {
     return (
       <AuthCard
-        title={error.status === 404 ? "This invitation doesn't work" : "Can't open this invitation"}
+        title={error.status === 404 ? t("This invitation doesn't work") : t("Can't open this invitation")}
         description={error.message}
         footer={
           <p>
             <Link href="/" className={AUTH_LINK_CLASS}>
-              Go to Ordexa
+              {t('Go to Ordexa')}
             </Link>
           </p>
         }
@@ -62,17 +64,17 @@ export function InviteView({ token }: { token: string }) {
 
   if (!invitation) {
     return (
-      <div role="status" aria-label="Loading invitation" className="min-h-screen flex items-center justify-center">
+      <div role="status" aria-label={t('Loading invitation')} className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-light-primary dark:text-dark-primary" />
       </div>
     );
   }
 
-  const title = `Join ${invitation.workspace_name}`;
-  const role = invitation.role === 'owner' ? 'an owner' : 'a member';
+  const title = t('Join {workspace}', { workspace: invitation.workspace_name });
+  const role = invitation.role === 'owner' ? t('an owner') : t('a member');
   const description = invitation.invited_by
-    ? `${invitation.invited_by} invited you to join as ${role}.`
-    : `You're invited to join as ${role}.`;
+    ? t('{name} invited you to join as {role}.', { name: invitation.invited_by, role })
+    : t("You're invited to join as {role}.", { role });
 
   if (status === 'signed-in') {
     return (
@@ -81,25 +83,25 @@ export function InviteView({ token }: { token: string }) {
         description={description}
         footer={
           <p>
-            Signed in as {user?.email}.{' '}
+            {t('Signed in as {email}.', { email: user?.email ?? '' })}{' '}
             <button
               type="button"
               onClick={() => logout().catch((caught: ApiError) => setError(caught))}
               className={AUTH_LINK_CLASS}
             >
-              Use another account
+              {t('Use another account')}
             </button>
           </p>
         }
       >
         <ApiForm
           fields={[]}
-          submitLabel="Join workspace"
-          submittingLabel="Joining…"
+          submitLabel={t('Join workspace')}
+          submittingLabel={t('Joining…')}
           onSubmit={async () => {
             const { data } = await api<{ data: { workspace_id: number } }>('POST', `${apiPath}/accept`);
             await reload(String(data.workspace_id));
-            showToast(`You joined ${invitation.workspace_name}`);
+            showToast(t('You joined {workspace}', { workspace: invitation.workspace_name }));
             router.replace('/');
           }}
         >
@@ -116,13 +118,13 @@ export function InviteView({ token }: { token: string }) {
           href={`/register?invitation=${encodeURIComponent(token)}`}
           className={buttonVariants({ size: 'lg' })}
         >
-          Create an account
+          {t('Create an account')}
         </Link>
         <Link
           href={loginPath(`/invite/${encodeURIComponent(token)}`)}
           className={buttonVariants({ size: 'lg', variant: 'outline' })}
         >
-          I already have an account
+          {t('I already have an account')}
         </Link>
       </div>
     </AuthCard>

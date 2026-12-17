@@ -22,8 +22,10 @@ import { AccountBadge } from '@/components/auth/AccountBadge';
 import { CreateWorkspaceDialog, JoinWorkspaceDialog } from '@/components/WorkspaceDialogs';
 import { FolderDoodleIllustration } from '@/components/Doodles';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
 
 export function WorkspaceSelectionView() {
+  const t = useT();
   const router = useTransitionRouter();
   const { theme, toggleTheme, showToast } = useOrdexa();
   const { workspaces, switchWorkspace } = useWorkspaces();
@@ -40,10 +42,10 @@ export function WorkspaceSelectionView() {
     return workspaces.filter(
       (w) =>
         w.name.toLowerCase().includes(q) ||
-        w.category.toLowerCase().includes(q) ||
+        t(w.category).toLowerCase().includes(q) ||
         w.description.toLowerCase().includes(q)
     );
-  }, [workspaces, query]);
+  }, [workspaces, query, t]);
 
   const handleOpenWorkspace = async (id: string) => {
     setOpeningId(id);
@@ -51,7 +53,7 @@ export function WorkspaceSelectionView() {
       await switchWorkspace(id);
       router.push('/');
     } catch {
-      showToast("Couldn't open that workspace. Try again.");
+      showToast(t("Couldn't open that workspace. Try again."));
       setOpeningId(null);
     }
   };
@@ -72,11 +74,11 @@ export function WorkspaceSelectionView() {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle theme"
+              aria-label={t('Toggle theme')}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              <span className="font-label text-label-md">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              <span className="font-label text-label-md">{theme === 'dark' ? t('Light') : t('Dark')}</span>
             </button>
             <div className="pl-3 border-l border-light-border dark:border-dark-border">
               <AccountBadge nameClassName="hidden sm:flex" />
@@ -91,12 +93,14 @@ export function WorkspaceSelectionView() {
         <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-6 md:p-8 flex items-center justify-between gap-6">
           <div className="flex flex-col gap-2.5 max-w-xl">
             <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              {workspaces.length === 0 ? 'Create your first workspace' : 'Choose a workspace'}
+              {workspaces.length === 0 ? t('Create your first workspace') : t('Choose a workspace')}
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
               {workspaces.length === 0
-                ? 'A workspace holds your projects, tasks and the people you share them with. If someone invited you, join with the link they sent.'
-                : 'Each workspace has its own projects, tasks and people.'}
+                ? t(
+                    'A workspace holds your projects, tasks and the people you share them with. If someone invited you, join with the link they sent.'
+                  )
+                : t('Each workspace has its own projects, tasks and people.')}
             </p>
           </div>
 
@@ -114,7 +118,7 @@ export function WorkspaceSelectionView() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter workspaces..."
+                placeholder={t('Filter workspaces...')}
                 className="pl-9 pr-4 h-10 bg-light-surface dark:bg-dark-surface"
               />
             </div>
@@ -127,7 +131,7 @@ export function WorkspaceSelectionView() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
             >
               <Link2 className="w-4 h-4" />
-              <span className="font-label text-label-lg">Join with a link</span>
+              <span className="font-label text-label-lg">{t('Join with a link')}</span>
             </button>
             <button
               type="button"
@@ -135,7 +139,7 @@ export function WorkspaceSelectionView() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
-              <span className="font-label text-label-lg">Create workspace</span>
+              <span className="font-label text-label-lg">{t('Create workspace')}</span>
             </button>
           </div>
         </div>
@@ -143,16 +147,16 @@ export function WorkspaceSelectionView() {
         {/* Workspace Cards Grid */}
         {workspaces.length === 0 ? null : filteredWorkspaces.length === 0 ? (
           <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-10 text-center flex flex-col items-center gap-3">
-            <p className="font-title text-title-lg">No matching workspaces</p>
+            <p className="font-title text-title-lg">{t('No matching workspaces')}</p>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Try a different filter term or create a new workspace.
+              {t('Try a different filter term or create a new workspace.')}
             </p>
             <button
               type="button"
               onClick={() => setQuery('')}
               className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
             >
-              Clear filter
+              {t('Clear filter')}
             </button>
           </div>
         ) : (
@@ -189,7 +193,7 @@ export function WorkspaceSelectionView() {
                         <IconComp className="w-6 h-6" />
                       </span>
                       <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {ws.role === 'owner' ? 'Owner' : 'Member'}
+                        {ws.role === 'owner' ? t('Owner') : t('Member')}
                       </span>
                     </div>
                     <div>
@@ -197,7 +201,7 @@ export function WorkspaceSelectionView() {
                         {ws.name}
                       </h2>
                       <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {ws.category}
+                        {t(ws.category)}
                       </span>
                     </div>
                     <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
@@ -207,11 +211,11 @@ export function WorkspaceSelectionView() {
 
                   <div className="flex items-center justify-between pt-3 border-t border-light-border dark:border-dark-border w-full">
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      {ws.projectsCount} {ws.projectsCount === 1 ? 'project' : 'projects'} · {ws.membersCount}{' '}
-                      {ws.membersCount === 1 ? 'person' : 'people'}
+                      {t.count(ws.projectsCount, '{count} project', '{count} projects')} ·{' '}
+                      {t.count(ws.membersCount, '{count} person', '{count} people')}
                     </span>
                     <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary">
-                      <span>{openingId === ws.id ? 'Opening…' : 'Open'}</span>
+                      <span>{openingId === ws.id ? t('Opening…') : t('Open')}</span>
                       <ArrowRight className="w-4 h-4" />
                     </span>
                   </div>
@@ -226,17 +230,17 @@ export function WorkspaceSelectionView() {
       <footer className="w-full border-t border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface">
         <div className="max-w-5xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-            Ordexa Workspace Suite · Self-hosted team planning & documentation
+            {t('Ordexa Workspace Suite · Self-hosted team planning & documentation')}
           </span>
           <div className="flex items-center gap-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
             <Link href="/" className="hover:text-light-on-surface dark:hover:text-dark-on-surface">
-              Dashboard
+              {t('Dashboard')}
             </Link>
             <Link href="/tasks" className="hover:text-light-on-surface dark:hover:text-dark-on-surface">
-              Tasks
+              {t('Tasks')}
             </Link>
             <Link href="/docs" className="hover:text-light-on-surface dark:hover:text-dark-on-surface">
-              Docs
+              {t('Docs')}
             </Link>
           </div>
         </div>

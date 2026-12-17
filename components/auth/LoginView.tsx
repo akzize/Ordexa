@@ -6,33 +6,35 @@ import { AUTH_LINK_CLASS, AuthCard, FormMessage } from '@/components/auth/AuthCa
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/context/AuthContext';
+import { useT } from '@/lib/i18n';
 
 /** After signing in, AuthGate moves on to the page in `?next=`. */
 export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
+  const t = useT();
   const { login } = useAuth();
 
   return (
     <AuthCard
-      title="Sign in"
+      title={t('Sign in')}
       footer={
         <>
-          <p>New here? Ask a workspace owner for an invitation link.</p>
+          <p>{t('New here? Ask a workspace owner for an invitation link.')}</p>
           <p>
-            Setting up Ordexa?{' '}
+            {t('Setting up Ordexa?')}{' '}
             <Link href="/register" className={AUTH_LINK_CLASS}>
-              Create the first account
+              {t('Create the first account')}
             </Link>
           </p>
         </>
       }
     >
       {passwordChanged && (
-        <FormMessage tone="success">Password changed. Sign in with your new one.</FormMessage>
+        <FormMessage tone="success">{t('Password changed. Sign in with your new one.')}</FormMessage>
       )}
       <ApiForm
         fields={['email', 'password']}
-        submitLabel="Sign in"
-        submittingLabel="Signing in…"
+        submitLabel={t('Sign in')}
+        submittingLabel={t('Signing in…')}
         onSubmit={(data) =>
           login({
             email: String(data.get('email')),
@@ -44,7 +46,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
         {(errors) => (
           <>
             <ApiField
-              label="Email"
+              label={t('Email')}
               name="email"
               type="email"
               autoComplete="email"
@@ -52,7 +54,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
               error={errors.email}
             />
             <ApiField
-              label="Password"
+              label={t('Password')}
               name="password"
               type="password"
               autoComplete="current-password"
@@ -61,10 +63,10 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <label className="flex items-center gap-2 font-body text-body-md cursor-pointer">
                 <Checkbox name="remember" />
-                Keep me signed in
+                {t('Keep me signed in')}
               </label>
               <Link href="/forgot-password" className={`font-body text-body-md ${AUTH_LINK_CLASS}`}>
-                Forgot password?
+                {t('Forgot password?')}
               </Link>
             </div>
           </>

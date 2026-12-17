@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from './button';
+import { CornerClose } from './dialog';
 
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
@@ -47,14 +46,7 @@ const SheetContent = React.forwardRef<
       {...props}
     >
       {children}
-      {!hideClose && (
-        <DialogPrimitive.Close
-          aria-label="Close drawer"
-          className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'absolute right-3 top-3' })}
-        >
-          <X className="w-4 h-4" />
-        </DialogPrimitive.Close>
-      )}
+      {!hideClose && <CornerClose name="Close drawer" />}
     </DialogPrimitive.Content>
   </SheetPortal>
 ));

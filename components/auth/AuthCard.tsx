@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Hexagon } from 'lucide-react';
+import { LanguageSelect } from '@/components/LanguageSelect';
 
 interface AuthCardProps {
   title: string;
@@ -38,6 +39,8 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
           {footer}
         </div>
       )}
+
+      <LanguageSelect />
     </main>
   );
 }

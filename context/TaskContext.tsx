@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { api, ApiError, errorMessage, isGone } from '@/lib/api';
+import { getT } from '@/lib/i18n';
 import {
   applyPatch,
   STATUS_LABELS,
@@ -193,21 +194,23 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
           } catch (error) {
             if (isSignedOut(error)) return;
             changeDraft(id, (draft) => ({ ...draft, patch: without(draft.patch, choices) }));
-            showToast(`Change undone. ${errorMessage(error)}`);
+            showToast(getT()('Change undone. {reason}', { reason: errorMessage(error) }));
           }
         }
 
         const { title, ...text } = unsaved(TEXT_FIELDS);
         const hasTitle = Boolean(title?.trim());
         if (hasTitle) Object.assign(text, { title });
-        let problem = title !== undefined && !hasTitle ? 'A task needs a title.' : null;
+        let problem = title !== undefined && !hasTitle ? getT()('A task needs a title.') : null;
         if (!isEmpty(text)) {
           try {
             await send(text);
           } catch (error) {
             if (isSignedOut(error)) return;
             problem = errorMessage(error);
-            if (!draftsRef.current[id]?.problem) showToast(`Your text isn't saved yet. ${problem}`);
+            if (!draftsRef.current[id]?.problem) {
+              showToast(getT()("Your text isn't saved yet. {reason}", { reason: problem }));
+            }
             if (isTemporary(error) && !timers.current.has(id)) {
               timers.current.set(
                 id,
@@ -289,7 +292,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   const updateTaskStatus = useCallback<TaskContextValue['updateTaskStatus']>(
     (key, status) => {
       updateTask(key, { status });
-      showToast(`Moved to ${STATUS_LABELS[status]}`);
+      showToast(getT()('Moved to {status}', { status: getT()(STATUS_LABELS[status]) }));
     },
     [updateTask, showToast]
   );
@@ -307,7 +310,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     (key) => {
       const done = tasks.find((task) => task.key === key)?.status === 'done';
       updateTask(key, { status: done ? 'in-progress' : 'done' });
-      showToast(done ? `Reopened ${key}` : `Completed ${key}!`);
+      showToast(getT()(done ? 'Reopened {key}' : 'Completed {key}!', { key }));
     },
     [tasks, updateTask, showToast]
   );
@@ -367,7 +370,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         () => show(done),
         (error) => {
           show(!done);
-          showToast(`Change undone. ${errorMessage(error)}`);
+          showToast(getT()('Change undone. {reason}', { reason: errorMessage(error) }));
         }
       );
     },
@@ -452,13 +455,15 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         assignee_id: userId,
       });
       const task = toTask(data);
+      const t = getT();
+      const project = projects.find((p) => p.id === task.projectId)?.name ?? t('a project');
       setSaved((previous) =>
         previous.source === initialTasks ? { ...previous, tasks: [...previous.tasks, task] } : previous
       );
       addActivity({
-        actionPrefix: task.kind === 'bug' ? `${firstName} logged bug` : `${firstName} created`,
+        actionPrefix: t(task.kind === 'bug' ? '{name} logged bug' : '{name} created', { name: firstName }),
         highlight: task.key,
-        actionSuffix: `in ${projects.find((p) => p.id === task.projectId)?.name ?? 'a project'}`,
+        actionSuffix: t('in {project}', { project }),
       });
       return task;
     },

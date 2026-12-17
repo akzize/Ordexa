@@ -6,17 +6,19 @@ import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
 import { ApiForm, NewPasswordFields } from '@/components/ApiForm';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
 export function ResetPasswordView({ token, email }: { token?: string; email?: string }) {
+  const t = useT();
   const router = useTransitionRouter();
   const { status, user, logout } = useAuth();
 
   const footer = (
     <p>
-      Link not working?{' '}
+      {t('Link not working?')}{' '}
       <Link href="/forgot-password" className={AUTH_LINK_CLASS}>
-        Get a new one
+        {t('Get a new one')}
       </Link>
     </p>
   );
@@ -24,8 +26,8 @@ export function ResetPasswordView({ token, email }: { token?: string; email?: st
   if (!token || !email) {
     return (
       <AuthCard
-        title="This link is incomplete"
-        description="Open the link from your email again, or ask for a new one."
+        title={t('This link is incomplete')}
+        description={t('Open the link from your email again, or ask for a new one.')}
         footer={footer}
       />
     );
@@ -35,10 +37,18 @@ export function ResetPasswordView({ token, email }: { token?: string; email?: st
   if (status === 'signed-in') {
     return (
       <AuthCard
-        title="Sign out first"
-        description={`You're signed in as ${user?.email}. Sign out to choose a new password for ${email}.`}
+        title={t('Sign out first')}
+        description={t("You're signed in as {current}. Sign out to choose a new password for {email}.", {
+          current: user?.email ?? '',
+          email,
+        })}
       >
-        <ApiForm fields={[]} submitLabel="Sign out and continue" submittingLabel="Signing out…" onSubmit={logout}>
+        <ApiForm
+          fields={[]}
+          submitLabel={t('Sign out and continue')}
+          submittingLabel={t('Signing out…')}
+          onSubmit={logout}
+        >
           {() => null}
         </ApiForm>
       </AuthCard>
@@ -46,11 +56,11 @@ export function ResetPasswordView({ token, email }: { token?: string; email?: st
   }
 
   return (
-    <AuthCard title="Choose a new password" description={`For ${email}`} footer={footer}>
+    <AuthCard title={t('Choose a new password')} description={t('For {email}', { email })} footer={footer}>
       <ApiForm
         fields={['password']}
-        submitLabel="Change password"
-        submittingLabel="Changing password…"
+        submitLabel={t('Change password')}
+        submittingLabel={t('Changing password…')}
         onSubmit={async (data) => {
           await api('POST', '/api/reset-password', {
             token,

@@ -30,6 +30,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { StyledSelect } from '@/components/ui/select';
+import { useT } from '@/lib/i18n';
+import { priorityOptions, statusOptions } from '@/lib/tasks';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
 
 const NOBODY = 'nobody';
@@ -45,6 +47,7 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
 }
 
 function TaskPage({ taskKey }: TaskPageViewProps) {
+  const t = useT();
   const router = useTransitionRouter();
   const { openTaskDrawer, showToast } = useOrdexa();
   const { tasks, updateTask, toggleTaskComplete, toggleSubtask, addSubtask, addComment } = useTasks();
@@ -95,24 +98,24 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
     return (
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 py-12 flex flex-col items-center text-center gap-4">
         <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          Task {taskKey} not found
+          {t('Task {key} not found', { key: taskKey })}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-          This task was deleted, or it belongs to another workspace.
+          {t('This task was deleted, or it belongs to another workspace.')}
         </p>
         <Link
           href="/tasks"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to My tasks</span>
+          <span>{t('Back to My tasks')}</span>
         </Link>
       </main>
     );
   }
 
   const assigneeOptions = [
-    { value: NOBODY, label: 'Nobody' },
+    { value: NOBODY, label: t('Nobody') },
     ...members.map((m) => ({ value: m.id, label: m.name })),
   ];
   if (task.assigneeId && !members.some((m) => m.id === task.assigneeId)) {
@@ -131,7 +134,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>My tasks</span>
+              <span>{t('My tasks')}</span>
             </Link>
             <span className="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-mono text-mono-sm">
               {task.key}
@@ -139,7 +142,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             {task.kind === 'bug' && (
               <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-coral-container text-on-coral-container font-label text-label-sm">
                 <Bug className="w-3.5 h-3.5" />
-                <span>Bug</span>
+                <span>{t('Bug')}</span>
               </span>
             )}
             {/* The desktop header already shows this. */}
@@ -157,7 +160,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
               onClick={() => setSlashSignal((s) => s + 1)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors"
             >
-              <span>/ Insert block</span>
+              <span>/ {t('Insert block')}</span>
             </button>
             <button
               type="button"
@@ -169,7 +172,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
               }`}
             >
               <Check className="w-4 h-4" />
-              <span>{task.status === 'done' ? 'Completed' : 'Mark complete'}</span>
+              <span>{task.status === 'done' ? t('Completed') : t('Mark complete')}</span>
             </button>
           </div>
         </div>
@@ -181,66 +184,56 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             value={task.title}
             maxLength={500}
             onChange={(e) => updateTask(task.key, { title: e.target.value })}
-            aria-label="Task title"
-            placeholder="Untitled task"
+            aria-label={t('Task title')}
+            placeholder={t('Untitled task')}
             className="w-full bg-transparent border-0 font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface"
           />
         </header>
 
         {/* Notion-style Task Properties Grid */}
         <section
-          aria-label="Task properties"
+          aria-label={t('Task properties')}
           className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Status</span>
+              <span>{t('Status')}</span>
             </span>
             <StyledSelect
-              ariaLabel="Status"
+              ariaLabel={t('Status')}
               size="sm"
               value={task.status}
               onValueChange={(v) => updateTask(task.key, { status: v as TaskStatus })}
               className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
-              options={[
-                { value: 'todo', label: 'Todo' },
-                { value: 'in-progress', label: 'In progress' },
-                { value: 'in-review', label: 'In review' },
-                { value: 'done', label: 'Done' },
-              ]}
+              options={statusOptions()}
             />
           </div>
 
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Layers className="w-3.5 h-3.5" />
-              <span>Priority</span>
+              <span>{t('Priority')}</span>
             </span>
             <StyledSelect
-              ariaLabel="Priority"
+              ariaLabel={t('Priority')}
               size="sm"
               value={task.priority}
               onValueChange={(v) => updateTask(task.key, { priority: v as TaskPriority })}
               className="min-w-[104px] bg-light-surface-container dark:bg-dark-surface-container"
-              options={[
-                { value: 'Urgent', label: 'Urgent' },
-                { value: 'High', label: 'High' },
-                { value: 'Medium', label: 'Medium' },
-                { value: 'Low', label: 'Low' },
-              ]}
+              options={priorityOptions()}
             />
           </div>
 
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <User className="w-3.5 h-3.5" />
-              <span>Assignee</span>
+              <span>{t('Assignee')}</span>
             </span>
             <div className="flex items-center gap-1.5 min-w-0">
               {task.assigneeId && <Avatar memberId={task.assigneeId} size="xs" />}
               <StyledSelect
-                ariaLabel="Assignee"
+                ariaLabel={t('Assignee')}
                 size="sm"
                 value={task.assigneeId ?? NOBODY}
                 onValueChange={(v) => updateTask(task.key, { assigneeId: v === NOBODY ? null : v })}
@@ -253,10 +246,10 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Folder className="w-3.5 h-3.5" />
-              <span>Project</span>
+              <span>{t('Project')}</span>
             </span>
             <StyledSelect
-              ariaLabel="Project"
+              ariaLabel={t('Project')}
               size="sm"
               value={task.projectId}
               onValueChange={(v) => updateTask(task.key, { projectId: v })}
@@ -268,10 +261,10 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Calendar className="w-3.5 h-3.5" />
-              <span>Due</span>
+              <span>{t('Due')}</span>
             </span>
             <DatePicker
-              aria-label="Due date"
+              aria-label={t('Due date')}
               value={task.dueDate}
               onValueChange={(dueDate) => updateTask(task.key, { dueDate })}
               className="w-36 h-8"
@@ -281,24 +274,24 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               <Bug className="w-3.5 h-3.5" />
-              <span>Type</span>
+              <span>{t('Type')}</span>
             </span>
             <StyledSelect
-              ariaLabel="Type"
+              ariaLabel={t('Type')}
               size="sm"
               value={task.kind}
               onValueChange={(v) => updateTask(task.key, { kind: v as TaskKind })}
               className="min-w-[92px] bg-light-surface-container dark:bg-dark-surface-container"
               options={[
-                { value: 'task', label: 'Task' },
-                { value: 'bug', label: 'Bug' },
+                { value: 'task', label: t('Task') },
+                { value: 'bug', label: t('Bug') },
               ]}
             />
           </div>
         </section>
 
         {/* Full Notion-Style Block Editor Canvas */}
-        <section aria-label="Task page content" className="pt-1">
+        <section aria-label={t('Task page content')} className="pt-1">
           {details ? (
             <NotionBlockEditor
               blocks={pageBlocks}
@@ -320,12 +313,12 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             {/* Subtasks */}
             <div className="flex flex-col gap-3">
               <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Subtasks ({details.subtasks.filter((s) => s.done).length}/{details.subtasks.length})
+                {t('Subtasks')} ({details.subtasks.filter((s) => s.done).length}/{details.subtasks.length})
               </h2>
               <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2">
                 {details.subtasks.length === 0 ? (
                   <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    No subtasks yet.
+                    {t('No subtasks yet.')}
                   </span>
                 ) : (
                   details.subtasks.map((st) => (
@@ -338,14 +331,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                 >
                   <Input variant="inline"
                     {...subtaskForm.input}
-                    aria-label="New subtask"
-                    placeholder="Add a subtask..."
+                    aria-label={t('New subtask')}
+                    placeholder={t('Add a subtask...')}
                     className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
                     type="submit"
                     disabled={subtaskForm.submitting}
-                    aria-label="Add subtask"
+                    aria-label={t('Add subtask')}
                     className="p-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container hover:text-light-primary dark:hover:text-dark-primary"
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -357,12 +350,12 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             {/* Activity & Comments */}
             <div className="flex flex-col gap-3">
               <h2 className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Comments ({details.comments.length})
+                {t('Comments')} ({details.comments.length})
               </h2>
               <div className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-3">
                 {details.comments.length === 0 ? (
                   <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    No comments yet. Start a thread below.
+                    {t('No comments yet. Start a thread below.')}
                   </span>
                 ) : (
                   details.comments.map((c) => <CommentRow key={c.id} taskKey={task.key} comment={c} />)
@@ -373,8 +366,8 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                 >
                   <Input variant="inline"
                     {...commentForm.input}
-                    aria-label="Comment"
-                    placeholder="Write a comment..."
+                    aria-label={t('Comment')}
+                    placeholder={t('Write a comment...')}
                     className="flex-1 bg-transparent border-0 font-body text-body-sm py-1"
                   />
                   <button
@@ -382,7 +375,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                     disabled={commentForm.submitting}
                     className="px-2.5 py-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border font-label text-label-sm hover:border-lavender"
                   >
-                    Post
+                    {t('Post')}
                   </button>
                 </form>
               </div>
@@ -392,14 +385,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
       </main>
 
       {/* Right Table of Contents (xl desktop) */}
-      <aside aria-label="Task page outline" className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
+      <aside aria-label={t('Task page outline')} className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
         <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
-          On this page
+          {t('On this page')}
         </span>
         <nav className="flex flex-col gap-1.5 border-l border-light-border dark:border-dark-border pl-3">
           {outlineHeadings.length === 0 ? (
             <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              Type /h1 or /h2 to add sections
+              {t('Type /h1 or /h2 to add sections')}
             </span>
           ) : (
             outlineHeadings.map((h, idx) => (

@@ -6,6 +6,7 @@ import { FormMessage } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 
 interface ApiFormProps {
   /** The names of the fields in the form. Problems with anything else are shown above the button. */
@@ -28,6 +29,7 @@ export function ApiForm({
   onCancel,
   children,
 }: ApiFormProps) {
+  const t = useT();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,7 +50,7 @@ export function ApiForm({
     try {
       await onSubmit(data);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught : new ApiError(0, 'Something went wrong. Try again.'));
+      setError(caught instanceof ApiError ? caught : new ApiError(0, t('Something went wrong. Try again.')));
     }
     setSubmitting(false);
   };
@@ -66,7 +68,7 @@ export function ApiForm({
       <div className={onCancel ? 'flex flex-wrap justify-end gap-2 border-t border-border pt-4' : 'flex flex-col'}>
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
         )}
         <Button
@@ -131,19 +133,21 @@ export function ApiField({ label, error, hint, ...props }: FieldDescription & Re
 
 /** The two password fields used when choosing a new password. */
 export function NewPasswordFields({ error }: { error?: string }) {
+  const t = useT();
+
   return (
     <>
       <ApiField
-        label="Password"
+        label={t('Password')}
         name="password"
         type="password"
         autoComplete="new-password"
         minLength={8}
-        hint="At least 8 characters."
+        hint={t('At least 8 characters.')}
         error={error}
       />
       <ApiField
-        label="Repeat password"
+        label={t('Repeat password')}
         name="password_confirmation"
         type="password"
         autoComplete="new-password"

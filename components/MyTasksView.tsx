@@ -20,6 +20,7 @@ import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
+import { useT, type Message } from '@/lib/i18n';
 import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
 import { ProjectItem, TaskItem, TaskStatus } from '@/types/ordexa';
 
@@ -34,6 +35,7 @@ const PRIORITY_WEIGHT: Record<string, number> = {
 };
 
 function MyTasksContent() {
+  const t = useT();
   const router = useTransitionRouter();
   const searchParams = useSearchParams();
   const initialFilterParam = searchParams.get('filter');
@@ -67,16 +69,16 @@ function MyTasksContent() {
       : selectedProject
         ? tasks.filter((task) => task.projectId === selectedProject.id)
         : [];
-    const all = q ? scopedTasks.filter((t) => t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q)) : scopedTasks;
-    const open = all.filter((t) => t.status !== 'done');
+    const all = q ? scopedTasks.filter((task) => task.title.toLowerCase().includes(q) || task.key.toLowerCase().includes(q)) : scopedTasks;
+    const open = all.filter((task) => task.status !== 'done');
     return {
       openCount: open.length,
       groups: {
         all,
         today: open.filter(isDueToday),
-        'in-progress': open.filter((t) => t.status === 'in-progress'),
-        'in-review': open.filter((t) => t.status === 'in-review'),
-        bugs: open.filter((t) => t.kind === 'bug'),
+        'in-progress': open.filter((task) => task.status === 'in-progress'),
+        'in-review': open.filter((task) => task.status === 'in-review'),
+        bugs: open.filter((task) => task.kind === 'bug'),
       },
     };
   }, [tasks, searchQuery, projectParam, selectedProject]);
@@ -96,28 +98,24 @@ function MyTasksContent() {
 
   const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '';
 
-  const kanbanColumns: { id: TaskStatus; title: string; titleTone: string; countTone: string }[] = [
+  const kanbanColumns: { id: TaskStatus; titleTone: string; countTone: string }[] = [
     {
       id: 'todo',
-      title: 'Todo',
       titleTone: 'text-light-on-surface dark:text-dark-on-surface',
       countTone: 'bg-light-surface dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted',
     },
     {
       id: 'in-progress',
-      title: 'In progress',
       titleTone: 'text-light-primary dark:text-dark-primary',
       countTone: 'bg-primary-container text-on-primary-container',
     },
     {
       id: 'in-review',
-      title: 'In review',
       titleTone: 'text-on-amber-container dark:text-amber',
       countTone: 'bg-amber-container text-on-amber-container',
     },
     {
       id: 'done',
-      title: 'Done',
       titleTone: 'text-on-mint-container dark:text-mint',
       countTone: 'bg-mint-container text-on-mint-container',
     },
@@ -131,21 +129,21 @@ function MyTasksContent() {
           <div className="flex flex-col gap-1">
             <div className="flex items-baseline gap-3">
               <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                My tasks
+                {t('My tasks')}
               </h1>
               <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">
-                {openCount} open · {groups.today.length} due today
+                {t.count(openCount, '{count} open task', '{count} open tasks')} · {t('{count} due today', { count: groups.today.length })}
               </span>
             </div>
             <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
               {projectParam === null
-                ? `Every task in ${activeWorkspace?.name}.`
+                ? t('Every task in {name}.', { name: activeWorkspace?.name ?? '' })
                 : selectedProject
-                  ? `Tasks in ${selectedProject.name}.`
-                  : 'This project is unavailable in the active workspace.'}
+                  ? t('Tasks in {name}.', { name: selectedProject.name })
+                  : t('This project is unavailable in the active workspace.')}
               {projectParam !== null && (
                 <Link href="/tasks" className="ml-2 rounded text-primary underline focus-visible:outline-2 focus-visible:outline-ring">
-                  View all tasks
+                  {t('View all tasks')}
                 </Link>
               )}
             </p>
@@ -154,7 +152,7 @@ function MyTasksContent() {
           {/* View Switcher Tabs (List vs Kanban) */}
           <div
             role="tablist"
-            aria-label="Task view mode"
+            aria-label={t('Task view mode')}
             className="inline-flex items-center p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-1"
           >
             <button
@@ -169,7 +167,7 @@ function MyTasksContent() {
               }`}
             >
               <TableProperties className="w-4 h-4" />
-              <span>List</span>
+              <span>{t('List')}</span>
             </button>
             <button
               type="button"
@@ -183,14 +181,14 @@ function MyTasksContent() {
               }`}
             >
               <Columns3 className="w-4 h-4" />
-              <span>Kanban</span>
+              <span>{t('Kanban')}</span>
             </button>
           </div>
         </div>
 
         {/* Filter Bar + Search + Sort */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Task filters">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Task filters')}>
             {(
               [
                 { id: 'all', label: 'All' },
@@ -198,7 +196,7 @@ function MyTasksContent() {
                 { id: 'in-progress', label: 'In progress' },
                 { id: 'in-review', label: 'In review' },
                 { id: 'bugs', label: 'Bugs' },
-              ] as { id: FilterMode; label: string }[]
+              ] as { id: FilterMode; label: Message }[]
             ).map((tab) => (
               <button
                 key={tab.id}
@@ -211,7 +209,7 @@ function MyTasksContent() {
                     : 'bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface'
                 }`}
               >
-                {tab.label} ({groups[tab.id].length})
+                {t(tab.label)} ({groups[tab.id].length})
               </button>
             ))}
           </div>
@@ -223,21 +221,21 @@ function MyTasksContent() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search tasks..."
+                placeholder={t('Search tasks...')}
                 className="pl-9 w-44 sm:w-52 bg-light-surface dark:bg-dark-surface text-body-sm"
               />
             </div>
             <div className="inline-flex items-center gap-1.5">
               <ArrowUpDown className="w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
               <StyledSelect
-                ariaLabel="Sort tasks"
+                ariaLabel={t('Sort tasks')}
                 value={sortMode}
                 onValueChange={(v) => setSortMode(v as SortMode)}
                 className="min-w-[120px]"
                 options={[
-                  { value: 'due', label: 'Due date' },
-                  { value: 'priority', label: 'Priority' },
-                  { value: 'project', label: 'Project' },
+                  { value: 'due', label: t('Due date') },
+                  { value: 'priority', label: t('Priority') },
+                  { value: 'project', label: t('Project') },
                 ]}
               />
             </div>
@@ -249,10 +247,10 @@ function MyTasksContent() {
       {filteredTasks.length === 0 ? (
         <section className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-10 flex flex-col items-center text-center gap-3">
           <h2 className="font-headline text-headline-md">
-            {isFiltered ? 'No tasks match this filter' : 'No tasks here yet'}
+            {isFiltered ? t('No tasks match this filter') : t('No tasks here yet')}
           </h2>
           <p className="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-md">
-            {isFiltered ? 'Clear your search or create a new task.' : 'Create a task to get started.'}
+            {isFiltered ? t('Clear your search or create a new task.') : t('Create a task to get started.')}
           </p>
           <div className="flex items-center gap-2 pt-1">
             {isFiltered && (
@@ -264,7 +262,7 @@ function MyTasksContent() {
                 }}
                 className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
               >
-                Reset filters
+                {t('Reset filters')}
               </button>
             )}
             <button
@@ -273,7 +271,7 @@ function MyTasksContent() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
             >
               <Plus className="w-4 h-4" />
-              <span>New task</span>
+              <span>{t('New task')}</span>
             </button>
           </div>
         </section>
@@ -287,22 +285,22 @@ function MyTasksContent() {
                   <tr className="border-b border-light-border dark:border-dark-border bg-light-surface-container/60 dark:bg-dark-surface-container/60">
                     <th className="py-3 px-4 w-10" />
                     <th className="py-3 px-3 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Key
+                      {t('Key')}
                     </th>
                     <th className="py-3 px-3 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Task
+                      {t('Task')}
                     </th>
                     <th className="py-3 px-3 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Project
+                      {t('Project')}
                     </th>
                     <th className="py-3 px-3 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Status
+                      {t('Status')}
                     </th>
                     <th className="py-3 px-3 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Priority
+                      {t('Priority')}
                     </th>
                     <th className="py-3 px-4 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted text-right">
-                      Due
+                      {t('Due')}
                     </th>
                   </tr>
                 </thead>
@@ -337,7 +335,7 @@ function MyTasksContent() {
                       <button
                         type="button"
                         onClick={() => toggleTaskComplete(task.key)}
-                        aria-label={`Complete ${task.key}`}
+                        aria-label={t('Complete {key}', { key: task.key })}
                         className={`mt-0.5 w-5 h-5 rounded border-2 inline-flex items-center justify-center shrink-0 transition-colors ${
                           task.status === 'done'
                             ? 'bg-mint border-mint text-dark-on-primary animate-check'
@@ -363,12 +361,12 @@ function MyTasksContent() {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${prioTone}`}>
-                        {task.priority}
+                        {t(task.priority)}
                       </span>
                       <button
                         type="button"
                         onClick={() => router.push(`/tasks/${task.key}`)}
-                        aria-label={`Open ${task.key} page`}
+                        aria-label={t('Open {key} as page', { key: task.key })}
                         className="p-1.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary"
                       >
                         <Maximize2 className="w-3.5 h-3.5" />
@@ -377,7 +375,7 @@ function MyTasksContent() {
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-light-border dark:border-dark-border">
                     <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${statusTone}`}>
-                      {STATUS_LABELS[task.status]}
+                      {t(STATUS_LABELS[task.status])}
                     </span>
                     <span
                       className={`font-mono text-mono-sm tabular-nums ${
@@ -398,20 +396,20 @@ function MyTasksContent() {
         /* KANBAN VIEW (4-Column Board with Drag-and-Drop) */
         <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
           {kanbanColumns.map((col) => {
-            const colTasks = filteredTasks.filter((t) => t.status === col.id);
+            const colTasks = filteredTasks.filter((task) => task.status === col.id);
             return (
               <div
                 key={col.id}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => {
-                  const dragged = tasks.find((t) => t.key === draggedTaskKey);
+                  const dragged = tasks.find((task) => task.key === draggedTaskKey);
                   if (dragged && dragged.status !== col.id) updateTaskStatus(dragged.key, col.id);
                   setDraggedTaskKey(null);
                 }}
                 className="bg-light-surface-container/60 dark:bg-dark-surface-container/60 border border-light-border dark:border-dark-border rounded-2xl p-3 flex flex-col gap-3 min-h-[220px]"
               >
                 <div className="flex items-center justify-between px-1">
-                  <span className={`font-label text-label-md ${col.titleTone}`}>{col.title}</span>
+                  <span className={`font-label text-label-md ${col.titleTone}`}>{t(STATUS_LABELS[col.id])}</span>
                   <span className={`px-2 py-0.5 rounded-md font-mono text-mono-sm tabular-nums ${col.countTone}`}>
                     {colTasks.length}
                   </span>
@@ -423,10 +421,10 @@ function MyTasksContent() {
                       <PartyPopper className="w-5 h-5" />
                     </span>
                     <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-                      Nothing here yet
+                      {t('Nothing here yet')}
                     </span>
                     <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                      Drag a card here or mark it complete.
+                      {t('Drag a card here or mark it complete.')}
                     </span>
                   </div>
                 ) : (
@@ -451,14 +449,14 @@ function MyTasksContent() {
                                   e.stopPropagation();
                                   router.push(`/tasks/${task.key}`);
                                 }}
-                                title="Open as page"
-                                aria-label={`Open ${task.key} as page`}
+                                title={t('Open as page')}
+                                aria-label={t('Open {key} as page', { key: task.key })}
                                 className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-light-on-surface-muted hover:text-light-primary transition-opacity"
                               >
                                 <Maximize2 className="w-3.5 h-3.5" />
                               </button>
                               <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${prioTone}`}>
-                                {task.priority}
+                                {t(task.priority)}
                               </span>
                             </div>
                           </div>
@@ -496,8 +494,9 @@ function MyTasksContent() {
 }
 
 export function MyTasksView() {
+  const t = useT();
   return (
-    <Suspense fallback={<div className="p-6 font-body text-body-md">Loading tasks...</div>}>
+    <Suspense fallback={<div className="p-6 font-body text-body-md">{t('Loading tasks...')}</div>}>
       <MyTasksContent />
     </Suspense>
   );
@@ -516,6 +515,7 @@ function TaskTableRow({
   onOpen: () => void;
   onOpenPage: () => void;
 }) {
+  const t = useT();
   const projectTone =
     project?.tone === 'primary'
       ? 'bg-primary-container text-on-primary-container'
@@ -534,7 +534,7 @@ function TaskTableRow({
         <button
           type="button"
           onClick={onToggle}
-          aria-label={`Complete ${task.key}`}
+          aria-label={t('Complete {key}', { key: task.key })}
           className={`w-5 h-5 rounded border-2 inline-flex items-center justify-center transition-colors ${
             task.status === 'done'
               ? 'bg-mint border-mint text-dark-on-primary animate-check'
@@ -549,7 +549,7 @@ function TaskTableRow({
           type="button"
           onClick={onOpenPage}
           className="hover:underline"
-          title="Open task page"
+          title={t('Open as page')}
         >
           {task.key}
         </button>
@@ -575,7 +575,7 @@ function TaskTableRow({
             className="opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-primary dark:hover:text-dark-primary hover:border-lavender transition-all shrink-0"
           >
             <Maximize2 className="w-3 h-3" />
-            <span>Open</span>
+            <span>{t('Open')}</span>
           </button>
         </div>
       </td>
@@ -586,12 +586,12 @@ function TaskTableRow({
       </td>
       <td className="py-3 px-3 density-row whitespace-nowrap">
         <span className={`inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm ${statusTone}`}>
-          {STATUS_LABELS[task.status]}
+          {t(STATUS_LABELS[task.status])}
         </span>
       </td>
       <td className="py-3 px-3 density-row whitespace-nowrap">
         <span className={`inline-flex items-center px-2 py-0.5 rounded-md font-label text-label-sm ${prioTone}`}>
-          {task.priority}
+          {t(task.priority)}
         </span>
       </td>
       <td

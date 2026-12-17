@@ -165,7 +165,7 @@ export function StyledSelect({
   onValueChange,
   options = [],
   groups,
-  placeholder = 'Select...',
+  placeholder,
   ariaLabel,
   size = 'md',
   className,
