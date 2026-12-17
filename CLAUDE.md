@@ -92,6 +92,18 @@ Behaviours to know before changing data code:
 - `components/ui/` holds shadcn-style Radix wrappers restyled with these tokens. Use them for form controls; bare `<input>` is used only for borderless inline editing (titles, editor blocks, palette search).
 - `design/*.html` are the original desktop and mobile mockups for the main screens.
 
+### Languages
+
+The app is in English and French. `lib/i18n.ts` holds the language and the functions, without a library.
+
+- Write texts as `t('English text')`, with `t` from `useT()`, and add the French to `locales/fr.ts`. The English text is the key, so changing it means changing the key too. Type-checking fails when the French is missing, and ESLint catches most texts that skip `t`.
+- Fill in values with `t('Delete {key}?', { key })`. Use `t.count` for a plural, `t.rich` for an element inside a text, and `t.date` for dates.
+- Outside components use `getT()`, and call it when the text is needed, not when the module loads. A component that shows the result must call `useT` as well, or it keeps the old language.
+- Lists defined outside a component keep the English text and are translated where they are shown: `t(tab.label)`. Labels saved in localStorage, such as `updatedAtLabel`, work the same way.
+- The rules for writing French are at the top of `locales/fr.ts`. `__tests__/i18n.test.tsx` checks the punctuation and the names in braces.
+- The language is the one chosen with `<LanguageSelect>`, or else the browser's. It is saved per browser, not per account. The server always renders English, so the page title and description in `app/layout.tsx` are not translated.
+- `lib/api.ts` sends the language with every request, and the API writes its messages and emails in it. Their French is in `lang/` in `Ordexa-backend`.
+
 ## Placeholder features
 
 - GitHub is not connected. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
