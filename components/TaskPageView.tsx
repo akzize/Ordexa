@@ -193,7 +193,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
         {/* Notion-style Task Properties Grid */}
         <section
           aria-label={t('Task properties')}
-          className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+          className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
         >
           <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
             <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">

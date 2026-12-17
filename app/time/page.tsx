@@ -54,7 +54,7 @@ export default function TimeTrackingPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="font-mono text-headline-md tabular-nums px-3 py-1.5 rounded-lg bg-light-surface-container dark:bg-dark-surface-container">
             {formatSeconds(timerSeconds)}
           </span>
