@@ -141,7 +141,7 @@ export const fr = {
   'Password': 'Mot de passe',
   'Repeat password': 'Répétez le mot de passe',
   'At least 8 characters.': 'Au moins 8 caractères.',
-  'Keep me signed in': 'Garder ma session ouverte',
+  'Keep me signed in': 'Se souvenir de moi',
   'Forgot password?': 'Mot de passe oublié ?',
   'New here? Ask a workspace owner for an invitation link.':
     'Pas encore de compte ? Demandez un lien d’invitation au propriétaire d’un espace de travail.',

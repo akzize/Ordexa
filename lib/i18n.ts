@@ -36,8 +36,11 @@ function createTranslate(locale: Locale): Translate {
         // The names are at the odd positions, because the pattern captures them.
         ...find(message).split(/\{(\w+)\}/).map((part, index) => (index % 2 === 1 ? values[part] : part))
       ),
-    date: (date: Date, options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(DATE_LOCALES[locale], options).format(date),
+    date: (date: Date, options: Intl.DateTimeFormatOptions) => {
+      const text = new Intl.DateTimeFormat(DATE_LOCALES[locale], options).format(date);
+      // French says "1er décembre", but Intl writes "1 décembre".
+      return locale === 'fr' ? text.replace(/(?<!\S)1(?=\s\p{L})/u, '1er') : text;
+    },
   });
 }
 

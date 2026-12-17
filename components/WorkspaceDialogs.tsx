@@ -262,7 +262,7 @@ function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
           size="sm"
           value={member.role}
           onValueChange={(role) => (isMe ? setAsking('step-down') : void saveRole(role as WorkspaceRole))}
-          className="w-26 shrink-0"
+          className="w-32 shrink-0"
           options={[
             { value: 'member', label: t(ROLE_NAMES.member) },
             { value: 'owner', label: t(ROLE_NAMES.owner) },

@@ -60,7 +60,7 @@ export function LoginView({ passwordChanged }: { passwordChanged: boolean }) {
               autoComplete="current-password"
               error={errors.password}
             />
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <label className="flex items-center gap-2 font-body text-body-md cursor-pointer">
                 <Checkbox name="remember" />
                 {t('Keep me signed in')}

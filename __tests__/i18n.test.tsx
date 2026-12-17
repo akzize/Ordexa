@@ -132,6 +132,18 @@ describe('texts', () => {
       '4 janv. 2027',
     ]);
   });
+
+  it('write the first of the month as 1er in French only', () => {
+    const write = (locale: Locale, day: number) =>
+      inLocale(locale).date(new Date(2026, 11, day), { month: 'long', day: 'numeric', year: 'numeric' });
+
+    expect([1, 11, 21].map((day) => write('fr', day))).toEqual([
+      '1er décembre 2026',
+      '11 décembre 2026',
+      '21 décembre 2026',
+    ]);
+    expect(write('en', 1)).toBe('December 1, 2026');
+  });
 });
 
 describe('the French texts', () => {
