@@ -18,6 +18,19 @@ export class ApiError extends Error {
   }
 }
 
+/** What went wrong, for a message outside a form. */
+export function errorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Something went wrong. Try again.';
+  // Laravel's own text for this names the database model.
+  if (error.status === 404) return 'It was deleted, or you no longer have access to it.';
+  return Object.values(error.fieldErrors)[0] ?? error.message;
+}
+
+/** Someone else has deleted it already, or the person no longer has access. */
+export function isGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     // Laravel redirects guest-only requests (such as signing in) when you are already signed in.

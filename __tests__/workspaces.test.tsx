@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Avatar } from '@/components/Avatar';
 import {
@@ -12,7 +12,7 @@ import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { ApiError } from '@/lib/api';
 import { invitationTokenFrom, suggestPrefix } from '@/lib/workspaces';
-import { apiProject, AppProviders, mockApi, ok, TWO_WORKSPACES } from './helpers';
+import { apiInvitation, apiProject, AppProviders, MEMBERS, mockApi, ok, TWO_WORKSPACES } from './helpers';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => router }));
@@ -169,7 +169,7 @@ describe('people', () => {
       ...TWO_WORKSPACES,
       'POST /api/workspaces/1/invitations': {
         status: 201,
-        body: { data: {}, url: 'http://localhost:3000/invite/abc' },
+        body: { data: apiInvitation(5), url: 'http://localhost:3000/invite/abc' },
       },
     });
     await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
@@ -215,6 +215,145 @@ describe('people', () => {
     );
     expect(screen.getByTitle('Olive Hart')).toHaveTextContent('OH');
     expect(screen.getByTitle('Former member')).toHaveTextContent('?');
+  });
+});
+
+describe('managing people', () => {
+  const OLIVE = '/api/workspaces/1/members/2';
+  const SELF = '/api/workspaces/1/members/1';
+  const LAST_OWNER = 'A workspace needs at least one owner. Make someone else an owner first.';
+  const lastOwner = { status: 422, body: { message: LAST_OWNER, errors: { member: [LAST_OWNER] } } };
+
+  const choose = async (label: string, option: string) => {
+    fireEvent.keyDown(screen.getByLabelText(label), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+  };
+  const confirm = async (title: string, button: string) => {
+    const dialog = await screen.findByRole('dialog', { name: title });
+    fireEvent.click(within(dialog).getByRole('button', { name: button }));
+    return dialog;
+  };
+
+  it('changes a role, and keeps the old one when that fails', async () => {
+    const { sent } = mockApi({ ...TWO_WORKSPACES, [`PATCH ${OLIVE}`]: [{ status: 500 }, ok({})] });
+    const now = await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+
+    await choose('Role of Olive Hart', 'Owner');
+    await waitFor(() => expect(now().app.toastMessage).toMatch(/went wrong/));
+    expect(now().ws.members[1].role).toBe('member');
+
+    await choose('Role of Olive Hart', 'Owner');
+    await waitFor(() => expect(now().ws.members[1].role).toBe('owner'));
+    expect(now().app.toastMessage).toBe('Olive Hart is now an owner');
+    expect(JSON.parse(sent(`PATCH ${OLIVE}`)[1].body as string)).toEqual({ role: 'owner' });
+  });
+
+  it('asks before an owner becomes a member, then hides what only owners can do', async () => {
+    const { sent } = mockApi({ ...TWO_WORKSPACES, [`PATCH ${SELF}`]: [lastOwner, ok({})] });
+    const now = await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+
+    await choose('Role of Sam Reed', 'Member');
+    const dialog = await screen.findByRole('dialog', { name: 'Stop being an owner?' });
+    expect(sent(`PATCH ${SELF}`)).toEqual([]);
+
+    await confirm('Stop being an owner?', 'Become a member');
+    expect(await within(dialog).findByText(LAST_OWNER)).toBeInTheDocument();
+    expect(now().ws.activeWorkspace?.role).toBe('owner');
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText('Role of Sam Reed')).toHaveFocus());
+
+    await choose('Role of Sam Reed', 'Member');
+    await confirm('Stop being an owner?', 'Become a member');
+    await waitFor(() => expect(now().ws.activeWorkspace?.role).toBe('member'));
+    expect(screen.queryByRole('button', { name: 'Create invitation link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Olive Hart' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leave workspace' })).toBeInTheDocument();
+  });
+
+  it('removes someone, and loads the tasks that nobody has now', async () => {
+    const { sent } = mockApi({
+      ...TWO_WORKSPACES,
+      'GET /api/workspaces/1/members': [ok(MEMBERS), ok([MEMBERS[0]])],
+      [`DELETE ${OLIVE}`]: { status: 204 },
+    });
+    const now = await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Olive Hart' }));
+    await screen.findByRole('dialog', { name: 'Remove Olive Hart?' });
+    expect(sent(`DELETE ${OLIVE}`)).toEqual([]);
+    await confirm('Remove Olive Hart?', 'Remove person');
+
+    await waitFor(() => expect(now().ws.members.map((m) => m.name)).toEqual(['Sam Reed']));
+    expect(now().app.toastMessage).toBe('Removed Olive Hart');
+    expect(sent('GET /api/workspaces/1/tasks')).toHaveLength(2);
+  });
+
+  it('lets a member leave, and opens another workspace', async () => {
+    const studio = TWO_WORKSPACES['GET /api/workspaces'];
+    const agencyOnly = ok([(studio as { body: { data: unknown[] } }).body.data[0]]);
+    mockApi({
+      ...TWO_WORKSPACES,
+      'GET /api/workspaces': [studio, agencyOnly],
+      'DELETE /api/workspaces/2/members/1': { status: 204 },
+    });
+    window.localStorage.setItem('ordexa-active-workspace', '2');
+    const onClose = vi.fn();
+    const now = await open(<WorkspaceSettingsDialog open onClose={onClose} />);
+
+    expect(screen.queryByLabelText('Role of Sam Reed')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Leave workspace' }));
+    await confirm('Leave Studio?', 'Leave workspace');
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/', undefined));
+    expect(now().ws.activeWorkspace?.name).toBe('Agency');
+    expect(now().app.toastMessage).toBe('You left Studio');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the last owner in the workspace, and says why', async () => {
+    mockApi({ ...TWO_WORKSPACES, [`DELETE ${SELF}`]: lastOwner });
+    const now = await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Leave workspace' }));
+    const dialog = await confirm('Leave Agency?', 'Leave workspace');
+    expect(await within(dialog).findByText(LAST_OWNER)).toBeInTheDocument();
+    expect(now().ws.members).toHaveLength(2);
+  });
+
+  it('lists the unused invitations, and deletes one together with its link', async () => {
+    const { sent } = mockApi({
+      ...TWO_WORKSPACES,
+      'GET /api/workspaces/1/invitations': ok([apiInvitation(4, { role: 'owner', invited_by: null })]),
+      'POST /api/workspaces/1/invitations': {
+        status: 201,
+        body: { data: apiInvitation(5), url: 'http://localhost:3000/invite/abc' },
+      },
+      'DELETE /api/workspaces/1/invitations/5': { status: 404, body: { message: 'No query results' } },
+    });
+    await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+    expect(await screen.findByText('Unused invitations')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create invitation link' }));
+    await screen.findByLabelText('Invitation link');
+    const buttons = screen.getAllByRole('button', { name: 'Delete invitation' });
+    expect(buttons).toHaveLength(2);
+
+    // Newest first. Someone else deleted it already, which is fine.
+    fireEvent.click(buttons[0]);
+    await confirm('Delete this invitation?', 'Delete invitation');
+    await waitFor(() => expect(screen.queryByLabelText('Invitation link')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Delete invitation' })).toHaveLength(1));
+    expect(sent('DELETE /api/workspaces/1/invitations/5')).toHaveLength(1);
+  });
+
+  it('offers to load the invitations again after a failure', async () => {
+    mockApi({ ...TWO_WORKSPACES, 'GET /api/workspaces/1/invitations': [{ status: 500 }, ok([apiInvitation(4)])] });
+    await open(<WorkspaceSettingsDialog open onClose={() => {}} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Delete invitation' })).toBeInTheDocument();
   });
 });
 

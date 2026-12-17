@@ -21,6 +21,7 @@ import { Avatar } from '@/components/Avatar';
 import { NotionBlockEditor } from '@/components/NotionBlockEditor';
 import {
   CommentRow,
+  DeleteTaskButton,
   SubtaskRow,
   TaskDetailsPlaceholder,
   TaskSaveStatus,
@@ -147,7 +148,9 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Replaces the page, so that Back doesn't return to a deleted task. */}
+            <DeleteTaskButton task={task} onDeleted={() => router.replace('/tasks')} />
             <button
               type="button"
               disabled={!details}
@@ -362,7 +365,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                     No comments yet. Start a thread below.
                   </span>
                 ) : (
-                  details.comments.map((c) => <CommentRow key={c.id} comment={c} />)
+                  details.comments.map((c) => <CommentRow key={c.id} taskKey={task.key} comment={c} />)
                 )}
                 <form
                   onSubmit={commentForm.onSubmit}
