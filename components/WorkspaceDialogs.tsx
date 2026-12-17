@@ -1,39 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LogOut, Trash2, UserMinus } from 'lucide-react';
 import { PersonAvatar } from '@/components/Avatar';
 import { ApiField, ApiForm } from '@/components/ApiForm';
+import { ConfirmDialog, FormDialog, type FormDialogProps } from '@/components/FormDialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
+import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { useReturnFocus } from '@/hooks/use-return-focus';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
+import { timeLabel } from '@/lib/tasks';
 import { invitationTokenFrom, suggestPrefix } from '@/lib/workspaces';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
-import type { WorkspaceCategory, WorkspaceRole } from '@/types/ordexa';
-
-interface FormDialogProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-function FormDialog({ open, onClose, title, children }: FormDialogProps & { title: string; children: React.ReactNode }) {
-  const returnFocus = useReturnFocus();
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent {...returnFocus}>
-        <DialogHeader>
-          <DialogTitle className="pr-8">{title}</DialogTitle>
-        </DialogHeader>
-        {children}
-      </DialogContent>
-    </Dialog>
-  );
-}
+import type { Invitation, Member, WorkspaceCategory, WorkspaceRole } from '@/types/ordexa';
 
 export function CreateWorkspaceDialog({ open, onClose }: FormDialogProps) {
   const router = useTransitionRouter();
@@ -176,23 +158,13 @@ export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
 
   return (
     <FormDialog open={open} onClose={onClose} title="Workspace settings">
-      <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5">
         <section className="flex flex-col gap-2">
           <h3 className="font-label text-label-md">People in {activeWorkspace?.name}</h3>
-          <ul className="flex flex-col gap-2.5 max-h-56 overflow-y-auto">
+          {/* The padding keeps focus outlines visible. */}
+          <ul className="-m-1 flex max-h-56 flex-col gap-2.5 overflow-y-auto p-1">
             {members.map((member) => (
-              <li key={member.id} className="flex items-center gap-2.5">
-                <PersonAvatar id={member.id} name={member.name} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <span className="font-label text-label-md block truncate">{member.name}</span>
-                  <span className="font-body text-body-sm block truncate text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {member.email}
-                  </span>
-                </div>
-                <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                  {member.role === 'owner' ? 'Owner' : 'Member'}
-                </span>
-              </li>
+              <MemberRow key={member.id} member={member} onLeft={onClose} />
             ))}
           </ul>
         </section>
@@ -210,16 +182,132 @@ export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
   );
 }
 
+const ROLE_NAMES: Record<WorkspaceRole, string> = { owner: 'Owner', member: 'Member' };
+
+/** Owners can change everyone. Other people can only leave. */
+function MemberRow({ member, onLeft }: { member: Member; onLeft: () => void }) {
+  const router = useTransitionRouter();
+  const { user } = useAuth();
+  const { activeWorkspace, changeRole, removeMember } = useWorkspaces();
+  const { showToast } = useOrdexa();
+  const [asking, setAsking] = useState<'remove' | 'step-down' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+
+  const isMe = member.id === String(user?.id);
+  const isOwner = activeWorkspace?.role === 'owner';
+
+  const saveRole = async (role: WorkspaceRole) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await changeRole(member.id, role);
+      showToast(`${member.name} is now ${role === 'owner' ? 'an owner' : 'a member'}`);
+    } catch (error) {
+      showToast(errorMessage(error));
+    }
+    setSaving(false);
+  };
+
+  return (
+    <li ref={row} className="flex items-center gap-2.5">
+      <PersonAvatar id={member.id} name={member.name} size="lg" />
+      <div className="min-w-0 flex-1">
+        <span className="font-label text-label-md block truncate">
+          {member.name}
+          {isMe && ' (you)'}
+        </span>
+        <span className="font-body text-body-sm block truncate text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          {member.email}
+        </span>
+      </div>
+      {isOwner ? (
+        <StyledSelect
+          ariaLabel={`Role of ${member.name}`}
+          size="sm"
+          value={member.role}
+          onValueChange={(role) => (isMe ? setAsking('step-down') : void saveRole(role as WorkspaceRole))}
+          className="w-26 shrink-0"
+          options={[
+            { value: 'member', label: ROLE_NAMES.member },
+            { value: 'owner', label: ROLE_NAMES.owner },
+          ]}
+        />
+      ) : (
+        <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          {ROLE_NAMES[member.role]}
+        </span>
+      )}
+      {(isOwner || isMe) && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={isMe ? 'Leave workspace' : `Remove ${member.name}`}
+          title={isMe ? 'Leave workspace' : `Remove ${member.name}`}
+          onClick={() => setAsking('remove')}
+        >
+          {isMe ? <LogOut /> : <UserMinus />}
+        </Button>
+      )}
+
+      <ConfirmDialog
+        open={asking === 'remove'}
+        onClose={() => setAsking(null)}
+        title={isMe ? `Leave ${activeWorkspace?.name}?` : `Remove ${member.name}?`}
+        confirmLabel={isMe ? 'Leave workspace' : 'Remove person'}
+        confirmingLabel={isMe ? 'Leaving…' : 'Removing…'}
+        onConfirm={async () => {
+          await removeMember(member.id);
+          if (isMe) {
+            showToast(`You left ${activeWorkspace?.name}`);
+            onLeft();
+            router.push('/');
+          } else {
+            showToast(`Removed ${member.name}`);
+          }
+        }}
+      >
+        {isMe
+          ? "You won't see this workspace any more. Your tasks stay, but with nobody assigned, and so do your comments. You need a new invitation to come back."
+          : `They won't see ${activeWorkspace?.name} any more. Their tasks stay, but with nobody assigned, and so do their comments. They need a new invitation to come back.`}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={asking === 'step-down'}
+        near={row}
+        onClose={() => setAsking(null)}
+        title="Stop being an owner?"
+        confirmLabel="Become a member"
+        confirmingLabel="Saving…"
+        onConfirm={() => changeRole(member.id, 'member')}
+      >
+        You won&apos;t be able to manage people any more, and unused invitation links you made stop working. Only another
+        owner can make you an owner again.
+      </ConfirmDialog>
+    </li>
+  );
+}
+
 function InvitePeople() {
-  const { createInvitation } = useWorkspaces();
+  const { members, createInvitation, fetchInvitations } = useWorkspaces();
   const { showToast } = useOrdexa();
   const [role, setRole] = useState<WorkspaceRole>('member');
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<{ id: string; url: string } | null>(null);
+  const [invitations, setInvitations] = useState<Invitation[] | 'failed'>([]);
+
+  const loadInvitations = useCallback(
+    () => fetchInvitations().then(setInvitations, () => setInvitations('failed')),
+    [fetchInvitations]
+  );
+
+  // Someone who is removed, or is no longer an owner, loses the invitations they made.
+  useEffect(() => {
+    void loadInvitations();
+  }, [loadInvitations, members]);
 
   const copyLink = async () => {
     try {
       // Browsers only offer the clipboard on https and localhost.
-      await navigator.clipboard.writeText(link!);
+      await navigator.clipboard.writeText(link!.url);
       showToast('Link copied');
     } catch {
       showToast("Couldn't copy. Select the link and copy it yourself.");
@@ -235,7 +323,7 @@ function InvitePeople() {
             <Input
               readOnly
               aria-label="Invitation link"
-              value={link}
+              value={link.url}
               onFocus={(e) => e.target.select()}
               className="font-mono text-mono-sm"
             />
@@ -255,7 +343,11 @@ function InvitePeople() {
           fields={[]}
           submitLabel="Create invitation link"
           submittingLabel="Creating…"
-          onSubmit={async () => setLink(await createInvitation(role))}
+          onSubmit={async () => {
+            const { invitation, url } = await createInvitation(role);
+            setLink({ id: invitation.id, url });
+            setInvitations((previous) => (previous === 'failed' ? previous : [invitation, ...previous]));
+          }}
         >
           {() => (
             <StyledSelect
@@ -271,6 +363,77 @@ function InvitePeople() {
           )}
         </ApiForm>
       )}
+
+      {invitations === 'failed' ? (
+        <div role="status" className="flex items-center justify-between gap-3 font-body text-body-sm text-muted-foreground">
+          <span>Couldn&apos;t load the unused invitations.</span>
+          <Button variant="outline" size="sm" onClick={loadInvitations}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        invitations.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <h4 className="font-label text-label-sm text-muted-foreground">Unused invitations</h4>
+            <ul className="-m-1 flex max-h-40 flex-col gap-1 overflow-y-auto p-1">
+              {invitations.map((invitation) => (
+                <InvitationRow
+                  key={invitation.id}
+                  invitation={invitation}
+                  onDeleted={() => {
+                    setInvitations((previous) =>
+                      previous === 'failed' ? previous : previous.filter((i) => i.id !== invitation.id)
+                    );
+                    if (link?.id === invitation.id) setLink(null);
+                  }}
+                />
+              ))}
+            </ul>
+          </div>
+        )
+      )}
     </section>
+  );
+}
+
+function InvitationRow({ invitation, onDeleted }: { invitation: Invitation; onDeleted: () => void }) {
+  const { deleteInvitation } = useWorkspaces();
+  const { showToast } = useOrdexa();
+  const [asking, setAsking] = useState(false);
+  const expires = new Date(invitation.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  return (
+    <li className="flex items-center gap-2.5">
+      <div className="min-w-0 flex-1">
+        <span className="font-label text-label-md block">{ROLE_NAMES[invitation.role]}</span>
+        <span className="font-body text-body-sm block text-muted-foreground">
+          {timeLabel(invitation.createdAt)}
+          {invitation.invitedBy && ` by ${invitation.invitedBy}`} · Works until {expires}
+        </span>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Delete invitation"
+        title="Delete invitation"
+        onClick={() => setAsking(true)}
+      >
+        <Trash2 />
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title="Delete this invitation?"
+        confirmLabel="Delete invitation"
+        confirmingLabel="Deleting…"
+        onConfirm={async () => {
+          await deleteInvitation(invitation.id);
+          showToast('Invitation deleted');
+          onDeleted();
+        }}
+      >
+        Its link stops working. To invite the person after all, create a new link.
+      </ConfirmDialog>
+    </li>
   );
 }

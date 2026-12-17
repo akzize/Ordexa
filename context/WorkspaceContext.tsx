@@ -2,9 +2,17 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { api } from '@/lib/api';
+import { api, isGone } from '@/lib/api';
 import { fetchTasks } from '@/lib/tasks';
-import type { Member, ProjectItem, TaskItem, WorkspaceCategory, WorkspaceItem, WorkspaceRole } from '@/types/ordexa';
+import type {
+  Invitation,
+  Member,
+  ProjectItem,
+  TaskItem,
+  WorkspaceCategory,
+  WorkspaceItem,
+  WorkspaceRole,
+} from '@/types/ordexa';
 
 const ACTIVE_WORKSPACE_KEY = 'ordexa-active-workspace';
 
@@ -51,6 +59,14 @@ interface ApiMember {
   role: WorkspaceRole;
 }
 
+interface ApiInvitation {
+  id: number;
+  role: WorkspaceRole;
+  invited_by: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
 function toWorkspace(workspace: ApiWorkspace): WorkspaceItem {
   return {
     id: String(workspace.id),
@@ -81,6 +97,16 @@ function toMember(member: ApiMember): Member {
   return { id: String(member.id), name: member.name, email: member.email, role: member.role };
 }
 
+function toInvitation(invitation: ApiInvitation): Invitation {
+  return {
+    id: String(invitation.id),
+    role: invitation.role,
+    invitedBy: invitation.invited_by,
+    createdAt: invitation.created_at,
+    expiresAt: invitation.expires_at,
+  };
+}
+
 interface WorkspaceData {
   workspaces: WorkspaceItem[];
   /** Null only when the person has no workspaces. AuthGate then shows the workspace page. */
@@ -109,8 +135,14 @@ interface WorkspaceContextValue extends WorkspaceData {
   switchWorkspace: (id: string) => Promise<void>;
   createWorkspace: (input: { name: string; category: WorkspaceCategory; description: string }) => Promise<void>;
   createProject: (input: { name: string; prefix: string; description: string }) => Promise<void>;
-  /** Returns the link. It can't be shown again later. */
-  createInvitation: (role: WorkspaceRole) => Promise<string>;
+  /** The link can't be shown again later. */
+  createInvitation: (role: WorkspaceRole) => Promise<{ invitation: Invitation; url: string }>;
+  /** The invitations that still work, newest first. Only for owners, like the three below. */
+  fetchInvitations: () => Promise<Invitation[]>;
+  deleteInvitation: (id: string) => Promise<void>;
+  changeRole: (memberId: string, role: WorkspaceRole) => Promise<void>;
+  /** Anyone can remove themselves. Another workspace is then opened, if there is one. */
+  removeMember: (memberId: string) => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -193,6 +225,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const activeId = data.activeWorkspace?.id;
   const projectCount = data.projects.length;
 
+  /** Change what is shown of a workspace, unless the person has opened another one in the meantime. */
+  const changeWorkspace = useCallback((id: string | undefined, change: (data: WorkspaceData) => WorkspaceData) => {
+    setLoaded((previous) => {
+      if (!previous || previous.data === 'unavailable' || previous.data.activeWorkspace?.id !== id) return previous;
+      return { ...previous, data: change(previous.data) };
+    });
+  }, []);
+
   const createWorkspace = useCallback<WorkspaceContextValue['createWorkspace']>(
     async (input) => {
       const created = await api<{ data: ApiWorkspace }>('POST', '/api/workspaces', {
@@ -211,31 +251,70 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         ...PROJECT_LOOKS[projectCount % PROJECT_LOOKS.length],
       });
       const project = toProject(created.data);
-      setLoaded((previous) => {
-        if (!previous || previous.data === 'unavailable') return previous;
-        const { data } = previous;
-        if (data.activeWorkspace?.id !== project.workspaceId) return previous;
-        return {
-          ...previous,
-          data: {
-            ...data,
-            projects: [...data.projects, project].sort((a, b) => a.name.localeCompare(b.name)),
-            workspaces: data.workspaces.map((w) =>
-              w.id === project.workspaceId ? { ...w, projectsCount: w.projectsCount + 1 } : w
-            ),
-          },
-        };
-      });
+      changeWorkspace(project.workspaceId, (data) => ({
+        ...data,
+        projects: [...data.projects, project].sort((a, b) => a.name.localeCompare(b.name)),
+        workspaces: data.workspaces.map((w) =>
+          w.id === project.workspaceId ? { ...w, projectsCount: w.projectsCount + 1 } : w
+        ),
+      }));
     },
-    [activeId, projectCount]
+    [activeId, projectCount, changeWorkspace]
   );
 
   const createInvitation = useCallback<WorkspaceContextValue['createInvitation']>(
     async (role) => {
-      const { url } = await api<{ url: string }>('POST', `/api/workspaces/${activeId}/invitations`, { role });
-      return url;
+      const { data, url } = await api<{ data: ApiInvitation; url: string }>(
+        'POST',
+        `/api/workspaces/${activeId}/invitations`,
+        { role }
+      );
+      return { invitation: toInvitation(data), url };
     },
     [activeId]
+  );
+
+  const fetchInvitations = useCallback<WorkspaceContextValue['fetchInvitations']>(async () => {
+    const { data } = await api<{ data: ApiInvitation[] }>('GET', `/api/workspaces/${activeId}/invitations`);
+    return data.map(toInvitation);
+  }, [activeId]);
+
+  const deleteInvitation = useCallback<WorkspaceContextValue['deleteInvitation']>(
+    async (id) => {
+      try {
+        await api('DELETE', `/api/workspaces/${activeId}/invitations/${id}`);
+      } catch (error) {
+        if (!isGone(error)) throw error;
+      }
+    },
+    [activeId]
+  );
+
+  const changeRole = useCallback<WorkspaceContextValue['changeRole']>(
+    async (memberId, role) => {
+      await api('PATCH', `/api/workspaces/${activeId}/members/${memberId}`, { role });
+      const isMe = memberId === String(userId);
+      changeWorkspace(activeId, (data) => ({
+        ...data,
+        members: data.members.map((m) => (m.id === memberId ? { ...m, role } : m)),
+        workspaces: data.workspaces.map((w) => (isMe && w.id === activeId ? { ...w, role } : w)),
+        activeWorkspace: data.activeWorkspace && isMe ? { ...data.activeWorkspace, role } : data.activeWorkspace,
+      }));
+    },
+    [activeId, userId, changeWorkspace]
+  );
+
+  const removeMember = useCallback<WorkspaceContextValue['removeMember']>(
+    async (memberId) => {
+      try {
+        await api('DELETE', `/api/workspaces/${activeId}/members/${memberId}`);
+      } catch (error) {
+        if (!isGone(error)) throw error;
+      }
+      // Their tasks have been unassigned as well.
+      await reload(activeId);
+    },
+    [activeId, reload]
   );
 
   const value = useMemo<WorkspaceContextValue>(
@@ -248,8 +327,24 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       createWorkspace,
       createProject,
       createInvitation,
+      fetchInvitations,
+      deleteInvitation,
+      changeRole,
+      removeMember,
     }),
-    [data, status, reload, load, createWorkspace, createProject, createInvitation]
+    [
+      data,
+      status,
+      reload,
+      load,
+      createWorkspace,
+      createProject,
+      createInvitation,
+      fetchInvitations,
+      deleteInvitation,
+      changeRole,
+      removeMember,
+    ]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

@@ -54,6 +54,15 @@ export const apiTask = (id: number, key: string, changes: Record<string, unknown
   ...changes,
 });
 
+export const apiInvitation = (id: number, changes: Record<string, unknown> = {}) => ({
+  id,
+  role: 'member',
+  invited_by: 'Sam Reed',
+  created_at: '2026-12-01T10:00:00Z',
+  expires_at: '2026-12-08T10:00:00Z',
+  ...changes,
+});
+
 export const SAM = ok({ id: 1, name: 'Sam Reed', email: 'sam@example.com', avatar_url: null });
 
 export const apiWorkspace = (id: number, name: string, role = 'owner') => ({
@@ -78,7 +87,7 @@ export const apiProject = (id: number, workspaceId: number, name: string, prefix
   tone: 'primary',
 });
 
-const MEMBERS = [
+export const MEMBERS = [
   { id: 1, name: 'Sam Reed', email: 'sam@example.com', role: 'owner' },
   { id: 2, name: 'Olive Hart', email: 'olive@example.com', role: 'member' },
 ];
@@ -90,6 +99,7 @@ export const TWO_WORKSPACES: Record<string, Answer> = {
   'GET /api/workspaces/1/projects': ok([apiProject(10, 1, 'Website', 'WEB')]),
   'GET /api/workspaces/1/members': ok(MEMBERS),
   'GET /api/workspaces/1/tasks': taskPage([]),
+  'GET /api/workspaces/1/invitations': ok([]),
   'GET /api/workspaces/2/projects': ok([apiProject(20, 2, 'Posters', 'WEB')]),
   'GET /api/workspaces/2/members': ok([MEMBERS[0]]),
   'GET /api/workspaces/2/tasks': taskPage([]),

@@ -13,6 +13,16 @@ export interface Member {
   role: WorkspaceRole;
 }
 
+/** An invitation link that nobody has used yet. The link itself can't be shown again. */
+export interface Invitation {
+  id: string;
+  role: WorkspaceRole;
+  /** Null when their account was deleted. */
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface Subtask {
   id: string;
   title: string;

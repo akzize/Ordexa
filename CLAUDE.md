@@ -35,6 +35,8 @@ bunx vitest run -t "switches workspaces"        # by test name
 - Run the API with `php artisan serve` and open this app at `http://localhost:3000`. The API refuses other origins, including `127.0.0.1`.
 - `useAuth()` (`context/AuthContext.tsx`) holds the signed-in person. `components/AuthGate.tsx` decides between the sign-in page, a public page and `AppShell`. A new page that opens without signing in must be added to `lib/auth-routes.ts`.
 - The sign-in pages are in `components/auth/`, built from `AuthCard`. Every form that calls the API uses `ApiForm` and `ApiField` (`components/ApiForm.tsx`), which show the server's 422 messages on the right field.
+- Ask before deleting something with `ConfirmDialog` (`components/FormDialog.tsx`). It stays open and shows the server's reason when the API refuses. A 404 on a delete counts as done (`isGone`).
+- Outside a form, show problems with `errorMessage(error)`.
 - Any 401 answer signs the person out in the app, through an event from `lib/api.ts` to `AuthContext`.
 
 ### Workspaces, projects and members
@@ -93,5 +95,5 @@ Behaviours to know before changing data code:
 ## Placeholder features
 
 - GitHub is not connected. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
-- Removing a member, changing a role, cancelling an invitation, deleting a task, editing or deleting a comment, and placing a card between two others on the board exist in the API but have no screen yet.
+- Changing or deleting a workspace or project, renaming or deleting a subtask, and placing a card between two others on the board exist in the API but have no screen yet.
 - `@google/genai`, `@hookform/resolvers` and `firebase-tools` are installed but unused, as is `GEMINI_API_KEY`. They are left over from the Google AI Studio template, as is the `DISABLE_HMR` block in `next.config.ts`, which is marked "do not modify".
