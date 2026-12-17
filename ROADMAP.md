@@ -11,7 +11,8 @@ Goal: a self-hosted, ClickUp-style workspace where a small team manages projects
 | Backend | Laravel API in its own repo, `Ordexa-backend`. This Next.js repo becomes the frontend only |
 | Tasks | One assignee per task. Due dates have no time of day |
 | Sign-in | GitHub, and email with password |
-| Hosting | Own server with a domain and HTTPS, Docker, MySQL (MariaDB) |
+| Hosting | Frontend on Vercel, API and MySQL (MariaDB) on Hostinger, both on one domain with HTTPS |
+| Email | Resend (proposed) |
 | GitHub | Linked PRs, branch creation, issue sync. GitHub wins for issue title and text |
 | Live updates | Boards update instantly. Docs warn when two people edit at once |
 | Automations | A simple rule builder: one trigger, one action |
@@ -29,7 +30,7 @@ Done when the team manages its real work in Ordexa every day.
   - Real due dates instead of text such as "Today, 17:00".
   - Task keys that count up per project. They are random today and can repeat.
   - A task event log (created, moved, assigned). Live updates, the inbox, reports and automations all read from it.
-- [ ] **3. Server.** Docker setup for the frontend, API, queue worker, live update server and MySQL. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
+- [ ] **3. Hosting.** Frontend on Vercel, API and MySQL on Hostinger. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
 - [ ] **4. Sign-in.** GitHub and email with password, including password reset. Needs an email service.
 - [ ] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
 - [ ] **6. Connect the frontend to the API.** Tasks and projects load from Laravel instead of browser storage, with loading and error states. Replace the built-in "Maya" user. Remove sample data and hide the time tracking page. The new task form must only offer projects from the current workspace.
