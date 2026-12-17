@@ -133,6 +133,8 @@ Run `key:generate` only this once. Save a copy of the finished `.env` in a passw
 
 Visitors may only reach the `public` folder. Replace the subdomain's folder with a link to it. The path below is an example: use the one from hPanel.
 
+Is the whole project already in the subdomain's folder, for example because hPanel put it there from GitHub? Then skip this block. The `.htaccess` file in the project sends every request to `public`. Check that it is there, next to `artisan`: file managers often hide names that start with a dot.
+
 ```bash
 cd ~/domains/yourdomain.com/public_html
 ls -la api                          # should be empty or hold only a default page
@@ -146,9 +148,12 @@ Now open these addresses:
 |---|---|
 | `https://api.yourdomain.com/up` | A page saying the application is up |
 | `https://api.yourdomain.com/api/user` | An "Unauthenticated" message |
-| `https://api.yourdomain.com/.env` | **404.** If you see text, undo the link at once and change every password in the file |
+| `https://api.yourdomain.com/composer.json` | **404.** If you see text, visitors can open the project's files. Fix this before going on |
+| `https://api.yourdomain.com/.env` | **404 or 403.** If you see text, take the site offline and change every password in the file |
 
-If `/up` gives a 403 or 404, the server may not follow the link. Ask Hostinger support to point the subdomain at `~/ordexa-api/public`. Don't copy the whole project into the website folder: that puts `.env` where visitors could reach it.
+If `/up` doesn't work, try `/public/up`. When that one works, the subdomain points at the whole project and `.htaccess` is missing. Don't solve it by adding `/public` to the API address in Vercel: the project's files would stay open to visitors.
+
+If neither works and you made a link, the server may not follow it. Ask Hostinger support to point the subdomain at `~/ordexa-api/public`.
 
 ## 4. App: Vercel
 
@@ -161,7 +166,8 @@ If `/up` gives a 403 or 404, the server may not follow the link. Ask Hostinger s
 
 3. Add one environment variable for Production: `NEXT_PUBLIC_API_URL` = `https://api.yourdomain.com`. The other two in `.env.example` are not used.
 4. Deploy, and check in the build log that the install step used bun 1.4.5.
-5. Under Domains, add `app.yourdomain.com`, and create the DNS record that Vercel shows.
+5. Under Settings → Domains, add `app.yourdomain.com`. Vercel shows a CNAME record. Create it where the DNS of your domain is managed, with the name `app`. Until it exists, Vercel reports that it could not generate a certificate, with "NXDOMAIN".
+6. From then on, always open `https://app.yourdomain.com`, not the `vercel.app` address.
 
 `NEXT_PUBLIC_API_URL` is built into the app. After changing it, deploy again.
 
@@ -262,7 +268,9 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 |---|---|
 | Error 419 when signing in or registering | `SESSION_DOMAIN` is missing or wrong, or `optimize` was not run after a change |
 | Registering or signing in gives no error, but you stay signed out | `SANCTUM_STATEFUL_DOMAINS` is not exactly `app.yourdomain.com`. An account you registered does exist: after the fix, sign in with it |
-| "CORS" errors in the browser console | `FRONTEND_URL` is not exactly `https://app.yourdomain.com`, without a slash at the end |
+| "CORS" error: **no** `Access-Control-Allow-Origin` header | The API was not reached at all. Open `https://api.yourdomain.com/up`: see "Connect the subdomain" |
+| "CORS" error: the header has **another value** | You opened the `vercel.app` address, or `FRONTEND_URL` is not exactly `https://app.yourdomain.com`, without a slash at the end |
+| Vercel can't generate a certificate, "NXDOMAIN" | The DNS record for `app` doesn't exist yet, or is too new |
 | The app calls `localhost:8000` | `NEXT_PUBLIC_API_URL` was missing during the build. Add it and deploy again |
 | No reset email | Look in Resend's log first, then in the API's log |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
@@ -275,6 +283,8 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 
 ## What has been tested
 
-Tested on a local machine on 16 December 2026: the API with these production settings, with the app and the API on two subdomains. Registering, staying signed in, shared cookies and the address in the reset link all worked. The first three problems in the table above were caused on purpose, and looked as described. The backup script was tested with a stand-in for `mysqldump`.
+Tested on a local machine on 16 December 2026: the API with these production settings, with the app and the API on two subdomains. Registering, staying signed in, shared cookies and the address in the reset link all worked. The problems with `SESSION_DOMAIN`, `SANCTUM_STATEFUL_DOMAINS` and the slash after `FRONTEND_URL` were caused on purpose, and looked as described. The backup script was tested with a stand-in for `mysqldump`.
 
-Not tested yet: everything on Hostinger, Vercel and Resend themselves, HTTPS, and a real backup and restore. Correct this guide during the first deployment, then delete this section.
+Seen on the real servers on 17 December 2026: the API runs on Hostinger, reaches its database and sets secure cookies for the whole domain.
+
+Not tested yet: signing in on the real servers, the `.htaccess` file on Hostinger, Resend, and a real backup and restore. Correct this guide during the first deployment, then delete this section.
