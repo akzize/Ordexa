@@ -5,6 +5,7 @@ import { LogOut, Trash2, UserMinus } from 'lucide-react';
 import { PersonAvatar } from '@/components/Avatar';
 import { LanguageSelect } from '@/components/LanguageSelect';
 import { ConnectedAccounts } from '@/components/auth/SocialAuth';
+import { GitHubRepositories } from '@/components/GitHubRepositories';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { ConfirmDialog, FormDialog, type FormDialogProps } from '@/components/FormDialog';
 import { Button } from '@/components/ui/button';
@@ -195,7 +196,12 @@ export function WorkspaceSettingsDialog({ open, onClose }: FormDialogProps) {
           </ul>
         </section>
 
-        {activeWorkspace?.role === 'owner' && <InvitePeople />}
+        {activeWorkspace?.role === 'owner' && (
+          <>
+            <InvitePeople />
+            <GitHubRepositories key={activeWorkspace.id} />
+          </>
+        )}
 
         <ConnectedAccounts />
 

@@ -48,6 +48,12 @@ bunx vitest run -t "switches workspaces"        # by test name
 - `AuthGate` waits for the workspaces before showing the app, so `activeWorkspace` is null only on `/workspaces` and the public pages.
 - Show people with `<Avatar memberId>` and `memberName(id)`. Both handle someone who has left the workspace.
 
+### GitHub repositories
+
+- `components/GitHubRepositories.tsx`, in the settings, lets owners link each project to one repository. It is hidden until a GitHub account is connected to the workspace.
+- Connecting an account happens on the server, with `php artisan github:connect`, and not in the app: anyone can create a workspace and so be an owner, which must not give access to the team's private repositories.
+- This uses a GitHub App, separate from the OAuth app for signing in. A webhook from GitHub only says that something changed. A queued job in the API then fetches the current list. See step 7 of `DEPLOYMENT.md`.
+
 ### Tasks
 
 - `useTasks()` (`context/TaskContext.tsx`) holds the active workspace's tasks and every change to them. `lib/tasks.ts` converts them from and to the API, and has the helpers for due dates and labels.
@@ -108,6 +114,6 @@ The app is in English and French. `lib/i18n.ts` holds the language and the funct
 
 ## Placeholder features
 
-- GitHub is not connected. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
+- Projects can be linked to a GitHub repository, but nothing uses the link yet. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
 - Changing or deleting a workspace or project, renaming or deleting a subtask, and placing a card between two others on the board exist in the API but have no screen yet.
 - `@google/genai`, `@hookform/resolvers` and `firebase-tools` are installed but unused, as is `GEMINI_API_KEY`. They are left over from the Google AI Studio template, as is the `DISABLE_HMR` block in `next.config.ts`, which is marked "do not modify".

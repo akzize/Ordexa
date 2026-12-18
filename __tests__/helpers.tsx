@@ -100,6 +100,7 @@ export const TWO_WORKSPACES: Record<string, Answer> = {
   'GET /api/workspaces/1/members': ok(MEMBERS),
   'GET /api/workspaces/1/tasks': taskPage([]),
   'GET /api/workspaces/1/invitations': ok([]),
+  'GET /api/workspaces/1/github': ok([]),
   'GET /api/workspaces/2/projects': ok([apiProject(20, 2, 'Posters', 'WEB')]),
   'GET /api/workspaces/2/members': ok([MEMBERS[0]]),
   'GET /api/workspaces/2/tasks': taskPage([]),
