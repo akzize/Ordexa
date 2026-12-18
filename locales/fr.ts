@@ -188,6 +188,8 @@ export const fr = {
     'Si vous vous connectez avec GitHub ou Google : le numéro de votre compte et votre photo de profil, ainsi que votre nom d’utilisateur GitHub. Ordexa ne voit jamais votre mot de passe sur ces services, et ne peut rien faire dans ces comptes.',
   'Your work: the workspaces, projects, tasks, subtasks and comments that you add, and a history of the changes to tasks.':
     'Votre travail : les espaces de travail, projets, tâches, sous-tâches et commentaires que vous ajoutez, et l’historique des modifications des tâches.',
+  'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses.':
+    'Si votre équipe associe GitHub : les noms des comptes et des dépôts GitHub qu’elle choisit.',
   'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.':
     'Pendant votre session : un cookie qui maintient la connexion. Le serveur conserve avec elle votre adresse IP et le nom de votre navigateur.',
   'Docs, the journal, the calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.':
@@ -306,6 +308,15 @@ export const fr = {
   'Task prefix': 'Préfixe des tâches',
   "Starts the number of every task, such as WEB-12. You can't change it later.":
     'Commence le numéro de chaque tâche, comme WEB-12. Vous ne pourrez plus le changer.',
+
+  // GitHub repositories
+  'GitHub repositories': 'Dépôts GitHub',
+  'Repository of {project}': 'Dépôt : {project}',
+  'No repository': 'Aucun dépôt',
+  'Create a project first, then link it here.': 'Créez d’abord un projet, puis associez-le ici.',
+  '{account} is suspended on GitHub.': '{account} est suspendu sur GitHub.',
+  'Choose the repositories of {account} on GitHub': 'Choisir les dépôts de {account} sur GitHub',
+  "Couldn't load the GitHub repositories.": 'Impossible de charger les dépôts GitHub.',
 
   // Workspace settings
   'Workspace settings': 'Paramètres de l’espace de travail',

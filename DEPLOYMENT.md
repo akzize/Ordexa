@@ -221,7 +221,61 @@ Then run `php artisan optimize`. Keep the secrets in the password manager with t
 
 To check it, sign in with your password, connect GitHub or Google in Settings, sign out, and sign in with it.
 
-## 7. Check that it works
+## 7. Connect GitHub repositories
+
+This step is optional. It lets the owners of a workspace link each project to a GitHub repository. It uses a **GitHub App**, which is separate from the OAuth app for signing in.
+
+### Create the app
+
+On GitHub, open Settings → Developer settings → GitHub Apps → New GitHub App, and fill in:
+
+- **GitHub App name:** for example `Ordexa` and your team's name. It must be unique on all of GitHub.
+- **Homepage URL:** `https://app.yourdomain.com`
+- **Webhook:** active, with the URL `https://api.yourdomain.com/api/github/webhook`.
+- **Webhook secret:** a long random text. `openssl rand -hex 32` makes one.
+- **Repository permissions:** Pull requests, read-only. GitHub adds Metadata by itself. Leave everything else at "No access".
+- **Subscribe to events:** Repository.
+- **Where can this app be installed?** "Any account", if some repositories are in an organization. With "Only on this account", it works only for the account that owns the app. Strangers who install it are ignored.
+
+After creating it, note the **App ID**, and choose "Generate a private key". GitHub downloads a `.pem` file.
+
+### Add it to the API
+
+Upload the `.pem` file to `~/ordexa-api/storage/app/private/` with the name `github-app.pem`. Add to `.env`:
+
+```ini
+GITHUB_APP_ID=
+GITHUB_APP_WEBHOOK_SECRET=''
+```
+
+Then:
+
+```bash
+chmod 600 storage/app/private/github-app.pem
+php artisan optimize
+```
+
+Keep a copy of the key and the secret in the password manager. Then check that `https://api.yourdomain.com/storage/app/private/github-app.pem` gives **404 or 403**. If it shows text, visitors can read the key: delete it on GitHub and fix the subdomain first.
+
+### Add the cron job
+
+GitHub's updates wait in the database until a cron job handles them. In hPanel, open Advanced → Cron Jobs and add a custom job with the schedule `* * * * *` (every minute), with full paths:
+
+```bash
+/opt/alt/php84/usr/bin/php /home/YOUR_USER/ordexa-api/artisan queue:work --stop-when-empty --max-time=50
+```
+
+With a slower schedule, updates arrive later, but nothing is lost. An update that fails is tried again after 1, 5 and 15 minutes. `php artisan queue:failed` lists the ones that never worked, and `php artisan queue:retry all` tries them again.
+
+### Connect an account
+
+1. On the app's page on GitHub, choose Install App, then the account and the repositories that Ordexa may see.
+2. On the server, run `php artisan github:connect`, and choose the account and the workspace that may use its repositories. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
+3. In Ordexa, an owner of that workspace opens Settings → GitHub repositories, and chooses one for each project.
+
+Repeat this for every account or organization. Repositories that you add or rename on GitHub later appear by themselves. If one doesn't, run `php artisan github:connect` again: that fetches the whole list.
+
+## 8. Check that it works
 
 - [ ] Reload the page. You are still signed in.
 - [ ] Create a workspace, a project and a task. Reload, and the task is still there.
@@ -230,7 +284,7 @@ To check it, sign in with your password, connect GitHub or Google in Settings, s
 - [ ] The second person sees the task after reloading.
 - [ ] Open the app on a phone.
 
-## 8. Nightly backups
+## 9. Nightly backups
 
 Hostinger makes [weekly backups on Premium](https://www.hostinger.com/support/10717644-what-are-the-limits-of-hostinger-hosting-plans/), so you could lose a week of work. Either buy [daily backups](https://www.hostinger.com/support/1665153-how-to-activate-daily-backups/) as an extra, or use this script.
 
@@ -317,6 +371,8 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 | Vercel can't generate a certificate, "NXDOMAIN" | The DNS record for `app` doesn't exist yet, or is too new |
 | The app calls `localhost:8000` | `NEXT_PUBLIC_API_URL` was missing during the build. Add it and deploy again |
 | No reset email | Look in Resend's log first, then in the API's log |
+| No "GitHub repositories" in the settings | No account is connected to this workspace (`php artisan github:connect`), or you are not an owner of it |
+| New repositories don't appear | On GitHub, the app's page → Advanced → Recent Deliveries shows what GitHub sent. **401:** the webhook secret differs. **404:** the app's settings or key file are missing, or `optimize` was not run. **202:** the cron job isn't running, or look at `php artisan queue:failed` |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
 | No GitHub or Google button | Its two keys are missing from `.env`, or `optimize` was not run after adding them |
 | GitHub says the redirect_uri is not associated with the application, or Google shows `redirect_uri_mismatch` | The callback address at GitHub or Google is not exactly the one in step 6. It must start with `APP_URL` |

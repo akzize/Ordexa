@@ -50,6 +50,11 @@ export function PrivacyView() {
             </li>
             <li>
               {t(
+                'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses.'
+              )}
+            </li>
+            <li>
+              {t(
                 'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.'
               )}
             </li>
