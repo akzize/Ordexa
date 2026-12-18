@@ -8,7 +8,7 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { isGuestOnlyPath, isPublicPath, loginPath, safeNextPath } from '@/lib/auth-routes';
+import { isGuestOnlyPath, isOpenPath, isPublicPath, loginPath, safeNextPath } from '@/lib/auth-routes';
 import { useLocale, useT } from '@/lib/i18n';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
@@ -45,6 +45,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [leavesForLogin, leavesForApp, leavesForWorkspaces, pathname, router]);
 
+  // Shown at once, and in the server's HTML, so it can be read without the API.
+  if (isOpenPath(pathname)) return <>{children}</>;
   if (status === 'unavailable') return <ServerUnavailable onRetry={reload} />;
   if (needsWorkspaces && workspaces.status === 'unavailable') {
     return <ServerUnavailable onRetry={() => workspaces.reload()} />;

@@ -177,6 +177,41 @@ export const fr = {
   "You won't be able to sign in with {provider} until you connect it again.":
     'Vous ne pourrez plus vous connecter avec {provider} tant que vous ne l’aurez pas associé de nouveau.',
 
+  // Privacy
+  'Privacy': 'Confidentialité',
+  'What Ordexa keeps about you, and why. Ordexa is a private tool for one team, not a public service.':
+    'Ce qu’Ordexa conserve à votre sujet, et pourquoi. Ordexa est un outil privé pour une équipe, pas un service public.',
+  'What Ordexa keeps': 'Ce qu’Ordexa conserve',
+  'Your account: your name, your email address and your password. The password is stored scrambled, so nobody can read it.':
+    'Votre compte : votre nom, votre adresse e-mail et votre mot de passe. Le mot de passe est enregistré sous une forme brouillée, que personne ne peut lire.',
+  'If you sign in with GitHub or Google: your account number there and your profile picture, and your username for GitHub. Ordexa never sees your password there, and cannot do anything in those accounts.':
+    'Si vous vous connectez avec GitHub ou Google : le numéro de votre compte et votre photo de profil, ainsi que votre nom d’utilisateur GitHub. Ordexa ne voit jamais votre mot de passe sur ces services, et ne peut rien faire dans ces comptes.',
+  'Your work: the workspaces, projects, tasks, subtasks and comments that you add, and a history of the changes to tasks.':
+    'Votre travail : les espaces de travail, projets, tâches, sous-tâches et commentaires que vous ajoutez, et l’historique des modifications des tâches.',
+  'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.':
+    'Pendant votre session : un cookie qui maintient la connexion. Le serveur conserve avec elle votre adresse IP et le nom de votre navigateur.',
+  'Docs, the journal, the calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.':
+    'Les docs, le journal, le calendrier, votre langue et le mode clair ou sombre sont enregistrés uniquement dans votre navigateur. Ils ne sont pas envoyés au serveur.',
+  'Who sees it': 'Qui y a accès',
+  'The people in your workspaces see your name, your email address and your picture, and what you add to those workspaces.':
+    'Les membres de vos espaces de travail voient votre nom, votre adresse e-mail et votre photo, ainsi que ce que vous ajoutez à ces espaces.',
+  'Who else handles it': 'Les autres services',
+  'Vercel serves the app, and Hostinger runs the server and the database. Like most websites, they keep short logs of visits, with IP addresses.':
+    'Vercel héberge l’application, et Hostinger le serveur et la base de données. Comme la plupart des sites, ils conservent brièvement un journal des visites, avec les adresses IP.',
+  'Resend sends the emails to reset a password, so it sees your email address and that message.':
+    'Resend envoie les e-mails de réinitialisation du mot de passe, et voit donc votre adresse e-mail et ce message.',
+  'GitHub and Google confirm who you are, when you sign in with them.':
+    'GitHub et Google confirment votre identité quand vous vous connectez avec eux.',
+  'Ordexa has no ads and no tracking, and never sells or shares what it keeps.':
+    'Ordexa n’affiche pas de publicité, ne vous suit pas, et ne vend ni ne partage jamais ce qu’il conserve.',
+  'How long it is kept': 'Combien de temps',
+  'As long as your account exists. Copies of the database are made for backups, and are deleted after a few weeks.':
+    'Tant que votre compte existe. Des copies de la base de données sont faites pour les sauvegardes, et supprimées au bout de quelques semaines.',
+  'Your choices': 'Vos choix',
+  'You can disconnect GitHub or Google in the settings. To see, correct or delete what Ordexa keeps about you, or to delete your account, ask the person who runs Ordexa for your team.':
+    'Vous pouvez dissocier GitHub ou Google dans les paramètres. Pour consulter, corriger ou supprimer ce qu’Ordexa conserve à votre sujet, ou pour supprimer votre compte, adressez-vous à la personne qui gère Ordexa pour votre équipe.',
+  'Last updated {date}': 'Mis à jour le {date}',
+
   // Forgotten password
   'Forgot your password?': 'Mot de passe oublié ?',
   "Enter your email and we'll send you a link to choose a new one.":

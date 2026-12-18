@@ -5,9 +5,19 @@ export function isGuestOnlyPath(pathname: string): boolean {
   return GUEST_ONLY_PATHS.includes(pathname);
 }
 
+/** Pages that are the same for everyone, signed in or not. */
+export function isOpenPath(pathname: string): boolean {
+  return pathname === '/privacy';
+}
+
 /** Pages that open without being signed in. They render outside the app shell. */
 export function isPublicPath(pathname: string): boolean {
-  return isGuestOnlyPath(pathname) || pathname === '/reset-password' || pathname.startsWith('/invite/');
+  return (
+    isGuestOnlyPath(pathname) ||
+    isOpenPath(pathname) ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/invite/')
+  );
 }
 
 /**
