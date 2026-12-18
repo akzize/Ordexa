@@ -1,18 +1,25 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Hexagon } from 'lucide-react';
 import { LanguageSelect } from '@/components/LanguageSelect';
+import { useT } from '@/lib/i18n';
 
 interface AuthCardProps {
   title: string;
   description?: React.ReactNode;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  /** For a page of text instead of a form. */
+  wide?: boolean;
 }
 
 /** The centred card shared by every page outside the app shell. */
-export function AuthCard({ title, description, children, footer }: AuthCardProps) {
+export function AuthCard({ title, description, children, footer, wide = false }: AuthCardProps) {
+  const t = useT();
+  const width = wide ? 'max-w-2xl' : 'max-w-[400px]';
+
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 py-10">
       <div className="flex items-center gap-2">
@@ -22,7 +29,7 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
         <span className="font-headline text-title-lg">Ordexa</span>
       </div>
 
-      <div className="w-full max-w-[400px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-6 md:p-8 flex flex-col gap-6">
+      <div className={`w-full ${width} bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-6 md:p-8 flex flex-col gap-6`}>
         <div className="flex flex-col gap-1.5">
           <h1 className="font-headline text-headline-lg text-balance">{title}</h1>
           {description && (
@@ -35,12 +42,22 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
       </div>
 
       {footer && (
-        <div className="max-w-[400px] flex flex-col gap-2 text-center font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+        <div className={`${width} flex flex-col gap-2 text-center font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty`}>
           {footer}
         </div>
       )}
 
-      <LanguageSelect />
+      <div className="flex items-center gap-4">
+        <LanguageSelect />
+        {!wide && (
+          <Link
+            href="/privacy"
+            className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:underline"
+          >
+            {t('Privacy')}
+          </Link>
+        )}
+      </div>
     </main>
   );
 }

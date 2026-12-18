@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthGate } from '@/components/AuthGate';
 import { InviteView } from '@/components/auth/InviteView';
 import { LoginView } from '@/components/auth/LoginView';
+import { PrivacyView } from '@/components/auth/PrivacyView';
 import { RegisterView } from '@/components/auth/RegisterView';
 import { ResetPasswordView } from '@/components/auth/ResetPasswordView';
 import { api } from '@/lib/api';
@@ -131,6 +132,20 @@ describe('AuthGate', () => {
 
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/workspaces', undefined));
     expect(screen.queryByText('Private')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['signed out', { status: 401 }],
+    ['when the server does not answer', 'offline'],
+    ['signed in', SAM],
+  ] as const)('shows the privacy page at once, %s', async (_, answer) => {
+    mockApi({ ...TWO_WORKSPACES, 'GET /api/user': answer });
+    open('/privacy', <PrivacyView />);
+
+    expect(screen.getByRole('heading', { name: 'Privacy' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument());
+    expect(screen.queryByTestId('app-shell')).not.toBeInTheDocument();
+    expect(navigation.router.replace).not.toHaveBeenCalled();
   });
 });
 

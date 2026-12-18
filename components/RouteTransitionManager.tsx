@@ -30,6 +30,7 @@ const ROUTE_LABELS: Record<string, Message> = {
   '/reports': 'Reports',
   '/workspaces': 'Workspaces',
   '/login': 'Sign in',
+  '/privacy': 'Privacy',
 };
 
 function loadingLabel(t: Translate, path: string): string {
