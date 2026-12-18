@@ -10,30 +10,35 @@ Goal: a self-hosted, ClickUp-style workspace where a small team manages projects
 | Structure | Keep workspaces → projects → tasks. No folders or extra levels for now |
 | Backend | Laravel API in its own repo, `Ordexa-backend`. This Next.js repo becomes the frontend only |
 | Tasks | One assignee per task. Due dates have no time of day |
-| Sign-in | GitHub, and email with password |
+| Sign-in | Email with password, GitHub and Google. New people need an invitation link |
 | Hosting | Frontend on Vercel, API and MySQL (MariaDB) on Hostinger, both on one domain with HTTPS |
-| Email | Resend (proposed) |
+| Email | Resend |
 | GitHub | Linked PRs, branch creation, issue sync. GitHub wins for issue title and text |
 | Live updates | Boards update instantly. Docs warn when two people edit at once |
 | Automations | A simple rule builder: one trigger, one action |
 | Not in version 1 | Time tracking, Microsoft Teams |
 
-Proposed Laravel tools, to confirm in task 2: Sanctum for sessions, Fortify for email sign-in and password reset, Socialite for GitHub sign-in, queues for background jobs, Reverb for live updates. The frontend and API run on the same domain (for example `app.` and `api.`) so that cookie sign-in works. Because the repos are separate, deploy API changes first and keep the old fields until the frontend has moved over.
+Laravel tools in use: Sanctum for sessions, Fortify for email sign-in and password reset, Socialite for GitHub and Google sign-in. Still to come: queues for background jobs (task 7). Reverb was proposed for live updates, but the Hostinger plan can't keep a program running, so task 11 needs another way. The frontend and API run on the same domain (for example `app.` and `api.`) so that cookie sign-in works. Because the repos are separate, deploy API changes first and keep the old fields until the frontend has moved over.
 
 ## Phase 1: Shared tasks (about 4 weeks)
 
 Done when the team manages its real work in Ordexa every day.
 
-- [ ] **1. Protect main.** Run tests, lint and build on every PR, in both repos.
-- [ ] **2. Database and API design.** Laravel project, MySQL migrations and API endpoints for users, workspaces, members, projects, tasks, subtasks and comments.
-  - An API description generated from Laravel, used to generate the frontend's TypeScript types so the two can't drift apart.
-  - Real due dates instead of text such as "Today, 17:00".
-  - Task keys that count up per project. They are random today and can repeat.
-  - A task event log (created, moved, assigned). Live updates, the inbox, reports and automations all read from it.
+- [x] **1. Protect main.** Run tests, lint and build on every PR, in both repos.
+  - GitHub can only block merging a failing PR on public repos or a paid plan, so for now the checks warn but don't block.
+- [x] **2. Database and API design.** Laravel project, MySQL migrations and API endpoints for users, workspaces, members, projects, tasks, subtasks and comments.
+  - [ ] An API description generated from Laravel, used to generate the frontend's TypeScript types so the two can't drift apart. Not done: the types are still written by hand.
+  - [x] Real due dates instead of text such as "Today, 17:00".
+  - [x] Task keys that count up per project.
+  - [x] A task event log (created, moved, assigned). Live updates, the inbox, reports and automations all read from it. The API records it, but can't list it yet.
 - [ ] **3. Hosting.** Frontend on Vercel, API and MySQL on Hostinger. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
-- [ ] **4. Sign-in.** GitHub and email with password, including password reset. Needs an email service.
-- [ ] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
-- [ ] **6. Connect the frontend to the API.** Tasks and projects load from Laravel instead of browser storage, with loading and error states. Replace the built-in "Maya" user. Remove sample data and hide the time tracking page. The new task form must only offer projects from the current workspace.
+  - Everything runs and the backup script works. Left: restore a backup once.
+- [x] **4. Sign-in.** GitHub and email with password, including password reset. Needs an email service.
+  - Google was added too. Password reset emails work through Resend. Left: try GitHub and Google on the live site once their keys are added.
+- [x] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
+- [x] **6. Connect the frontend to the API.** Tasks and projects load from Laravel instead of browser storage, with loading and error states. Replace the built-in "Maya" user. Remove sample data and hide the time tracking page. The new task form must only offer projects from the current workspace.
+  - Docs, the journal and the calendar are still kept in each browser. They move in tasks 13 and 15.
+- [x] **French.** The app, the API's messages and its emails are in English and French.
 
 ## Phase 2: GitHub (about 3 weeks)
 
