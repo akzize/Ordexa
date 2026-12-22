@@ -5,17 +5,11 @@ import { Button } from '@/components/ui/button';
 import { StyledSelect } from '@/components/ui/select';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { api, errorMessage, isGone } from '@/lib/api';
+import { api, errorMessage, isGone, type ApiAnswer } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
-interface GitHubAccount {
-  id: number;
-  account: string;
-  /** Where the account's owner chooses which repositories Ordexa can see. */
-  url: string;
-  suspended: boolean;
-  repositories: { id: number; full_name: string; project_id: number | null }[];
-}
+/** `url` is where the account's owner chooses which repositories Ordexa can see. */
+type GitHubAccount = ApiAnswer<'/workspaces/{workspace}/github', 'get'>['data'][number];
 
 const NONE = 'none';
 
@@ -34,7 +28,7 @@ export function GitHubRepositories() {
 
   const load = useCallback(
     () =>
-      api<{ data: GitHubAccount[] }>('GET', `${workspacePath}/github`).then(
+      api<ApiAnswer<'/workspaces/{workspace}/github', 'get'>>('GET', `${workspacePath}/github`).then(
         ({ data }) => setAccounts(data),
         // A 404 comes from an API that doesn't offer this yet.
         (error) => setAccounts(isGone(error) ? [] : 'failed')

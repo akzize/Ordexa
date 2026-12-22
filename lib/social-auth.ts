@@ -1,7 +1,11 @@
+import type { ApiSchema } from '@/lib/api';
 import type { Message } from '@/lib/i18n';
 
 /** The other services people can sign in with. */
-export const SOCIAL_PROVIDERS = { github: 'GitHub', google: 'Google' } as const;
+export const SOCIAL_PROVIDERS = { github: 'GitHub', google: 'Google' } as const satisfies Record<
+  ApiSchema<'SocialProvider'>,
+  string
+>;
 
 export type SocialProvider = keyof typeof SOCIAL_PROVIDERS;
 

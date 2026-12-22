@@ -6,7 +6,7 @@ import { FormMessage } from '@/components/auth/AuthCard';
 import { ConfirmDialog } from '@/components/FormDialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { api, ApiError, errorMessage } from '@/lib/api';
+import { api, ApiError, errorMessage, type ApiAnswer } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import {
   currentSocialResult,
@@ -31,7 +31,7 @@ function useProviders(): SocialProvider[] {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = (attempt: number) =>
-      api<{ data: string[] }>('GET', '/api/auth')
+      api<ApiAnswer<'/auth', 'get'>>('GET', '/api/auth')
         .then(({ data }) => {
           if (!cancelled) setProviders(data.filter(isSocialProvider));
         })
@@ -69,7 +69,7 @@ function useLeave() {
     setLeavingFor(provider);
     setError(null);
     try {
-      const { data } = await api<{ data: { url: string } }>('POST', `/api/auth/${provider}`, details);
+      const { data } = await api<ApiAnswer<'/auth/{provider}', 'post'>>('POST', `/api/auth/${provider}`, details);
       window.location.assign(data.url);
     } catch (caught) {
       setError(errorMessage(caught));

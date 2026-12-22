@@ -1,4 +1,18 @@
 import { getLocale, getT } from '@/lib/i18n';
+import type { components, paths } from '@/types/api';
+
+/** A type from the API's description. `bun run api:types` generates them from `api.json` in Ordexa-backend. */
+export type ApiSchema<Name extends keyof components['schemas']> = components['schemas'][Name];
+
+/**
+ * The JSON an endpoint answers with when it succeeds, for answers without a name
+ * in the API's description. The paths leave out `/api`.
+ */
+export type ApiAnswer<Path extends keyof paths, Method extends 'get' | 'post' | 'put' | 'patch'> = paths[Path][Method] extends {
+  responses: { [status in 200 | 201]?: { content: { 'application/json': infer Body } } };
+}
+  ? Body
+  : never;
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 

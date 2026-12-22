@@ -9,17 +9,12 @@ import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { api, ApiError } from '@/lib/api';
+import { api, ApiError, type ApiAnswer } from '@/lib/api';
 import { loginPath } from '@/lib/auth-routes';
 import { useT } from '@/lib/i18n';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 
-interface Invitation {
-  workspace_name: string;
-  invited_by: string | null;
-  role: 'owner' | 'member';
-  expires_at: string;
-}
+type Invitation = ApiAnswer<'/invitations/{token}', 'get'>['data'];
 
 export function InviteView({ token }: { token: string }) {
   const t = useT();
@@ -34,7 +29,7 @@ export function InviteView({ token }: { token: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    api<{ data: Invitation }>('GET', apiPath)
+    api<ApiAnswer<'/invitations/{token}', 'get'>>('GET', apiPath)
       .then(({ data }) => {
         if (!cancelled) setInvitation(data);
       })
@@ -99,7 +94,7 @@ export function InviteView({ token }: { token: string }) {
           submitLabel={t('Join workspace')}
           submittingLabel={t('Joining…')}
           onSubmit={async () => {
-            const { data } = await api<{ data: { workspace_id: number } }>('POST', `${apiPath}/accept`);
+            const { data } = await api<ApiAnswer<'/invitations/{token}/accept', 'post'>>('POST', `${apiPath}/accept`);
             await reload(String(data.workspace_id));
             showToast(t('You joined {workspace}', { workspace: invitation.workspace_name }));
             router.replace('/');

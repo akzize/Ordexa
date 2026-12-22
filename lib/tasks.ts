@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { api, type ApiSchema } from '@/lib/api';
 import { getT, type Message } from '@/lib/i18n';
 import type {
   DocBlock,
@@ -12,39 +12,19 @@ import type {
   Subtask,
 } from '@/types/ordexa';
 
-export interface ApiSubtask {
-  id: number;
-  title: string;
-  done: boolean;
-}
+export type ApiSubtask = ApiSchema<'SubtaskResource'>;
 
-export interface ApiComment {
-  id: number;
-  body: string;
-  /** Null when the account was deleted. */
-  author: { id: number; name: string } | null;
-  created_at: string;
-}
+/** `author` is null when the account was deleted. */
+export type ApiComment = ApiSchema<'CommentResource'>;
 
-export interface ApiTask {
-  id: number;
-  key: string;
-  workspace_id: number;
-  project_id: number;
-  title: string;
-  description: string | null;
-  status: TaskStatus;
-  priority: TaskPriority;
-  kind: TaskKind;
-  assignee_id: number | null;
-  due_date: string | null;
-}
+export type ApiTask = ApiSchema<'TaskResource'>;
 
-export interface ApiTaskWithDetails extends ApiTask {
+/** A task as `GET .../tasks/{key}` returns it. The API describes `content` only as a list. */
+export type ApiTaskWithDetails = ApiTask & {
   content: DocBlock[] | null;
   subtasks: ApiSubtask[];
   comments: ApiComment[];
-}
+};
 
 export function toSubtask(subtask: ApiSubtask): Subtask {
   return { id: String(subtask.id), title: subtask.title, done: subtask.done };
