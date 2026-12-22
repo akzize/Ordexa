@@ -27,14 +27,14 @@ Done when the team manages its real work in Ordexa every day.
 - [x] **1. Protect main.** Run tests, lint and build on every PR, in both repos.
   - GitHub can only block merging a failing PR on public repos or a paid plan, so for now the checks warn but don't block.
 - [x] **2. Database and API design.** Laravel project, MySQL migrations and API endpoints for users, workspaces, members, projects, tasks, subtasks and comments.
-  - [ ] An API description generated from Laravel, used to generate the frontend's TypeScript types so the two can't drift apart. Not done: the types are still written by hand.
+  - [x] An API description generated from Laravel, used to generate the frontend's TypeScript types so the two can't drift apart. Scramble writes `api.json` in the backend, and its CI fails when the file is out of date. `bun run api:types` turns it into `types/api.ts` here.
   - [x] Real due dates instead of text such as "Today, 17:00".
   - [x] Task keys that count up per project.
   - [x] A task event log (created, moved, assigned). Live updates, the inbox, reports and automations all read from it. The API records it, but can't list it yet.
 - [ ] **3. Hosting.** Frontend on Vercel, API and MySQL on Hostinger. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
   - Everything runs and the backup script works. Left: restore a backup once.
 - [x] **4. Sign-in.** GitHub and email with password, including password reset. Needs an email service.
-  - Google was added too. Password reset emails work through Resend. Left: try GitHub and Google on the live site once their keys are added.
+  - Google was added too. Password reset emails work through Resend. GitHub and Google work on the live site. As planned, someone with an account connects them in Settings first: Ordexa never matches accounts by email address.
 - [x] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
 - [x] **6. Connect the frontend to the API.** Tasks and projects load from Laravel instead of browser storage, with loading and error states. Replace the built-in "Maya" user. Remove sample data and hide the time tracking page. The new task form must only offer projects from the current workspace.
   - Docs, the journal and the calendar are still kept in each browser. They move in tasks 13 and 15.

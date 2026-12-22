@@ -1,16 +1,10 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, ApiError, SIGNED_OUT_EVENT } from '@/lib/api';
+import { api, ApiError, SIGNED_OUT_EVENT, type ApiSchema } from '@/lib/api';
 
-export interface AuthUser {
-  id: number;
-  name: string;
-  email: string;
-  avatar_url: string | null;
-  /** The services this person can sign in with, besides a password. */
-  connections: string[];
-}
+/** `connections` lists the services this person can sign in with, besides a password. */
+export type AuthUser = ApiSchema<'UserResource'>;
 
 /** `unavailable` means the server did not answer, so we don't know who this is. */
 type AuthStatus = 'loading' | 'signed-in' | 'signed-out' | 'unavailable';

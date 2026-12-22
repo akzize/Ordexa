@@ -1,10 +1,15 @@
-export type WorkspaceCategory = 'Professional' | 'Freelance' | 'Personal';
+import type { components } from '@/types/api';
 
-export type TaskStatus = 'todo' | 'in-progress' | 'in-review' | 'done';
-export type TaskPriority = 'Urgent' | 'High' | 'Medium' | 'Low';
-export type TaskKind = 'task' | 'bug';
+// The choices the API accepts, from its description, so the two can't drift apart.
+type Api = components['schemas'];
 
-export type WorkspaceRole = 'owner' | 'member';
+export type WorkspaceCategory = Api['WorkspaceCategory'];
+
+export type TaskStatus = Api['TaskStatus'];
+export type TaskPriority = Api['TaskPriority'];
+export type TaskKind = Api['TaskKind'];
+
+export type WorkspaceRole = Api['WorkspaceRole'];
 
 export interface Member {
   id: string;
@@ -74,8 +79,8 @@ export interface ProjectItem {
   /** Starts every task key in the project, such as WEB in WEB-12. */
   prefix: string;
   description: string;
-  icon: 'rocket' | 'globe' | 'terminal' | 'file';
-  tone: 'primary' | 'sky' | 'mint' | 'amber';
+  icon: Api['ProjectIcon'];
+  tone: Api['Tone'];
 }
 
 export interface WorkspaceItem {
@@ -83,25 +88,15 @@ export interface WorkspaceItem {
   name: string;
   category: WorkspaceCategory;
   description: string;
-  icon: 'rocket' | 'briefcase' | 'terminal' | 'layers';
-  tone: 'primary' | 'sky' | 'mint' | 'amber';
+  icon: Api['WorkspaceIcon'];
+  tone: Api['Tone'];
   /** The signed-in person's role. */
   role: WorkspaceRole;
   projectsCount: number;
   membersCount: number;
 }
 
-export type DocBlockType =
-  | 'heading1'
-  | 'heading2'
-  | 'paragraph'
-  | 'bullet'
-  | 'checklist'
-  | 'callout'
-  | 'quote'
-  | 'code'
-  | 'divider'
-  | 'task-embed';
+export type DocBlockType = Api['DocBlockType'];
 
 export interface DocChecklistItem {
   id: string;

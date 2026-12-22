@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { api, isGone } from '@/lib/api';
+import { api, isGone, type ApiSchema } from '@/lib/api';
 import { getT } from '@/lib/i18n';
 import { fetchTasks } from '@/lib/tasks';
 import type {
@@ -31,42 +31,10 @@ const PROJECT_LOOKS: Pick<ProjectItem, 'icon' | 'tone'>[] = [
   { icon: 'file', tone: 'amber' },
 ];
 
-interface ApiWorkspace {
-  id: number;
-  name: string;
-  category: WorkspaceCategory;
-  description: string | null;
-  icon: WorkspaceItem['icon'];
-  tone: WorkspaceItem['tone'];
-  role: WorkspaceRole;
-  projects_count: number;
-  members_count: number;
-}
-
-interface ApiProject {
-  id: number;
-  workspace_id: number;
-  name: string;
-  prefix: string;
-  description: string | null;
-  icon: ProjectItem['icon'];
-  tone: ProjectItem['tone'];
-}
-
-interface ApiMember {
-  id: number;
-  name: string;
-  email: string;
-  role: WorkspaceRole;
-}
-
-interface ApiInvitation {
-  id: number;
-  role: WorkspaceRole;
-  invited_by: string | null;
-  created_at: string;
-  expires_at: string;
-}
+type ApiWorkspace = ApiSchema<'WorkspaceResource'>;
+type ApiProject = ApiSchema<'ProjectResource'>;
+type ApiMember = ApiSchema<'MemberResource'>;
+type ApiInvitation = ApiSchema<'InvitationResource'>;
 
 function toWorkspace(workspace: ApiWorkspace): WorkspaceItem {
   return {
@@ -77,8 +45,9 @@ function toWorkspace(workspace: ApiWorkspace): WorkspaceItem {
     icon: workspace.icon,
     tone: workspace.tone,
     role: workspace.role,
-    projectsCount: workspace.projects_count,
-    membersCount: workspace.members_count,
+    // Every workspace endpoint counts them, but the API describes them as optional.
+    projectsCount: workspace.projects_count ?? 0,
+    membersCount: workspace.members_count ?? 0,
   };
 }
 
