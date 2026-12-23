@@ -19,13 +19,15 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useDocs } from '@/context/DocContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/ui/button';
+import { isJournal } from '@/lib/docs';
 import { useT, type Message } from '@/lib/i18n';
-import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
+import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS, timeLabel } from '@/lib/tasks';
 import { WorkspaceNotebookIllustration } from '@/components/Doodles';
 
 function EmptyNote({ children }: { children: React.ReactNode }) {
@@ -39,16 +41,8 @@ function EmptyNote({ children }: { children: React.ReactNode }) {
 export function WorkspaceDashboardView() {
   const t = useT();
   const router = useTransitionRouter();
-  const {
-    workspaceDocs,
-    calendarEvents,
-    activities,
-    openTaskDrawer,
-    openCreateTaskModal,
-    openCreateProjectModal,
-    createDocPage,
-    setActiveDocId,
-  } = useOrdexa();
+  const { calendarEvents, activities, openTaskDrawer, openCreateTaskModal, openCreateProjectModal } = useOrdexa();
+  const { docs, listStatus, createDocPage, setActiveDocId } = useDocs();
   const { user } = useAuth();
   const { activeWorkspace, projects } = useWorkspaces();
   const { tasks, toggleTaskComplete } = useTasks();
@@ -146,7 +140,7 @@ export function WorkspaceDashboardView() {
             <button
               type="button"
               onClick={() => {
-                createDocPage();
+                void createDocPage();
                 router.push('/docs');
               }}
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap"
@@ -548,8 +542,10 @@ export function WorkspaceDashboardView() {
             </header>
 
             <div className="flex flex-col gap-1.5">
-              {workspaceDocs.length === 0 && <EmptyNote>{t('No documents yet')}</EmptyNote>}
-              {workspaceDocs.slice(0, 2).map((doc, idx) => (
+              {listStatus === 'loading' && docs.length === 0 && <EmptyNote>{t('Loading…')}</EmptyNote>}
+              {listStatus === 'failed' && <EmptyNote>{t("Couldn't load the docs.")}</EmptyNote>}
+              {listStatus === 'ready' && docs.length === 0 && <EmptyNote>{t('No documents yet')}</EmptyNote>}
+              {docs.slice(0, 2).map((doc) => (
                 <button
                   key={doc.id}
                   type="button"
@@ -562,19 +558,19 @@ export function WorkspaceDashboardView() {
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`w-8 h-8 rounded-lg inline-flex items-center justify-center shrink-0 ${
-                        idx === 0
-                          ? 'bg-sky-container text-on-sky-container'
-                          : 'bg-primary-container text-on-primary-container'
+                        isJournal(doc)
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'bg-sky-container text-on-sky-container'
                       }`}
                     >
-                      {idx === 0 ? <FileText className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />}
+                      {isJournal(doc) ? <BookOpen className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                     </span>
                     <div className="min-w-0">
                       <span className="font-label text-label-md text-light-on-surface dark:text-dark-on-surface block truncate">
-                        {doc.title}
+                        {doc.title || t('Untitled page')}
                       </span>
                       <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {t(doc.updatedAtLabel as Message)}
+                        {timeLabel(doc.updatedAt)}
                       </span>
                     </div>
                   </div>

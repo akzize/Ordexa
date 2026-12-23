@@ -37,7 +37,7 @@ Done when the team manages its real work in Ordexa every day.
   - Google was added too. Password reset emails work through Resend. GitHub and Google work on the live site. As planned, someone with an account connects them in Settings first: Ordexa never matches accounts by email address.
 - [x] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
 - [x] **6. Connect the frontend to the API.** Tasks and projects load from Laravel instead of browser storage, with loading and error states. Replace the built-in "Maya" user. Remove sample data and hide the time tracking page. The new task form must only offer projects from the current workspace.
-  - Docs, the journal and the calendar are still kept in each browser. They move in tasks 13 and 15.
+  - The calendar is still kept in each browser. It moves in task 13. Docs and the journal moved in task 15.
 - [x] **French.** The app, the API's messages and its emails are in English and French.
 
 ## Phase 2: GitHub (about 3 weeks)
@@ -60,7 +60,8 @@ Done when planning a week in Ordexa is faster than in the tool it replaces.
 
 ## Phase 4: Complete version 1 (about 4 weeks)
 
-- [ ] **15. Docs and journal on the server.** Warn instead of overwriting when someone else has changed the page.
+- [x] **15. Docs and journal on the server.** Warn instead of overwriting when someone else has changed the page.
+  - Done early, out of order. Docs kept in a browser before were not moved: the server started empty. The author and workspace owners can delete a page.
 - [ ] **16. Rule builder.** Start with four triggers (status changed, task created, PR opened, PR merged) and three actions (set status, assign, notify). First rule to ship: PR merged moves the task to Done. Rules must not be able to trigger each other forever.
 - [ ] **17. Reports.** Replace the fixed sample numbers with real ones from the event log.
 

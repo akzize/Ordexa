@@ -36,7 +36,6 @@ export const fr = {
 
   // Dates
   'Just now': 'À l’instant',
-  'Edited just now': 'Modifié à l’instant',
   '{count} min ago': 'il y a {count} min',
   'Today': 'Aujourd’hui',
   'Tomorrow': 'Demain',
@@ -186,14 +185,14 @@ export const fr = {
     'Votre compte : votre nom, votre adresse e-mail et votre mot de passe. Le mot de passe est enregistré sous une forme brouillée, que personne ne peut lire.',
   'If you sign in with GitHub or Google: your account number there and your profile picture, and your username for GitHub. Ordexa never sees your password there, and cannot do anything in those accounts.':
     'Si vous vous connectez avec GitHub ou Google : le numéro de votre compte et votre photo de profil, ainsi que votre nom d’utilisateur GitHub. Ordexa ne voit jamais votre mot de passe sur ces services, et ne peut rien faire dans ces comptes.',
-  'Your work: the workspaces, projects, tasks, subtasks and comments that you add, and a history of the changes to tasks.':
-    'Votre travail : les espaces de travail, projets, tâches, sous-tâches et commentaires que vous ajoutez, et l’historique des modifications des tâches.',
+  'Your work: the workspaces, projects, tasks, subtasks, comments, docs and journal entries that you add, and a history of the changes to tasks.':
+    'Votre travail : les espaces de travail, projets, tâches, sous-tâches, commentaires, docs et entrées de journal que vous ajoutez, et l’historique des modifications des tâches.',
   'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses.':
     'Si votre équipe associe GitHub : les noms des comptes et des dépôts GitHub qu’elle choisit.',
   'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.':
     'Pendant votre session : un cookie qui maintient la connexion. Le serveur conserve avec elle votre adresse IP et le nom de votre navigateur.',
-  'Docs, the journal, the calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.':
-    'Les docs, le journal, le calendrier, votre langue et le mode clair ou sombre sont enregistrés uniquement dans votre navigateur. Ils ne sont pas envoyés au serveur.',
+  'The calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.':
+    'Le calendrier, votre langue et le mode clair ou sombre sont enregistrés uniquement dans votre navigateur. Ils ne sont pas envoyés au serveur.',
   'Who sees it': 'Qui y a accès',
   'The people in your workspaces see your name, your email address and your picture, and what you add to those workspaces.':
     'Les membres de vos espaces de travail voient votre nom, votre adresse e-mail et votre photo, ainsi que ce que vous ajoutez à ces espaces.',
@@ -547,14 +546,31 @@ export const fr = {
   'Add headings to generate an outline': 'Ajoutez des titres pour créer un plan',
   'Created page “{title}”': 'Page « {title} » créée',
   'Created journal entry “{title}”': 'Entrée de journal « {title} » créée',
+  "Couldn't create the page. {reason}": 'La page n’a pas pu être créée. {reason}',
+  "Couldn't load the docs.": 'Les docs n’ont pas pu être chargés.',
+  "Couldn't load this page.": 'Cette page n’a pas pu être chargée.',
+  'Someone deleted this page.': 'Quelqu’un a supprimé cette page.',
+  'Delete page': 'Supprimer la page',
+  'Delete “{title}”?': 'Supprimer « {title} » ?',
+  'Deleted “{title}”': '« {title} » supprimée',
+  "The page will be deleted for everyone in the workspace. You can't undo this.":
+    'La page sera supprimée pour tout l’espace de travail. Vous ne pourrez pas revenir en arrière.',
+
+  // Two people editing the same doc
+  '{name} saved this page while you were editing it.': '{name} a enregistré cette page pendant que vous la modifiiez.',
+  'You saved this page in another window while editing it here.':
+    'Vous avez enregistré cette page dans une autre fenêtre pendant que vous la modifiiez ici.',
+  'Someone else': 'Quelqu’un d’autre',
+  'Keeping your version replaces their changes. Using theirs drops what you typed.':
+    'Garder votre version remplace ses modifications. Prendre la sienne efface ce que vous avez saisi.',
+  'Keep my version': 'Garder ma version',
+  'Use their version': 'Prendre sa version',
 
   // First content of a new doc
   'Getting Started': 'Premiers pas',
   'Engineering Log': 'Journal technique',
   'Dev Journal · {date}': 'Journal de dev · {date}',
   'Untitled RFC {number}': 'RFC sans titre {number}',
-  'Engineering log · Live notes': 'Journal technique · Notes en direct',
-  'Draft document': 'Brouillon',
   'Draft Note · Live': 'Brouillon · En cours',
   'Today’s Engineering Notes': 'Notes techniques du jour',
   '1. Context & Problem Statement': '1. Contexte et problème à résoudre',

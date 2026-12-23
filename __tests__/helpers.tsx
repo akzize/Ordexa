@@ -1,6 +1,7 @@
 import React from 'react';
 import { vi } from 'vitest';
 import { AuthProvider } from '@/context/AuthContext';
+import { DocProvider } from '@/context/DocContext';
 import { OrdexaProvider } from '@/context/OrdexaContext';
 import { TaskProvider } from '@/context/TaskContext';
 import { WorkspaceProvider } from '@/context/WorkspaceContext';
@@ -101,6 +102,8 @@ export const TWO_WORKSPACES: Record<string, Answer> = {
   'GET /api/workspaces/1/tasks': taskPage([]),
   'GET /api/workspaces/1/invitations': ok([]),
   'GET /api/workspaces/1/github': ok([]),
+  'GET /api/workspaces/1/docs': ok([]),
+  'GET /api/workspaces/2/docs': ok([]),
   'GET /api/workspaces/2/projects': ok([apiProject(20, 2, 'Posters', 'WEB')]),
   'GET /api/workspaces/2/members': ok([MEMBERS[0]]),
   'GET /api/workspaces/2/tasks': taskPage([]),
@@ -111,7 +114,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <WorkspaceProvider>
         <OrdexaProvider>
-          <TaskProvider>{children}</TaskProvider>
+          <TaskProvider>
+            <DocProvider>{children}</DocProvider>
+          </TaskProvider>
         </OrdexaProvider>
       </WorkspaceProvider>
     </AuthProvider>

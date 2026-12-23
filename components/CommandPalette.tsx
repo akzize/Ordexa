@@ -5,6 +5,7 @@ import { Bug, Contrast, FilePlus, FileText, Folder, FolderPlus, Plus, Search, Sq
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useDocs } from '@/context/DocContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
@@ -17,9 +18,10 @@ type Command = { id: string; label: string; icon: typeof Search; run: () => void
 export function CommandPalette() {
   const t = useT();
   const {
-    commandPaletteOpen, closeCommandPalette, workspaceDocs, setActiveDocId, createDocPage,
+    commandPaletteOpen, closeCommandPalette,
     openTaskDrawer, closeTaskDrawer, openCreateTaskModal, openCreateProjectModal, toggleTheme,
   } = useOrdexa();
+  const { docs, setActiveDocId, createDocPage } = useDocs();
   const { projects } = useWorkspaces();
   const { tasks } = useTasks();
   const router = useTransitionRouter();
@@ -42,7 +44,7 @@ export function CommandPalette() {
     { id: 'new-task', label: t('New task'), icon: Plus, run: () => openCreateTaskModal('task') },
     { id: 'log-bug', label: t('Log bug'), icon: Bug, run: () => openCreateTaskModal('bug') },
     { id: 'new-project', label: t('Create project'), icon: FolderPlus, run: openCreateProjectModal },
-    { id: 'new-doc', label: t('New document'), icon: FilePlus, run: () => { createDocPage(); goTo('/docs'); } },
+    { id: 'new-doc', label: t('New document'), icon: FilePlus, run: () => { void createDocPage(); goTo('/docs'); } },
     { id: 'theme', label: t('Toggle light or dark theme'), icon: Contrast, run: toggleTheme },
   ];
   const groups = [
@@ -53,8 +55,8 @@ export function CommandPalette() {
     { label: t('Projects'), items: projects.filter((p) => matches(p.name, p.prefix)).slice(0, 5).map((p) => ({
       id: `project-${p.id}`, label: p.name, icon: Folder, run: () => goTo(projectTasksHref(p.id)),
     })) },
-    { label: t('Docs'), items: workspaceDocs.filter((d) => matches(d.title)).slice(0, 4).map((d) => ({
-      id: `doc-${d.id}`, label: d.title, icon: FileText, run: () => { setActiveDocId(d.id); goTo('/docs'); },
+    { label: t('Docs'), items: docs.filter((d) => matches(d.title)).slice(0, 4).map((d) => ({
+      id: `doc-${d.id}`, label: d.title || t('Untitled page'), icon: FileText, run: () => { setActiveDocId(d.id); goTo('/docs'); },
     })) },
   ];
   const commands = groups.flatMap(({ items }) => items);

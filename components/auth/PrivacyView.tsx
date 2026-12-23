@@ -6,7 +6,7 @@ import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
 import { useT } from '@/lib/i18n';
 
 /** The day this text last changed. Update it with the text. */
-const UPDATED = new Date(2026, 11, 18);
+const UPDATED = new Date(2026, 11, 23);
 
 /**
  * What Ordexa keeps about people. Google asks for this page before people can
@@ -45,7 +45,7 @@ export function PrivacyView() {
             </li>
             <li>
               {t(
-                'Your work: the workspaces, projects, tasks, subtasks and comments that you add, and a history of the changes to tasks.'
+                'Your work: the workspaces, projects, tasks, subtasks, comments, docs and journal entries that you add, and a history of the changes to tasks.'
               )}
             </li>
             <li>
@@ -61,7 +61,7 @@ export function PrivacyView() {
           </ul>
           <p>
             {t(
-              'Docs, the journal, the calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.'
+              'The calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.'
             )}
           </p>
         </Section>

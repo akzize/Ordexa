@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Ordexa is a team workspace app (workspaces → projects → tasks, plus block-based docs, time tracking, calendar and reports). Next.js 15 App Router, React 19, TypeScript, Tailwind 4.
 
-The Laravel API lives in a separate repo, `Ordexa-backend`. Accounts, workspaces, projects, members, invitations and tasks come from it. Docs, the calendar and everything else still live in the browser (see State below) and are moving to the API step by step.
+The Laravel API lives in a separate repo, `Ordexa-backend`. Accounts, workspaces, projects, members, invitations, tasks and docs come from it. The calendar and everything else still live in the browser (see State below) and are moving to the API step by step.
 
 ## Commands
 
@@ -66,20 +66,28 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 - `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
 - Changes by teammates appear when the page is loaded or the task is opened. There are no live updates yet, and the last save wins.
 
-### State: docs and the rest are in the browser
+### Docs and the journal
+
+- `useDocs()` (`context/DocContext.tsx`) holds the active workspace's docs and journal entries (`kind`), loaded in the background after the workspace, and every change to them. `lib/docs.ts` converts them from and to the API.
+- The list comes without `blocks`. `ProjectDocsView` calls `loadDoc(id)` for the open page, and doesn't show the editor while `blocks` is null, for the same reason as tasks.
+- `updateDoc(id, patch)` works like `updateTask` for text: a draft on top of the saved doc, sent after a pause, kept when saving fails, one request at a time per doc.
+- Unlike tasks, the last save does not win. Every save sends the `version` it was made from, and the API answers 409 when someone saved in between. The draft then waits, and `<DocSaveStatus>` asks whether to keep it (sent again from the new version) or take theirs (`resolveConflict`).
+- Deleting is for the author and workspace owners, as in the API.
+
+### State: the rest is in the browser
 
 `context/OrdexaContext.tsx` holds everything that has not moved to the API. `useOrdexa()` exposes that data, its mutations, and global UI state (modals, task drawer, command palette, toast).
 
 - **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v2` on every change. Theme and density have their own keys. Other UI state is plain `useState` and is not saved.
-- **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a doc) is not migrated. Browsers used before tasks moved to the API still have a `tasks` list in there, which is kept but not used.
+- **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a calendar event) is not migrated. Browsers used before tasks and docs moved to the API still have `tasks` and `docs` lists in there, which are kept but not used.
 - **To add a mutation**, update three places: the `OrdexaContextValue` interface, the callback, and the `value` object at the bottom of the provider.
 - While the timer runs, state changes every second, so every `useOrdexa()` consumer re-renders and localStorage is rewritten each second.
 
 Behaviours to know before changing data code:
 
-- Every list contains only the active workspace's items, so it can be empty and `activeDoc` can be null. Every new item needs a `workspaceId`.
+- Every list contains only the active workspace's items, so it can be empty. Every new item needs a `workspaceId`.
 - The dashboard's recent activity only holds tasks created in this browser (`addActivity`). The API records task events, but can't list them yet.
-- Dates are mostly display strings (`updatedAtLabel`, `timeAgo`), and the calendars start from a hardcoded December 2026.
+- Dates are mostly display strings (`timeAgo`), and the calendars start from a hardcoded December 2026.
 
 ### Routing and layout
 
@@ -91,7 +99,7 @@ Behaviours to know before changing data code:
 
 ### Block editor
 
-`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDocBlocks` and `updateTask(key, { blocks })`. A new block type touches `DocBlockType` in `types/ordexa.ts`, the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering), `addDocBlock` in the context, and the `DocBlockType` enum in the API.
+`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDoc(id, { blocks })` and `updateTask(key, { blocks })`. A new block type starts with the `DocBlockType` enum in the API (`types/ordexa.ts` takes it from `types/api.ts`), then the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering).
 
 ### Styling
 
