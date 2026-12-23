@@ -31,8 +31,8 @@ Done when the team manages its real work in Ordexa every day.
   - [x] Real due dates instead of text such as "Today, 17:00".
   - [x] Task keys that count up per project.
   - [x] A task event log (created, moved, assigned). Live updates, the inbox, reports and automations all read from it. The API records it, but can't list it yet.
-- [ ] **3. Hosting.** Frontend on Vercel, API and MySQL on Hostinger. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
-  - Everything runs and the backup script works. Left: restore a backup once.
+- [x] **3. Hosting.** Frontend on Vercel, API and MySQL on Hostinger. Domain, HTTPS and nightly backups. Done only after a backup has been restored successfully.
+  - A cron job makes the backup every night at 3:00. One was restored into a test database on 2026-12-23, and its counts matched the real one.
 - [x] **4. Sign-in.** GitHub and email with password, including password reset. Needs an email service.
   - Google was added too. Password reset emails work through Resend. GitHub and Google work on the live site. As planned, someone with an account connects them in Settings first: Ordexa never matches accounts by email address.
 - [x] **5. Team.** Invite links, member list and two roles: owner and member. Laravel policies check workspace membership on every request.
