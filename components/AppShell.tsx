@@ -43,6 +43,7 @@ import { SidebarTooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { CommandPalette } from '@/components/CommandPalette';
 import { MobileNavigation } from '@/components/MobileNavigation';
 import { isJournal } from '@/lib/docs';
+import { currentGitHubResult } from '@/lib/github-connection';
 import { useT, type Message } from '@/lib/i18n';
 import { currentSocialResult } from '@/lib/social-auth';
 import { projectTasksHref } from '@/lib/tasks';
@@ -109,9 +110,10 @@ export function AppShell({ children }: AppShellProps) {
     [tasks]
   );
 
-  // Back from connecting GitHub or Google, which starts in the settings. They show how it went.
+  // Back from connecting a sign-in service or a GitHub account to the workspace,
+  // which start in the settings. They show how it went.
   useEffect(() => {
-    if (currentSocialResult()) openSettingsModal();
+    if (currentSocialResult() || currentGitHubResult()) openSettingsModal();
   }, [openSettingsModal]);
 
   useEffect(() => {

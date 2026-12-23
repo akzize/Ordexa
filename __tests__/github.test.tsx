@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceSettingsDialog } from '@/components/WorkspaceDialogs';
 import { apiProject, AppProviders, mockApi, ok, TWO_WORKSPACES } from './helpers';
@@ -12,33 +12,46 @@ vi.mock('next/navigation', () => ({
 const LIST = 'GET /api/workspaces/1/github';
 const LINK = 'PUT /api/workspaces/1/projects/10/repository';
 
-/** The account "acme", with the repository web linked to a project, api to another project, and docs to none. */
-const acme = (webProject: number | null) =>
-  ok([
-    {
-      id: 5,
-      account: 'acme',
-      url: 'https://github.com/organizations/acme/settings/installations/77',
-      suspended: false,
-      repositories: [
-        { id: 50, full_name: 'acme/web', project_id: webProject },
-        { id: 51, full_name: 'acme/api', project_id: 11 },
-        { id: 52, full_name: 'acme/docs', project_id: null },
-      ],
-    },
-  ]);
+/**
+ * The account "acme", with the repository web linked to a project, api to
+ * another project, and docs to none.
+ */
+const acme = (webProject: number | null, canConnect = false) => ({
+  status: 200,
+  body: {
+    data: [
+      {
+        id: 5,
+        account: 'acme',
+        url: 'https://github.com/organizations/acme/settings/installations/77',
+        suspended: false,
+        repositories: [
+          { id: 50, full_name: 'acme/web', project_id: webProject },
+          { id: 51, full_name: 'acme/api', project_id: 11 },
+          { id: 52, full_name: 'acme/docs', project_id: null },
+        ],
+      },
+    ],
+    meta: { can_connect: canConnect },
+  },
+});
 
 const BASE = {
   ...TWO_WORKSPACES,
   'GET /api/workspaces/1/projects': ok([apiProject(10, 1, 'Website', 'WEB'), apiProject(11, 1, 'App', 'APP')]),
 };
 
-const open = () =>
-  render(
+/** No account connected yet, on a server where owners can connect one. */
+const CONNECTABLE = { status: 200, body: { data: [], meta: { can_connect: true } } };
+
+const open = (path = '/') => {
+  window.history.replaceState(null, '', path);
+  return render(
     <AppProviders>
       <WorkspaceSettingsDialog open onClose={() => {}} />
     </AppProviders>
   );
+};
 
 async function choose(label: string, option: string) {
   fireEvent.keyDown(await screen.findByLabelText(label), { key: 'Enter' });
@@ -109,5 +122,48 @@ describe('GitHub repositories', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByLabelText('Repository of Website')).toHaveTextContent('acme/web');
+  });
+});
+
+describe('connecting GitHub', () => {
+  it('leaves for GitHub from the settings', async () => {
+    // jsdom can't leave the page, but it can follow a link within it.
+    const { sent } = mockApi({ ...BASE, [LIST]: CONNECTABLE, 'POST /api/github/workspaces/1': ok({ url: '#github' }) });
+    open();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect GitHub' }));
+
+    await waitFor(() => expect(window.location.hash).toBe('#github'));
+    expect(sent('POST /api/github/workspaces/1')).toHaveLength(1);
+  });
+
+  it('says once how connecting went', async () => {
+    mockApi({ ...BASE, [LIST]: CONNECTABLE });
+    open('/?github=connected-to-another-workspace');
+
+    expect(
+      await screen.findByText('This GitHub account is already connected to another workspace.')
+    ).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+
+  it('offers another account once one is connected', async () => {
+    mockApi({ ...BASE, [LIST]: acme(10, true) });
+    open();
+
+    expect(await screen.findByRole('button', { name: 'Connect another GitHub account' })).toBeInTheDocument();
+  });
+
+  it('asks before disconnecting an account', async () => {
+    const { sent } = mockApi({ ...BASE, [LIST]: [acme(10), CONNECTABLE], 'DELETE /api/workspaces/1/github/5': { status: 204 } });
+    open();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect acme' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Disconnect acme?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
+
+    expect(await screen.findByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
+    expect(sent('DELETE /api/workspaces/1/github/5')).toHaveLength(1);
+    expect(screen.queryByLabelText('Repository of Website')).not.toBeInTheDocument();
   });
 });

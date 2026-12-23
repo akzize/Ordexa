@@ -154,6 +154,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace}/github/{githubInstallation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget a connected account. The app stays installed on GitHub, where only
+         *     the account's owner can remove it
+         */
+        delete: operations["workspaces.github.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/github/workspaces/{workspace}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting. The frontend sends the browser to the address. This is
+         *     a POST, so another website cannot start it for you
+         */
+        post: operations["github-connection.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/github/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GitHub sends the browser back here, after asking who the person is and
+         *     sometimes after they installed the app. This sends it on to the frontend
+         */
+        get: operations["github-connection.callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace}/github": {
         parameters: {
             query?: never;
@@ -161,7 +221,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The GitHub accounts connected to the workspace, with their repositories */
+        /**
+         * The GitHub accounts connected to the workspace, with their repositories,
+         *     and whether owners can connect another one
+         */
         get: operations["workspaces.github.index"];
         put?: never;
         post?: never;
@@ -1366,6 +1429,107 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "workspaces.github.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+                /** @description The github installation ID */
+                githubInstallation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "github-connection.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            url: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "github-connection.callback": {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                installation_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            302: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "workspaces.github.index": {
         parameters: {
             query?: never;
@@ -1395,6 +1559,9 @@ export interface operations {
                                 project_id: number | null;
                             }[];
                         }[];
+                        meta: {
+                            can_connect: boolean;
+                        };
                     };
                 };
             };

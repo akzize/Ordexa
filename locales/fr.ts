@@ -203,6 +203,8 @@ export const fr = {
     'Resend envoie les e-mails de réinitialisation du mot de passe, et voit donc votre adresse e-mail et ce message.',
   'GitHub and Google confirm who you are, when you sign in with them.':
     'GitHub et Google confirment votre identité quand vous vous connectez avec eux.',
+  'GitHub confirms which accounts you own, when you connect one to a workspace. Ordexa does not keep access to your GitHub account afterwards.':
+    'GitHub confirme quels comptes vous appartiennent quand vous en associez un à un espace de travail. Ordexa ne garde pas ensuite d’accès à votre compte GitHub.',
   'Ordexa has no ads and no tracking, and never sells or shares what it keeps.':
     'Ordexa n’affiche pas de publicité, ne vous suit pas, et ne vend ni ne partage jamais ce qu’il conserve.',
   'How long it is kept': 'Combien de temps',
@@ -316,6 +318,23 @@ export const fr = {
   '{account} is suspended on GitHub.': '{account} est suspendu sur GitHub.',
   'Choose the repositories of {account} on GitHub': 'Choisir les dépôts de {account} sur GitHub',
   "Couldn't load the GitHub repositories.": 'Impossible de charger les dépôts GitHub.',
+  'Connect GitHub': 'Associer GitHub',
+  'Connect another GitHub account': 'Associer un autre compte GitHub',
+  'Connect a GitHub account or organization, then link each project to one of its repositories.':
+    'Associez un compte ou une organisation GitHub, puis associez chaque projet à l’un de ses dépôts.',
+  'Disconnect {account}': 'Dissocier {account}',
+  'Disconnect {account}?': 'Dissocier {account} ?',
+  "Projects linked to its repositories will be unlinked. Ordexa stays installed on GitHub, where the account's owner can remove it.":
+    'Les projets associés à ses dépôts seront dissociés. Ordexa reste installé sur GitHub, où le propriétaire du compte peut le retirer.',
+  'GitHub is connected. Link each project to its repository below.':
+    'GitHub est associé. Associez ci-dessous chaque projet à son dépôt.',
+  'Something went wrong with GitHub. Try again.': 'Un problème est survenu avec GitHub. Réessayez.',
+  'An owner of the organization must approve Ordexa on GitHub first. Then connect it here again.':
+    'Un propriétaire de l’organisation doit d’abord approuver Ordexa sur GitHub. Associez-la ensuite ici à nouveau.',
+  'Only the owner of a GitHub account or organization can connect it.':
+    'Seul le propriétaire d’un compte ou d’une organisation GitHub peut l’associer.',
+  'This GitHub account is already connected to another workspace.':
+    'Ce compte GitHub est déjà associé à un autre espace de travail.',
 
   // Workspace settings
   'Workspace settings': 'Paramètres de l’espace de travail',

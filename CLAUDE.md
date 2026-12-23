@@ -52,8 +52,8 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 
 ### GitHub repositories
 
-- `components/GitHubRepositories.tsx`, in the settings, lets owners link each project to one repository. It is hidden until a GitHub account is connected to the workspace.
-- Connecting an account happens on the server, with `php artisan github:connect`, and not in the app: anyone can create a workspace and so be an owner, which must not give access to the team's private repositories.
+- `components/GitHubRepositories.tsx`, in the settings, lets owners connect GitHub accounts to the workspace and link each project to one repository. It is hidden when nothing is connected and the API can't connect accounts (`meta.can_connect`).
+- Connecting works like connecting a sign-in service: the app asks the API for GitHub's address, and the browser comes back through the API to `/?github=`, which `readGitHubResult` (`lib/github-connection.ts`) turns into a message. Anyone can create a workspace and so be an owner, so the API connects only an installation on the person's own GitHub account, or on an organization they own, as GitHub confirms. An account stays with the first workspace that connects it; `php artisan github:connect` on the server moves it.
 - This uses a GitHub App, separate from the OAuth app for signing in. A webhook from GitHub only says that something changed. A queued job in the API then fetches the current list. See step 7 of `DEPLOYMENT.md`.
 
 ### Tasks
