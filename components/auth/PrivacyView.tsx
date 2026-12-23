@@ -83,6 +83,11 @@ export function PrivacyView() {
             </li>
             <li>{t('Resend sends the emails to reset a password, so it sees your email address and that message.')}</li>
             <li>{t('GitHub and Google confirm who you are, when you sign in with them.')}</li>
+            <li>
+              {t(
+                'GitHub confirms which accounts you own, when you connect one to a workspace. Ordexa does not keep access to your GitHub account afterwards.'
+              )}
+            </li>
           </ul>
           <p>{t('Ordexa has no ads and no tracking, and never sells or shares what it keeps.')}</p>
         </Section>

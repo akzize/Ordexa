@@ -231,13 +231,18 @@ On GitHub, open Settings → Developer settings → GitHub Apps → New GitHub A
 
 - **GitHub App name:** for example `Ordexa` and your team's name. It must be unique on all of GitHub.
 - **Homepage URL:** `https://app.yourdomain.com`
+- **Callback URL:** `https://api.yourdomain.com/api/github/callback`
+- **Request user authorization (OAuth) during installation:** on. GitHub then tells Ordexa who installed the app, and sends them back to Ordexa.
 - **Webhook:** active, with the URL `https://api.yourdomain.com/api/github/webhook`.
 - **Webhook secret:** a long random text. `openssl rand -hex 32` makes one.
-- **Repository permissions:** Pull requests, read-only. GitHub adds Metadata by itself. Leave everything else at "No access".
+- **Repository permissions:** Pull requests, read-only. GitHub adds Metadata by itself.
+- **Organization permissions:** Members, read-only. Ordexa uses it to check that whoever connects an organization owns it. Leave everything else at "No access".
 - **Subscribe to events:** Repository.
-- **Where can this app be installed?** "Any account", if some repositories are in an organization. With "Only on this account", it works only for the account that owns the app. Strangers who install it are ignored.
+- **Where can this app be installed?** "Any account", so that other people's accounts and organizations can use it. With "Only on this account", it works only for the account that owns the app.
 
-After creating it, note the **App ID**, and choose "Generate a private key". GitHub downloads a `.pem` file.
+After creating it, note the **App ID** and the **Client ID**. Under Credentials, generate a **client secret**, and a **private key**: GitHub downloads a `.pem` file.
+
+An app created before owners could connect accounts themselves needs the Callback URL, the OAuth option and the Members permission added. GitHub then asks every account that installed the app to accept the new permission.
 
 ### Add it to the API
 
@@ -246,7 +251,11 @@ Upload the `.pem` file to `~/ordexa-api/storage/app/private/` with the name `git
 ```ini
 GITHUB_APP_ID=
 GITHUB_APP_WEBHOOK_SECRET=''
+GITHUB_APP_CLIENT_ID=
+GITHUB_APP_CLIENT_SECRET=''
 ```
+
+Without the client id and secret, owners don't see the Connect GitHub button, and accounts can only be connected with `php artisan github:connect`.
 
 Then:
 
@@ -269,11 +278,15 @@ With a slower schedule, updates arrive later, but nothing is lost. An update tha
 
 ### Connect an account
 
-1. On the app's page on GitHub, choose Install App, then the account and the repositories that Ordexa may see.
-2. On the server, run `php artisan github:connect`, and choose the account and the workspace that may use its repositories. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
-3. In Ordexa, an owner of that workspace opens Settings → GitHub repositories, and chooses one for each project.
+1. In Ordexa, an owner of the workspace opens Settings → GitHub repositories and chooses **Connect GitHub**.
+2. GitHub asks them to authorize the app. If it isn't installed on one of their accounts yet, GitHub then shows where to install it, and which repositories Ordexa may see.
+3. Back in Ordexa, they choose a repository for each project.
 
-Repeat this for every account or organization. Repositories that you add or rename on GitHub later appear by themselves. If one doesn't, run `php artisan github:connect` again: that fetches the whole list.
+Only someone who owns the GitHub account, or is an owner of the organization, can connect it. An organization member can ask for the app on GitHub, and connect it once an owner has approved it there. An account stays with the first workspace that connects it.
+
+To move an account to another workspace, run `php artisan github:connect` on the server, and choose the account and the workspace. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
+
+Repositories that are added or renamed on GitHub later appear by themselves, through the cron job above. If one doesn't, choose Connect GitHub again, or run `php artisan github:connect`: both fetch the whole list.
 
 ## 8. Check that it works
 
@@ -371,7 +384,9 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 | Vercel can't generate a certificate, "NXDOMAIN" | The DNS record for `app` doesn't exist yet, or is too new |
 | The app calls `localhost:8000` | `NEXT_PUBLIC_API_URL` was missing during the build. Add it and deploy again |
 | No reset email | Look in Resend's log first, then in the API's log |
-| No "GitHub repositories" in the settings | No account is connected to this workspace (`php artisan github:connect`), or you are not an owner of it |
+| No "GitHub repositories" in the settings | You are not an owner of the workspace, or `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET` are missing from `.env`, or `optimize` was not run after adding them |
+| "Only the owner of a GitHub account or organization can connect it" for your own organization | The app lacks the Members permission (step 7), or that permission is waiting to be accepted on GitHub, under the organization's Settings → GitHub Apps |
+| GitHub stays on its own page after installing | "Request user authorization (OAuth) during installation" is off in the app's settings |
 | New repositories don't appear | On GitHub, the app's page → Advanced → Recent Deliveries shows what GitHub sent. **401:** the webhook secret differs. **404:** the app's settings or key file are missing, or `optimize` was not run. **202:** the cron job isn't running, or look at `php artisan queue:failed` |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
 | No GitHub or Google button | Its two keys are missing from `.env`, or `optimize` was not run after adding them |
