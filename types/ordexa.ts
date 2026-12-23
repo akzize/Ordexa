@@ -114,20 +114,29 @@ export interface DocBlock {
   embeddedTaskKey?: string;
 }
 
+export type DocKind = Api['DocKind'];
+
+/** A documentation page or a journal entry, shared with the whole workspace. */
 export interface DocPage {
   id: string;
   workspaceId: string;
-  projectId: string;
+  kind: DocKind;
   title: string;
-  subtitle: string;
   badgeText: string;
   linkedInfo: string;
-  icon: 'article' | 'terminal' | 'route' | 'container' | 'database' | 'book';
-  authorId: string;
-  updatedAtLabel: string;
-  blocks: DocBlock[];
-  docKind?: 'doc' | 'journal';
+  /** Null when the account was deleted. */
+  authorId: string | null;
+  updatedById: string | null;
+  /** When it was last saved, as an ISO time. */
+  updatedAt: string;
+  /** Sent back with every change, so the API can refuse one made from an older version. */
+  version: number;
+  /** Null until the page is opened: the list comes without them. */
+  blocks: DocBlock[] | null;
 }
+
+/** The changes a person can make to a doc. */
+export type DocPatch = Partial<Pick<DocPage, 'title' | 'badgeText' | 'linkedInfo'>> & { blocks?: DocBlock[] };
 
 export interface TimeEntry {
   id: string;

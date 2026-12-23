@@ -112,7 +112,6 @@ describe('items still kept in the browser', () => {
     await act(() => now().ws.switchWorkspace('2'));
     expect(now().app.calendarEvents).toEqual([]);
     expect(now().app.activities).toEqual([]);
-    expect(now().app.activeDoc).toBeNull();
   });
 
   it('keep the tasks from before they moved to the API', async () => {

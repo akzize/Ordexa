@@ -4,9 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   ActivityItem,
   CalendarEvent,
-  DocBlock,
-  DocBlockType,
-  DocPage,
   InterfaceDensity,
   NotificationItem,
   TaskKind,
@@ -18,8 +15,6 @@ import { useWorkspaces } from '@/context/WorkspaceContext';
 import { getT } from '@/lib/i18n';
 
 interface PersistedState {
-  docs: DocPage[];
-  activeDocId: string;
   timeEntries: TimeEntry[];
   calendarEvents: CalendarEvent[];
   notifications: NotificationItem[];
@@ -31,12 +26,10 @@ interface PersistedState {
 }
 
 // Version 1 held the sample workspaces. Nothing reads it any more.
-// Version 2 can still hold a `tasks` list from before tasks moved to the API. It is kept, but not used.
+// Version 2 can still hold `tasks` and `docs` lists from before they moved to the API. They are kept, but not used.
 const STORAGE_KEY = 'ordexa-app-state-v2';
 
 const DEFAULT_STATE: PersistedState = {
-  docs: [],
-  activeDocId: '',
   timeEntries: [],
   calendarEvents: [],
   notifications: [],
@@ -55,19 +48,6 @@ interface OrdexaContextValue {
   setDensity: (d: InterfaceDensity) => void;
   sidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
-
-  workspaceDocs: DocPage[];
-  activeDoc: DocPage | null;
-  setActiveDocId: (id: string) => void;
-  createDocPage: (title?: string, kind?: 'doc' | 'journal') => DocPage;
-  updateDocTitle: (docId: string, title: string) => void;
-  updateDocMeta: (docId: string, patch: Partial<Pick<DocPage, 'subtitle' | 'badgeText' | 'linkedInfo'>>) => void;
-  updateDocBlocks: (docId: string, blocks: DocBlock[]) => void;
-  updateDocBlock: (docId: string, blockId: string, patch: Partial<DocBlock>) => void;
-  addDocBlock: (docId: string, type: DocBlockType, afterBlockId?: string) => void;
-  deleteDocBlock: (docId: string, blockId: string) => void;
-  toggleDocChecklistItem: (docId: string, blockId: string, itemId: string) => void;
-  addDocChecklistItem: (docId: string, blockId: string, text: string) => void;
 
   timeEntries: TimeEntry[];
   timerSeconds: number;
@@ -258,11 +238,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed((prev) => !prev);
   }, []);
 
-  const workspaceDocs = useMemo(
-    () => state.docs.filter((d) => d.workspaceId === workspaceId),
-    [state.docs, workspaceId]
-  );
-
   const timeEntries = useMemo(
     () => state.timeEntries.filter((e) => e.workspaceId === workspaceId),
     [state.timeEntries, workspaceId]
@@ -283,11 +258,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     [state.activities, workspaceId]
   );
 
-  const activeDoc = useMemo(
-    () => workspaceDocs.find((d) => d.id === state.activeDocId) || workspaceDocs[0] || null,
-    [workspaceDocs, state.activeDocId]
-  );
-
   const addActivity = useCallback<OrdexaContextValue['addActivity']>(
     (activity) => {
       const newActivity: ActivityItem = {
@@ -302,221 +272,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     },
     [workspaceId, userId]
   );
-
-  const setActiveDocId = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, activeDocId: id }));
-  }, []);
-
-  const createDocPage = useCallback(
-    (title?: string, kind: 'doc' | 'journal' = 'doc') => {
-      const t = getT();
-      const today = new Date();
-      const isJournal = kind === 'journal';
-      const pageTitle =
-        title?.trim() ||
-        (isJournal
-          ? t('Dev Journal · {date}', { date: t.date(today, { month: 'short', day: 'numeric' }) })
-          : t('Untitled RFC {number}', { number: workspaceDocs.length + 1 }));
-      const newDoc: DocPage = {
-        id: `doc-${Date.now()}`,
-        workspaceId: workspaceId,
-        projectId: projects[0]?.id ?? '',
-        docKind: kind,
-        title: pageTitle,
-        subtitle: isJournal ? t('Engineering log · Live notes') : t('Draft document'),
-        badgeText: isJournal
-          ? t('Dev Journal · {date}', { date: t.date(today, { month: 'short', year: 'numeric' }) })
-          : t('Draft Note · Live'),
-        linkedInfo: projects[0]?.name ?? '',
-        icon: isJournal ? 'book' : 'article',
-        authorId: userId,
-        updatedAtLabel: 'Edited just now',
-        blocks: [
-          {
-            id: `blk-${Date.now()}-1`,
-            type: 'heading2',
-            content: isJournal ? t('Today’s Engineering Notes') : t('1. Context & Problem Statement'),
-          },
-          {
-            id: `blk-${Date.now()}-2`,
-            type: 'paragraph',
-            content: '',
-          },
-        ],
-      };
-      setState((prev) => ({
-        ...prev,
-        docs: [newDoc, ...prev.docs],
-        activeDocId: newDoc.id,
-      }));
-      showToast(t(isJournal ? 'Created journal entry “{title}”' : 'Created page “{title}”', { title: pageTitle }));
-      return newDoc;
-    },
-    [workspaceDocs.length, workspaceId, projects, userId, showToast]
-  );
-
-  const updateDocTitle = useCallback((docId: string, title: string) => {
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) =>
-        d.id === docId ? { ...d, title, updatedAtLabel: 'Edited just now' } : d
-      ),
-    }));
-  }, []);
-
-  const updateDocMeta = useCallback(
-    (docId: string, patch: Partial<Pick<DocPage, 'subtitle' | 'badgeText' | 'linkedInfo'>>) => {
-      setState((prev) => ({
-        ...prev,
-        docs: prev.docs.map((d) =>
-          d.id === docId ? { ...d, ...patch, updatedAtLabel: 'Edited just now' } : d
-        ),
-      }));
-    },
-    []
-  );
-
-  const updateDocBlocks = useCallback((docId: string, blocks: DocBlock[]) => {
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) =>
-        d.id === docId ? { ...d, blocks, updatedAtLabel: 'Edited just now' } : d
-      ),
-    }));
-  }, []);
-
-  const updateDocBlock = useCallback((docId: string, blockId: string, patch: Partial<DocBlock>) => {
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) => {
-        if (d.id !== docId) return d;
-        return {
-          ...d,
-          updatedAtLabel: 'Edited just now',
-          blocks: d.blocks.map((b) => (b.id === blockId ? { ...b, ...patch } : b)),
-        };
-      }),
-    }));
-  }, []);
-
-  const addDocBlock = useCallback(
-    (docId: string, type: DocBlockType, afterBlockId?: string) => {
-      const newBlock: DocBlock = {
-        id: `blk-${Date.now()}`,
-        type,
-        content:
-          type === 'heading1'
-            ? 'New Section Title'
-            : type === 'heading2'
-            ? 'New Subsection'
-            : type === 'callout'
-            ? 'Highlight key architecture decisions or deployment notes here.'
-            : type === 'code'
-            ? `export function handler() {\n  return { ok: true };\n}`
-            : type === 'task-embed'
-            ? 'Linked task:'
-            : 'Start typing paragraph text...',
-        calloutTitle: type === 'callout' ? 'Engineering note' : undefined,
-        language: type === 'code' ? 'typescript' : undefined,
-        checklistItems:
-          type === 'checklist'
-            ? [
-                { id: `chk-${Date.now()}-1`, text: 'Review implementation checklist', checked: false },
-                { id: `chk-${Date.now()}-2`, text: 'Verify test coverage before merge', checked: false },
-              ]
-            : undefined,
-      };
-      setState((prev) => ({
-        ...prev,
-        docs: prev.docs.map((d) => {
-          if (d.id !== docId) return d;
-          if (!afterBlockId) {
-            return { ...d, updatedAtLabel: 'Edited just now', blocks: [...d.blocks, newBlock] };
-          }
-          const idx = d.blocks.findIndex((b) => b.id === afterBlockId);
-          const nextBlocks = [...d.blocks];
-          nextBlocks.splice(idx >= 0 ? idx + 1 : nextBlocks.length, 0, newBlock);
-          return { ...d, updatedAtLabel: 'Edited just now', blocks: nextBlocks };
-        }),
-      }));
-      const names: Record<DocBlockType, string> = {
-        heading1: 'Heading 1',
-        heading2: 'Heading 2',
-        paragraph: 'Paragraph',
-        bullet: 'Bulleted List',
-        checklist: 'Checklist',
-        callout: 'Callout',
-        quote: 'Quote',
-        code: 'Code Block',
-        divider: 'Divider',
-        'task-embed': 'Embedded Task',
-      };
-      // eslint-disable-next-line no-restricted-syntax -- nothing calls this function at the moment
-      showToast(`Inserted ${names[type]}`);
-    },
-    [showToast]
-  );
-
-  const deleteDocBlock = useCallback((docId: string, blockId: string) => {
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) => {
-        if (d.id !== docId) return d;
-        return {
-          ...d,
-          updatedAtLabel: 'Edited just now',
-          blocks: d.blocks.filter((b) => b.id !== blockId),
-        };
-      }),
-    }));
-  }, []);
-
-  const toggleDocChecklistItem = useCallback((docId: string, blockId: string, itemId: string) => {
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) => {
-        if (d.id !== docId) return d;
-        return {
-          ...d,
-          updatedAtLabel: 'Edited just now',
-          blocks: d.blocks.map((b) => {
-            if (b.id !== blockId || !b.checklistItems) return b;
-            return {
-              ...b,
-              checklistItems: b.checklistItems.map((item) =>
-                item.id === itemId ? { ...item, checked: !item.checked } : item
-              ),
-            };
-          }),
-        };
-      }),
-    }));
-  }, []);
-
-  const addDocChecklistItem = useCallback((docId: string, blockId: string, text: string) => {
-    const clean = text.trim();
-    if (!clean) return;
-    setState((prev) => ({
-      ...prev,
-      docs: prev.docs.map((d) => {
-        if (d.id !== docId) return d;
-        return {
-          ...d,
-          updatedAtLabel: 'Edited just now',
-          blocks: d.blocks.map((b) => {
-            if (b.id !== blockId) return b;
-            return {
-              ...b,
-              checklistItems: [
-                ...(b.checklistItems || []),
-                { id: `chk-${Date.now()}`, text: clean, checked: false },
-              ],
-            };
-          }),
-        };
-      }),
-    }));
-  }, []);
 
   const toggleTimer = useCallback(() => {
     setState((prev) => {
@@ -601,18 +356,6 @@ export function OrdexaProvider({ children }: { children: React.ReactNode }) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaceDocs,
-    activeDoc,
-    setActiveDocId,
-    createDocPage,
-    updateDocTitle,
-    updateDocMeta,
-    updateDocBlocks,
-    updateDocBlock,
-    addDocBlock,
-    deleteDocBlock,
-    toggleDocChecklistItem,
-    addDocChecklistItem,
     timeEntries,
     timerSeconds: state.timerSeconds,
     timerRunning: state.timerRunning,

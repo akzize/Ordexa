@@ -120,6 +120,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workspaces/{workspace}/docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The docs and journal entries, most recently changed first, without their content */
+        get: operations["workspaces.docs.index"];
+        put?: never;
+        post: operations["workspaces.docs.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspace}/docs/{doc}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspaces.docs.show"];
+        /** Answers 409 when someone else saved the page after the version sent */
+        put: operations["workspaces.docs.update"];
+        post?: never;
+        delete: operations["workspaces.docs.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspace}/github": {
         parameters: {
             query?: never;
@@ -562,6 +596,29 @@ export interface components {
          * @enum {string}
          */
         DocBlockType: "heading1" | "heading2" | "paragraph" | "bullet" | "checklist" | "callout" | "quote" | "code" | "divider" | "task-embed";
+        /**
+         * DocKind
+         * @enum {string}
+         */
+        DocKind: "doc" | "journal";
+        /** DocResource */
+        DocResource: {
+            id: number;
+            workspace_id: number;
+            kind: components["schemas"]["DocKind"];
+            title: string;
+            badge: string | null;
+            linked_info: string | null;
+            /** @description Not loaded in lists, where it would make the response very large. */
+            content?: unknown[] | null;
+            /** @description Send it back with the next change, so the API can tell whether someone else saved in between. */
+            version: number;
+            /** @description Null when the account was deleted. */
+            created_by: number | null;
+            updated_by: number | null;
+            created_at: string;
+            updated_at: string;
+        };
         /** InvitationResource */
         InvitationResource: {
             id: number;
@@ -619,6 +676,27 @@ export interface components {
          * @enum {string}
          */
         SocialProvider: "github" | "google";
+        /** StoreDocRequest */
+        StoreDocRequest: {
+            kind: components["schemas"]["DocKind"];
+            /** @description May be empty while someone is still choosing it. */
+            title?: string | null;
+            badge?: string | null;
+            linked_info?: string | null;
+            content?: {
+                id: string;
+                type: components["schemas"]["DocBlockType"];
+                content: string;
+                calloutTitle?: string;
+                language?: string;
+                embeddedTaskKey?: string;
+                checklistItems?: {
+                    id: string;
+                    text: string;
+                    checked: boolean;
+                }[];
+            }[] | null;
+        };
         /** StoreProjectRequest */
         StoreProjectRequest: {
             name: string;
@@ -638,7 +716,6 @@ export interface components {
             assignee_id?: number | null;
             /** Format: date */
             due_date?: string | null;
-            /** @description Keys match the DocBlock type in the frontend. Anything else is dropped. */
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
@@ -715,6 +792,30 @@ export interface components {
          * @enum {string}
          */
         Tone: "primary" | "sky" | "mint" | "amber";
+        /**
+         * UpdateDocRequest
+         * @description The kind of a page stays the one it was created with.
+         */
+        UpdateDocRequest: {
+            /** @description The version the changes were made from, as the API last sent it. */
+            version: number;
+            title?: string | null;
+            badge?: string | null;
+            linked_info?: string | null;
+            content?: {
+                id: string;
+                type: components["schemas"]["DocBlockType"];
+                content: string;
+                calloutTitle?: string;
+                language?: string;
+                embeddedTaskKey?: string;
+                checklistItems?: {
+                    id: string;
+                    text: string;
+                    checked: boolean;
+                }[];
+            }[] | null;
+        };
         /** UpdateProjectRequest */
         UpdateProjectRequest: {
             name?: string;
@@ -743,7 +844,6 @@ export interface components {
             assignee_id?: number | null;
             /** Format: date */
             due_date?: string | null;
-            /** @description Keys match the DocBlock type in the frontend. Anything else is dropped. */
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
@@ -1112,6 +1212,158 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "workspaces.docs.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `DocResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DocResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspaces.docs.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDocRequest"];
+            };
+        };
+        responses: {
+            /** @description `DocResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DocResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspaces.docs.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DocResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DocResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspaces.docs.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocRequest"];
+            };
+        };
+        responses: {
+            /** @description `DocResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DocResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspaces.docs.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: number;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "workspaces.github.index": {

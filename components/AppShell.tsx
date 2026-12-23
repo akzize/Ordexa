@@ -33,6 +33,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { useDocs } from '@/context/DocContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
@@ -41,6 +42,7 @@ import { Avatar } from '@/components/Avatar';
 import { SidebarTooltip, TooltipProvider } from '@/components/ui/tooltip';
 import { CommandPalette } from '@/components/CommandPalette';
 import { MobileNavigation } from '@/components/MobileNavigation';
+import { isJournal } from '@/lib/docs';
 import { useT, type Message } from '@/lib/i18n';
 import { currentSocialResult } from '@/lib/social-auth';
 import { projectTasksHref } from '@/lib/tasks';
@@ -77,10 +79,6 @@ export function AppShell({ children }: AppShellProps) {
     setDensity,
     sidebarCollapsed,
     toggleSidebarCollapsed,
-    workspaceDocs,
-    activeDoc,
-    setActiveDocId,
-    createDocPage,
     notifications,
     unreadCount,
     markAllNotificationsRead,
@@ -97,6 +95,7 @@ export function AppShell({ children }: AppShellProps) {
     toastMessage,
     showToast,
   } = useOrdexa();
+  const { docs, activeDoc, setActiveDocId, createDocPage } = useDocs();
   const { workspaces, activeWorkspace, projects, switchWorkspace } = useWorkspaces();
   const { tasks } = useTasks();
 
@@ -150,8 +149,7 @@ export function AppShell({ children }: AppShellProps) {
   const isTaskDetailRoute = pathname.startsWith('/tasks/');
   const activeTaskRouteKey = isTaskDetailRoute ? decodeURIComponent(pathname.replace('/tasks/', '')).toUpperCase() : null;
   const pageBreadcrumb = isTaskDetailRoute ? activeTaskRouteKey || t('Task') : t(ROUTE_TITLES[pathname] ?? 'Workspace');
-  const isJournalDocActive =
-    pathname === '/docs' && (activeDoc?.docKind === 'journal' || activeDoc?.icon === 'book');
+  const isJournalDocActive = pathname === '/docs' && activeDoc !== null && isJournal(activeDoc);
 
   const handleSwitchWorkspace = async (id: string) => {
     setWsDropdownOpen(false);
@@ -171,13 +169,13 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   const openJournal = () => {
-    const journal = workspaceDocs.find((doc) => doc.docKind === 'journal' || doc.icon === 'book');
+    const journal = docs.find(isJournal);
     if (journal) setActiveDocId(journal.id);
   };
 
   const openDocumentation = () => {
-    if (activeDoc && activeDoc.docKind !== 'journal' && activeDoc.icon !== 'book') return;
-    const doc = workspaceDocs.find((item) => item.docKind !== 'journal' && item.icon !== 'book');
+    if (activeDoc && !isJournal(activeDoc)) return;
+    const doc = docs.find((item) => !isJournal(item));
     if (doc) setActiveDocId(doc.id);
   };
 
@@ -185,7 +183,7 @@ export function AppShell({ children }: AppShellProps) {
     if (pathname === '/tasks' || isTaskDetailRoute) {
       openCreateTaskModal('task');
     } else if (pathname === '/docs') {
-      createDocPage(undefined, isJournalDocActive ? 'journal' : 'doc');
+      void createDocPage(undefined, isJournalDocActive ? 'journal' : 'doc');
     } else {
       openCreateProjectModal();
     }
