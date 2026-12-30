@@ -55,12 +55,13 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 - `components/GitHubRepositories.tsx`, in the settings, lets owners connect GitHub accounts to the workspace and link each project to one repository. It is hidden when nothing is connected and the API can't connect accounts (`meta.can_connect`).
 - Connecting works like connecting a sign-in service: the app asks the API for GitHub's address, and the browser comes back through the API to `/?github=`, which `readGitHubResult` (`lib/github-connection.ts`) turns into a message. Anyone can create a workspace and so be an owner, so the API connects only an installation on the person's own GitHub account, or on an organization they own, as GitHub confirms. An account stays with the first workspace that connects it; `php artisan github:connect` on the server moves it.
 - This uses a GitHub App, separate from the OAuth app for signing in. A webhook from GitHub only says that something changed. A queued job in the API then fetches the current list. See step 7 of `DEPLOYMENT.md`.
+- A pull request whose branch name, title or commits mention a task's key shows on that task (`PullRequestsRow` in `components/TaskParts.tsx`). Its repository must be linked to a project; the task can be in any project of the workspace. The API finds the keys (`SyncPullRequests` in `Ordexa-backend`), and sends the pull requests only with an opened task, in `details`.
 
 ### Tasks
 
 - `useTasks()` (`context/TaskContext.tsx`) holds the active workspace's tasks and every change to them. `lib/tasks.ts` converts them from and to the API, and has the helpers for due dates and labels.
 - Tasks are addressed by key (`WEB-12`), as in the API. Two workspaces can hold the same key.
-- The list comes without `details` (the page blocks, subtasks and comments). A view that opens a task calls `useOpenTask(key)`, which loads them. Don't show the block editor while `details` is null: what it saved would replace the real content.
+- The list comes without `details` (the page blocks, subtasks, comments and pull requests). A view that opens a task calls `useOpenTask(key)`, which loads them. Don't show the block editor while `details` is null: what it saved would replace the real content.
 - `updateTask(key, patch)` shows the change at once. Changes wait in a draft on top of the saved task until the API confirms them. Text (`TEXT_FIELDS`) is saved after a pause in typing, and is kept and sent again when saving fails. Choices such as status (`CHOICE_FIELDS`) are undone with a toast. `<TaskSaveStatus>` shows which of these is happening.
 - Requests about one task run one at a time (`enqueue`), so an old answer can't replace a newer one. New requests about a task should do the same.
 - `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
@@ -135,6 +136,6 @@ The app is in English and French. `lib/i18n.ts` holds the language and the funct
 
 ## Placeholder features
 
-- Projects can be linked to a GitHub repository, but nothing uses the link yet. The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
+- The time tracking page (`/time`) works but nothing links to it: it is hidden until after version 1.
 - Changing or deleting a workspace or project, renaming or deleting a subtask, and placing a card between two others on the board exist in the API but have no screen yet.
 - `@google/genai`, `@hookform/resolvers` and `firebase-tools` are installed but unused, as is `GEMINI_API_KEY`. They are left over from the Google AI Studio template, as is the `DISABLE_HMR` block in `next.config.ts`, which is marked "do not modify".

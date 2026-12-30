@@ -26,6 +26,7 @@ import {
   CommentRow,
   DeleteTaskButton,
   PropertyRow,
+  PullRequestsRow,
   SubtaskRow,
   TaskDetailsPlaceholder,
   TaskSaveStatus,
@@ -239,10 +240,11 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
               ]}
             />
           </PropertyRow>
-          <div className="sm:col-span-2">
+          <div className="flex flex-col gap-0.5 sm:col-span-2">
             <PropertyRow icon={Tag} label={t('Tags')}>
               <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
             </PropertyRow>
+            <PullRequestsRow pullRequests={details?.pullRequests} />
           </div>
         </section>
 

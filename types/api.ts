@@ -682,6 +682,15 @@ export interface components {
             created_at: string;
             updated_at: string;
         };
+        /** GitHubPullRequestResource */
+        GitHubPullRequestResource: {
+            id: number;
+            repository: string;
+            number: number;
+            title: string;
+            state: components["schemas"]["PullRequestState"];
+            url: string;
+        };
         /** InvitationResource */
         InvitationResource: {
             id: number;
@@ -728,6 +737,11 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /**
+         * PullRequestState
+         * @enum {string}
+         */
+        PullRequestState: "draft" | "open" | "merged" | "closed";
         /** SendPasswordResetLinkRequest */
         SendPasswordResetLinkRequest: {
             /** Format: email */
@@ -852,6 +866,7 @@ export interface components {
             comments_count?: number;
             subtasks?: components["schemas"]["SubtaskResource"][];
             comments?: components["schemas"]["CommentResource"][];
+            pull_requests?: components["schemas"]["GitHubPullRequestResource"][];
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -1639,6 +1654,15 @@ export interface operations {
                     installation?: {
                         /** @default 0 */
                         id?: number;
+                    };
+                    action?: string;
+                    repository?: {
+                        /** @default 0 */
+                        id?: number;
+                    };
+                    pull_request?: {
+                        /** @default 0 */
+                        number?: number;
                     };
                 };
             };

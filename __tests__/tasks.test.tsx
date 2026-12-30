@@ -721,6 +721,38 @@ describe('task filters', () => {
   });
 });
 
+describe('pull requests of a task', () => {
+  const pullRequest = (id: number, state: string) => ({
+    id,
+    repository: 'acme/web',
+    number: id * 10,
+    title: `Change ${id}`,
+    state,
+    url: `https://github.com/acme/web/pull/${id * 10}`,
+  });
+
+  it('shows each one with its state and a link to GitHub', async () => {
+    await open(
+      { ...ONE_TASK, [TASK]: withDetails({ pull_requests: [pullRequest(2, 'open'), pullRequest(1, 'merged')] }) },
+      <TaskPageView taskKey="WEB-1" />
+    );
+    const links = (await screen.findAllByRole('link', { name: /acme\/web/ })).map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['Change 2Ready for review · acme/web #20', 'https://github.com/acme/web/pull/20'],
+      ['Change 1Merged · acme/web #10', 'https://github.com/acme/web/pull/10'],
+    ]);
+  });
+
+  it('leaves the property out when there are none, also with an API that does not send them', async () => {
+    await open(ONE_TASK, <TaskPageView taskKey="WEB-1" />);
+    await screen.findByText('No subtasks yet.');
+    expect(screen.queryByText('Pull requests')).not.toBeInTheDocument();
+  });
+});
+
 describe('sorting the list', () => {
   it('sorts by the column that is clicked, and the other way on a second click', async () => {
     await open(

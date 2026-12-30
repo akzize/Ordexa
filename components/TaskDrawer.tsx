@@ -6,6 +6,7 @@ import {
   CommentRow,
   DeleteTaskButton,
   PropertyRow,
+  PullRequestsRow,
   SubtaskRow,
   TaskDetailsPlaceholder,
   TaskSaveStatus,
@@ -134,6 +135,7 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
           <PropertyRow icon={Tag} label={t('Tags')}>
             <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
           </PropertyRow>
+          <PullRequestsRow pullRequests={details?.pullRequests} />
         </div>
 
         <Textarea

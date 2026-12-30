@@ -42,12 +42,24 @@ export interface TaskComment {
   createdAt: string;
 }
 
+/** A pull request on GitHub that mentions the task. */
+export interface PullRequest {
+  id: string;
+  /** With its account, such as acme/web. */
+  repository: string;
+  number: number;
+  title: string;
+  state: Api['PullRequestState'];
+  url: string;
+}
+
 /** The parts of a task that are only loaded when it is opened. */
 export interface TaskDetails {
   /** Null when nobody has written on the task page yet. */
   blocks: DocBlock[] | null;
   subtasks: Subtask[];
   comments: TaskComment[];
+  pullRequests: PullRequest[];
 }
 
 export interface TaskItem {

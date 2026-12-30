@@ -50,7 +50,7 @@ export function PrivacyView() {
             </li>
             <li>
               {t(
-                'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses.'
+                'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses, and the number, title and state of the pull requests that mention a task.'
               )}
             </li>
             <li>

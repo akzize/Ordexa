@@ -155,6 +155,11 @@ export function GitHubRepositories() {
               );
             })}
           </ul>
+          <p className="font-body text-body-sm text-muted-foreground">
+            {t(
+              "Put a task's key, such as WEB-12, in a branch name, commit or pull request title. The pull request then shows on the task."
+            )}
+          </p>
           <ul className="flex flex-col gap-1.5 font-body text-body-sm text-muted-foreground">
             {accounts.map((account) => (
               <li key={account.id} className="flex items-center gap-2.5">
