@@ -61,6 +61,7 @@ export interface TaskItem {
   status: TaskStatus;
   priority: TaskPriority;
   kind: TaskKind;
+  tags: string[];
   /** YYYY-MM-DD */
   dueDate: string | null;
   assigneeId: string | null;
@@ -69,7 +70,7 @@ export interface TaskItem {
 
 /** The changes a person can make to a task. */
 export type TaskPatch = Partial<
-  Pick<TaskItem, 'title' | 'description' | 'projectId' | 'status' | 'priority' | 'kind' | 'dueDate' | 'assigneeId'>
+  Pick<TaskItem, 'title' | 'description' | 'projectId' | 'status' | 'priority' | 'kind' | 'tags' | 'dueDate' | 'assigneeId'>
 > & { blocks?: DocBlock[] };
 
 export interface ProjectItem {
@@ -96,22 +97,16 @@ export interface WorkspaceItem {
   membersCount: number;
 }
 
-export type DocBlockType = Api['DocBlockType'];
-
-export interface DocChecklistItem {
-  id: string;
-  text: string;
-  checked: boolean;
-}
-
+/**
+ * A block of a page, in the format of the editor (BlockNote). Only the editor knows what `props` and `content` hold for
+ * each type. Read the text with `blockText`.
+ */
 export interface DocBlock {
   id: string;
-  type: DocBlockType;
-  content: string;
-  calloutTitle?: string;
-  checklistItems?: DocChecklistItem[];
-  language?: string;
-  embeddedTaskKey?: string;
+  type: Api['DocBlockType'];
+  props: Record<string, unknown>;
+  content?: unknown;
+  children: DocBlock[];
 }
 
 export type DocKind = Api['DocKind'];

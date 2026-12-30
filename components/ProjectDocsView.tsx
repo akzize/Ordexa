@@ -3,18 +3,17 @@
 import { Input } from '@/components/ui/input';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import { BookOpen, FileText, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useDocs } from '@/context/DocContext';
 import { useOrdexa } from '@/context/OrdexaContext';
-import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/FormDialog';
-import { NotionBlockEditor } from '@/components/NotionBlockEditor';
+import { BlockEditor } from '@/components/BlockEditor';
 import { Button } from '@/components/ui/button';
 import { StyledSelect } from '@/components/ui/select';
+import { allBlocks, blockText, headings } from '@/lib/blocks';
 import { isJournal } from '@/lib/docs';
 import { useT } from '@/lib/i18n';
 import { timeLabel } from '@/lib/tasks';
@@ -124,8 +123,7 @@ function CenteredNote({ children }: { children: React.ReactNode }) {
 
 export function ProjectDocsView() {
   const t = useT();
-  const router = useTransitionRouter();
-  const {
+    const {
     docs,
     listStatus,
     reloadList,
@@ -135,11 +133,9 @@ export function ProjectDocsView() {
     createDocPage,
     updateDoc,
   } = useDocs();
-  const { openTaskDrawer, showToast } = useOrdexa();
   const { memberName } = useWorkspaces();
-  const { tasks } = useTasks();
 
-  const [slashSignal, setSlashSignal] = useState(0);
+  const [insertSignal, setInsertSignal] = useState(0);
   // The page whose blocks could not be loaded.
   const [failedId, setFailedId] = useState<string | null>(null);
 
@@ -172,22 +168,13 @@ export function ProjectDocsView() {
 
   const wordStats = useMemo(() => {
     if (!activeDoc) return { words: 0, readMin: 1 };
-    const text = [
-      activeDoc.title,
-      ...(blocks ?? []).map((b) =>
-        [b.content, b.calloutTitle || '', ...(b.checklistItems?.map((i) => i.text) || [])].join(' ')
-      ),
-    ].join(' ');
+    const text = [activeDoc.title, ...allBlocks(blocks ?? []).map(blockText)].join(' ');
     const words = Math.max(1, text.trim().split(/\s+/).filter(Boolean).length);
     const readMin = Math.max(1, Math.ceil(words / 220));
     return { words, readMin };
   }, [activeDoc, blocks]);
 
-  const outlineHeadings = useMemo(
-    () =>
-      (blocks ?? []).filter((b) => (b.type === 'heading1' || b.type === 'heading2') && b.content.trim().length > 0),
-    [blocks]
-  );
+  const outlineHeadings = useMemo(() => headings(blocks ?? []), [blocks]);
 
   if (!activeDoc) {
     if (listStatus === 'loading') {
@@ -302,7 +289,7 @@ export function ProjectDocsView() {
         </div>
       </aside>
 
-      {/* Notion / BlockNote Editor Main Canvas */}
+      {/* The page */}
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 lg:px-8 py-6 pb-24 lg:pb-12 flex flex-col gap-5">
         {/* Mobile Page Switcher */}
         <div className="md:hidden flex items-center gap-2">
@@ -372,7 +359,7 @@ export function ProjectDocsView() {
 
           <button
             type="button"
-            onClick={() => setSlashSignal((s) => s + 1)}
+            onClick={() => setInsertSignal((s) => s + 1)}
             disabled={blocks === null}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors shrink-0 disabled:opacity-50"
           >
@@ -414,7 +401,7 @@ export function ProjectDocsView() {
           </div>
         </header>
 
-        {/* Full Notion-style Block Editor */}
+        {/* The editor, once the blocks are there */}
         {blocks === null ? (
           <div
             role="status"
@@ -435,14 +422,11 @@ export function ProjectDocsView() {
             )}
           </div>
         ) : (
-          <NotionBlockEditor
+          <BlockEditor
+            key={activeDoc.id}
             blocks={blocks}
             onChange={(nextBlocks) => updateDoc(activeDoc.id, { blocks: nextBlocks })}
-            tasks={tasks}
-            onOpenTaskDrawer={openTaskDrawer}
-            onNavigateTaskPage={(key) => router.push(`/tasks/${key}`)}
-            externalSlashSignal={slashSignal}
-            showToast={showToast}
+            insertSignal={insertSignal}
           />
         )}
       </main>
@@ -461,14 +445,14 @@ export function ProjectDocsView() {
             outlineHeadings.map((h, idx) => (
               <a
                 key={h.id}
-                href={`#heading-${h.id}`}
+                href={`#${h.id}`}
                 className={
                   idx === 0
                     ? 'font-label text-label-md text-light-primary dark:text-dark-primary truncate'
                     : 'font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface truncate'
                 }
               >
-                {h.content}
+                {h.text}
               </a>
             ))
           )}

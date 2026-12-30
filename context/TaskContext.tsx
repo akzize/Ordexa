@@ -27,7 +27,7 @@ const RETRY_DELAY = 10_000;
 /** Changed on every key press, so they are saved after a pause and kept when saving fails. */
 const TEXT_FIELDS = ['title', 'description', 'blocks'] as const;
 /** Undone when saving fails. */
-const CHOICE_FIELDS = ['projectId', 'status', 'priority', 'kind', 'dueDate', 'assigneeId'] as const;
+const CHOICE_FIELDS = ['projectId', 'status', 'priority', 'kind', 'tags', 'dueDate', 'assigneeId'] as const;
 
 /** Changes that the API has not confirmed yet, shown on top of the saved task. */
 interface Draft {
@@ -63,8 +63,10 @@ interface TaskContextValue {
     title: string;
     description: string;
     projectId: string;
+    status: TaskStatus;
     priority: TaskPriority;
     kind: TaskKind;
+    tags: string[];
     dueDate: string | null;
   }) => Promise<TaskItem>;
 }

@@ -241,7 +241,7 @@ describe('the task page', () => {
   it('loads the content, subtasks and comments', async () => {
     await open({ ...ONE_TASK, [TASK]: PAGE }, <TaskPageView taskKey="web-1" />);
 
-    expect(await screen.findByDisplayValue('Plan')).toBeInTheDocument();
+    expect(await screen.findByText('Plan')).toBeInTheDocument();
     expect(screen.getByText('Write copy')).toBeInTheDocument();
     expect(screen.getByText('Deleted account')).toBeInTheDocument();
   });
@@ -250,7 +250,7 @@ describe('the task page', () => {
     await open({ ...ONE_TASK, [TASK]: [{ status: 500 }, PAGE] }, <TaskPageView taskKey="WEB-1" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    expect(await screen.findByDisplayValue('Plan')).toBeInTheDocument();
+    expect(await screen.findByText('Plan')).toBeInTheDocument();
   });
 
   it('saves the blocks', async () => {
@@ -258,11 +258,15 @@ describe('the task page', () => {
       { ...ONE_TASK, [TASK]: PAGE, [PATCH]: ok(apiTask(1, 'WEB-1')) },
       <TaskPageView taskKey="WEB-1" />
     );
-    fireEvent.change(await screen.findByDisplayValue('Plan'), { target: { value: 'Plan B' } });
+    fireEvent.paste(await screen.findByText('Plan'), {
+      clipboardData: { types: ['text/plain'], getData: (type: string) => (type === 'text/plain' ? 'New ' : '') },
+    });
     await wait(1000);
 
-    expect(bodies(PATCH)).toEqual([{ content: [{ id: 'a', type: 'paragraph', content: 'Plan B' }] }]);
-    expect(screen.getByDisplayValue('Plan B')).toBeInTheDocument();
+    expect(bodies(PATCH)).toHaveLength(1);
+    expect(bodies(PATCH)[0].content).toMatchObject([
+      { id: 'a', type: 'paragraph', content: [{ type: 'text', text: expect.stringContaining('New') }] },
+    ]);
   });
 
   it('opens a task that a teammate created after the list was loaded', async () => {
@@ -536,6 +540,8 @@ describe('creating a task', () => {
     expect(bodies(POST)[1]).toEqual({
       title: 'New',
       description: '',
+      status: 'todo',
+      tags: [],
       project_id: 10,
       priority: 'Medium',
       kind: 'task',

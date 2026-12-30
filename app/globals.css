@@ -282,3 +282,68 @@ body.density-compact .density-row {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The block editor (BlockNote) in Ordexa's colours and fonts. Its menus are outside .ordexa-editor, but in a .bn-root.
+   The class is repeated to win from BlockNote's own rules for dark mode. */
+.bn-root.bn-root.bn-root {
+  --bn-text-color-primary: var(--foreground);
+  --bn-background-color-editor: transparent;
+  --bn-text-color-menu: var(--foreground);
+  --bn-background-color-menu: var(--surface);
+  --bn-text-color-tooltip: var(--foreground);
+  --bn-background-color-tooltip: var(--muted);
+  --bn-text-color-hovered: var(--foreground);
+  --bn-background-color-hovered: var(--muted);
+  --bn-text-color-selected: var(--primary-foreground);
+  --bn-background-color-selected: var(--primary);
+  --bn-text-color-muted: var(--muted-foreground);
+  --bn-border-color: var(--border);
+  --bn-focus-ring-color: var(--ring);
+  --bn-font-family-default: var(--font-body);
+}
+
+.ordexa-editor .bn-block-content[data-content-type='heading'] {
+  --level: 1.625rem;
+  font-family: var(--font-headline);
+}
+
+/* Smaller than the title of the page. */
+.ordexa-editor .bn-block-content[data-content-type='heading'][data-level='2'] {
+  --level: 1.375rem;
+}
+
+.ordexa-editor .bn-block-content[data-content-type='heading'][data-level='3'] {
+  --level: 1.125rem;
+}
+
+.ordexa-editor .bn-block-content[data-content-type='heading']:is([data-level='4'], [data-level='5'], [data-level='6']) {
+  --level: 1rem;
+}
+
+.ordexa-editor .bn-inline-content a {
+  color: var(--primary);
+}
+
+.ordexa-editor .bn-inline-content code {
+  border-radius: 0.25rem;
+  background-color: var(--muted);
+  padding: 0.125rem 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+.ordexa-editor input[type='checkbox'] {
+  accent-color: var(--primary);
+}
+
+/* Room for the block handles, which stand left of the text. */
+.ordexa-editor .bn-editor {
+  padding-inline: 0;
+}
+
+@media (hover: hover) and (width >= 48rem) {
+  .ordexa-editor .bn-editor {
+    margin-inline-start: -3.375rem;
+    padding-inline-start: 3.375rem;
+  }
+}

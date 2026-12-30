@@ -74,7 +74,7 @@ describe('docs on the server', () => {
     const sidebar = await screen.findByRole('complementary', { name: 'Documentation and journal pages' });
     expect(await within(sidebar).findByRole('button', { name: 'Monday notes' })).toBeInTheDocument();
     expect(await screen.findByDisplayValue('Release plan')).toBeInTheDocument();
-    expect(await screen.findByDisplayValue('Hello')).toBeInTheDocument();
+    expect(await screen.findByText('Hello')).toBeInTheDocument();
     expect(sent(DOC)).toHaveLength(1);
   });
 
@@ -102,7 +102,7 @@ describe('docs on the server', () => {
       ...ONE_DOC,
       [PATCH]: [ok(withBlocks(5, { title: 'Launch plan', version: 2 })), ok(withBlocks(5, { title: 'Launch plan v2', version: 3 }))],
     });
-    await screen.findByDisplayValue('Hello');
+    await screen.findByText('Hello');
 
     await type('Document title', 'Launch plan');
     expect(screen.getByText('Saving…')).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe('docs on the server', () => {
         ok(withBlocks(5, { title: 'My title', version: 3 })),
       ],
     });
-    await screen.findByDisplayValue('Hello');
+    await screen.findByText('Hello');
 
     await type('Document title', 'My title');
     await wait(800);
@@ -156,7 +156,7 @@ describe('docs on the server', () => {
       [DOC]: [ok(withBlocks(5, { title: 'Release plan' })), ok(theirs)],
       [PATCH]: { status: 409, body: { message: 'Someone else changed this page since you opened it.' } },
     });
-    await screen.findByDisplayValue('Hello');
+    await screen.findByText('Hello');
 
     await type('Document title', 'My title');
     await wait(800);
@@ -185,7 +185,7 @@ describe('docs on the server', () => {
 
   it('asks before deleting a page, then removes it', async () => {
     const { sent } = await open({ ...ONE_DOC, 'DELETE /api/workspaces/1/docs/5': { status: 204 } });
-    await screen.findByDisplayValue('Hello');
+    await screen.findByText('Hello');
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete page' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete “Release plan”?' });
@@ -203,7 +203,7 @@ describe('docs on the server', () => {
       'GET /api/workspaces/2/docs': ok([apiDoc(7, { workspace_id: 2, created_by: 2 })]),
       'GET /api/workspaces/2/docs/7': ok(withBlocks(7, { workspace_id: 2, created_by: 2 })),
     });
-    await screen.findByDisplayValue('Hello');
+    await screen.findByText('Hello');
 
     expect(screen.queryByRole('button', { name: 'Delete page' })).not.toBeInTheDocument();
   });

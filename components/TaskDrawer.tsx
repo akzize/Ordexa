@@ -10,6 +10,7 @@ import {
   TaskSaveStatus,
   useTextForm,
 } from '@/components/TaskParts';
+import { TagInput } from '@/components/TagInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,6 +145,13 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
               options={priorityOptions()}
             />
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            {t('Tags')}
+          </span>
+          <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
         </div>
 
         <Textarea

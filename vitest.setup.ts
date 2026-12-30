@@ -15,6 +15,13 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   };
 }
 
+// jsdom has no ClipboardEvent, and the block editor makes one when it pastes.
+if (typeof globalThis.ClipboardEvent === 'undefined') {
+  globalThis.ClipboardEvent = class extends Event {
+    clipboardData = null;
+  } as typeof ClipboardEvent;
+}
+
 afterEach(() => {
   cleanup();
 });

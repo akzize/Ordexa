@@ -80,10 +80,18 @@ function firstBlocks(kind: DocKind): DocBlock[] {
   return [
     {
       id: `blk-${now}-1`,
-      type: 'heading2',
-      content: kind === 'journal' ? t('Today’s Engineering Notes') : t('1. Context & Problem Statement'),
+      type: 'heading',
+      props: { level: 2 },
+      content: [
+        {
+          type: 'text',
+          text: kind === 'journal' ? t('Today’s Engineering Notes') : t('1. Context & Problem Statement'),
+          styles: {},
+        },
+      ],
+      children: [],
     },
-    { id: `blk-${now}-2`, type: 'paragraph', content: '' },
+    { id: `blk-${now}-2`, type: 'paragraph', props: {}, content: [], children: [] },
   ];
 }
 

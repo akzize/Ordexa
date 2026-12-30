@@ -64,6 +64,7 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 - `updateTask(key, patch)` shows the change at once. Changes wait in a draft on top of the saved task until the API confirms them. Text (`TEXT_FIELDS`) is saved after a pause in typing, and is kept and sent again when saving fails. Choices such as status (`CHOICE_FIELDS`) are undone with a toast. `<TaskSaveStatus>` shows which of these is happening.
 - Requests about one task run one at a time (`enqueue`), so an old answer can't replace a newer one. New requests about a task should do the same.
 - `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
+- `tags` is a list of names on the task itself: there is no list of tags to manage. `allTags(tasks)` gives the ones in use, and `tagTone` always gives a name the same colour. Edit them with `TagInput` and show them with `TagList` (`components/TagInput.tsx`).
 - Changes by teammates appear when the page is loaded or the task is opened. There are no live updates yet, and the last save wins.
 
 ### Docs and the journal
@@ -99,7 +100,15 @@ Behaviours to know before changing data code:
 
 ### Block editor
 
-`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDoc(id, { blocks })` and `updateTask(key, { blocks })`. A new block type starts with the `DocBlockType` enum in the API (`types/ordexa.ts` takes it from `types/api.ts`), then the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering).
+Docs and task pages share `BlockEditor` (`components/BlockEditor.tsx`), which loads `BlockEditorCanvas.tsx` when a page opens. It is [BlockNote](https://www.blocknotejs.org) with its Mantine interface, plus two blocks of our own: `callout` and `taskEmbed`. They save through `updateDoc(id, { blocks })` and `updateTask(key, { blocks })`.
+
+- Stay on Mantine 8. Mantine 9 needs React features that the React inside Next 15 doesn't have: tests pass, but the build fails.
+- `DocBlock` is BlockNote's format. Outside the editor, use the helpers in `lib/blocks.ts`, such as `blockText` and `headings`, instead of reading `content`.
+- Pages from before BlockNote are in an older format. `toBlocks` converts them when they are loaded, and they are saved in the new format on the next change. Keep it for as long as the API can return such pages.
+- BlockNote keeps its own content. The editor only replaces it when `blocks` changes to something it didn't send itself (a teammate's version after a conflict), and doesn't save that again. Give each doc's editor a `key`.
+- The API refuses unknown block types, and addresses that are not http, https, mailto or tel (`RichTextBlocks` in `Ordexa-backend`). One refused block stops the whole page from saving, so the editor removes such content first (`isAllowedAddress`).
+- A new block type starts with the `DocBlockType` enum in the API, then the schema and `slashMenuItems` in `BlockEditorCanvas.tsx`.
+- Images can only be added by address. There is no upload yet.
 
 ### Styling
 
