@@ -1,7 +1,7 @@
 import { api, type ApiSchema } from '@/lib/api';
+import { toBlocks } from '@/lib/blocks';
 import { getT, type Message } from '@/lib/i18n';
 import type {
-  DocBlock,
   TaskComment,
   TaskDetails,
   TaskItem,
@@ -21,7 +21,7 @@ export type ApiTask = ApiSchema<'TaskResource'>;
 
 /** A task as `GET .../tasks/{key}` returns it. The API describes `content` only as a list. */
 export type ApiTaskWithDetails = ApiTask & {
-  content: DocBlock[] | null;
+  content: unknown[] | null;
   subtasks: ApiSubtask[];
   comments: ApiComment[];
 };
@@ -58,7 +58,7 @@ export function toTask(task: ApiTask): TaskItem {
 
 export function toTaskDetails(task: ApiTaskWithDetails): TaskDetails {
   return {
-    blocks: task.content,
+    blocks: task.content && toBlocks(task.content),
     subtasks: task.subtasks.map(toSubtask),
     comments: task.comments.map(toComment),
   };

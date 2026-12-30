@@ -14,11 +14,10 @@ import {
   Plus,
   User,
 } from 'lucide-react';
-import { useOrdexa } from '@/context/OrdexaContext';
 import { useOpenTask, useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
-import { NotionBlockEditor } from '@/components/NotionBlockEditor';
+import { BlockEditor } from '@/components/BlockEditor';
 import {
   CommentRow,
   DeleteTaskButton,
@@ -30,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
 import { StyledSelect } from '@/components/ui/select';
+import { headings } from '@/lib/blocks';
 import { useT } from '@/lib/i18n';
 import { priorityOptions, statusOptions } from '@/lib/tasks';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
@@ -49,12 +49,11 @@ export function TaskPageView({ taskKey }: TaskPageViewProps) {
 function TaskPage({ taskKey }: TaskPageViewProps) {
   const t = useT();
   const router = useTransitionRouter();
-  const { openTaskDrawer, showToast } = useOrdexa();
-  const { tasks, updateTask, toggleTaskComplete, toggleSubtask, addSubtask, addComment } = useTasks();
+  const { updateTask, toggleTaskComplete, toggleSubtask, addSubtask, addComment } = useTasks();
   const { projects, members, memberName } = useWorkspaces();
   const { task, missing, failed, reload } = useOpenTask(taskKey);
 
-  const [slashSignal, setSlashSignal] = useState(0);
+  const [insertSignal, setInsertSignal] = useState(0);
   const subtaskForm = useTextForm((title) => addSubtask(taskKey, title));
   const commentForm = useTextForm((text) => addComment(taskKey, text));
 
@@ -63,28 +62,19 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
   const pageBlocks: DocBlock[] = useMemo(() => {
     if (!task?.details) return [];
     if (task.details.blocks && task.details.blocks.length > 0) return task.details.blocks;
-    const derived: DocBlock[] = [
+    const text = task.description;
+    return [
       {
         id: `tb-${task.id}-desc`,
         type: 'paragraph',
-        content: task.description || '',
-      },
-      {
-        id: `tb-${task.id}-empty`,
-        type: 'paragraph',
-        content: '',
+        props: {},
+        content: text ? [{ type: 'text', text, styles: {} }] : [],
+        children: [],
       },
     ];
-    return derived;
   }, [task]);
 
-  const outlineHeadings = useMemo(
-    () =>
-      pageBlocks.filter(
-        (b) => (b.type === 'heading1' || b.type === 'heading2') && b.content.trim().length > 0
-      ),
-    [pageBlocks]
-  );
+  const outlineHeadings = useMemo(() => headings(pageBlocks), [pageBlocks]);
 
   if (!task && !missing) {
     return (
@@ -157,7 +147,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             <button
               type="button"
               disabled={!details}
-              onClick={() => setSlashSignal((s) => s + 1)}
+              onClick={() => setInsertSignal((s) => s + 1)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors"
             >
               <span>/ {t('Insert block')}</span>
@@ -293,14 +283,10 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
         {/* Full Notion-Style Block Editor Canvas */}
         <section aria-label={t('Task page content')} className="pt-1">
           {details ? (
-            <NotionBlockEditor
+            <BlockEditor
               blocks={pageBlocks}
               onChange={(blocks) => updateTask(task.key, { blocks })}
-              tasks={tasks}
-              onOpenTaskDrawer={openTaskDrawer}
-              onNavigateTaskPage={(key) => router.push(`/tasks/${key}`)}
-              externalSlashSignal={slashSignal}
-              showToast={showToast}
+              insertSignal={insertSignal}
             />
           ) : (
             <TaskDetailsPlaceholder failed={failed} onRetry={reload} />
@@ -398,14 +384,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
             outlineHeadings.map((h, idx) => (
               <a
                 key={h.id}
-                href={`#heading-${h.id}`}
+                href={`#${h.id}`}
                 className={
                   idx === 0
                     ? 'font-label text-label-md text-light-primary dark:text-dark-primary truncate'
                     : 'font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface truncate'
                 }
               >
-                {h.content}
+                {h.text}
               </a>
             ))
           )}

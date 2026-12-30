@@ -1,5 +1,6 @@
 import type { ApiSchema } from '@/lib/api';
-import type { DocBlock, DocPage, DocPatch } from '@/types/ordexa';
+import { toBlocks } from '@/lib/blocks';
+import type { DocPage, DocPatch } from '@/types/ordexa';
 
 export type ApiDoc = ApiSchema<'DocResource'>;
 
@@ -28,7 +29,7 @@ export function toDoc(doc: ApiDoc): DocPage {
     updatedAt: doc.updated_at,
     version: doc.version,
     // Missing from lists. Null when nobody has written on the page yet. The API describes the blocks only as a list.
-    blocks: doc.content === undefined ? null : ((doc.content ?? []) as DocBlock[]),
+    blocks: doc.content === undefined ? null : toBlocks(doc.content ?? []),
   };
 }
 

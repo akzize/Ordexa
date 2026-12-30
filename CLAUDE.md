@@ -99,7 +99,15 @@ Behaviours to know before changing data code:
 
 ### Block editor
 
-`components/NotionBlockEditor.tsx` is a custom, controlled editor (`blocks` / `onChange`). UI text mentions "BlockNote", but that library is not used. Docs and task pages share the editor and the `DocBlock` type, saving through `updateDoc(id, { blocks })` and `updateTask(key, { blocks })`. A new block type starts with the `DocBlockType` enum in the API (`types/ordexa.ts` takes it from `types/api.ts`), then the editor (`SLASH_COMMANDS`, `createEmptyBlock`, rendering).
+Docs and task pages share `BlockEditor` (`components/BlockEditor.tsx`), which loads `BlockEditorCanvas.tsx` when a page opens. It is [BlockNote](https://www.blocknotejs.org) with its Mantine interface, plus two blocks of our own: `callout` and `taskEmbed`. They save through `updateDoc(id, { blocks })` and `updateTask(key, { blocks })`.
+
+- Stay on Mantine 8. Mantine 9 needs React features that the React inside Next 15 doesn't have: tests pass, but the build fails.
+- `DocBlock` is BlockNote's format. Outside the editor, use the helpers in `lib/blocks.ts`, such as `blockText` and `headings`, instead of reading `content`.
+- Pages from before BlockNote are in an older format. `toBlocks` converts them when they are loaded, and they are saved in the new format on the next change. Keep it for as long as the API can return such pages.
+- BlockNote keeps its own content. The editor only replaces it when `blocks` changes to something it didn't send itself (a teammate's version after a conflict), and doesn't save that again. Give each doc's editor a `key`.
+- The API refuses unknown block types, and addresses that are not http, https, mailto or tel (`RichTextBlocks` in `Ordexa-backend`). One refused block stops the whole page from saving, so the editor removes such content first (`isAllowedAddress`).
+- A new block type starts with the `DocBlockType` enum in the API, then the schema and `slashMenuItems` in `BlockEditorCanvas.tsx`.
+- Images can only be added by address. There is no upload yet.
 
 ### Styling
 

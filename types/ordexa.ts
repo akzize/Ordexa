@@ -96,22 +96,16 @@ export interface WorkspaceItem {
   membersCount: number;
 }
 
-export type DocBlockType = Api['DocBlockType'];
-
-export interface DocChecklistItem {
-  id: string;
-  text: string;
-  checked: boolean;
-}
-
+/**
+ * A block of a page, in the format of the editor (BlockNote). Only the editor knows what `props` and `content` hold for
+ * each type. Read the text with `blockText`.
+ */
 export interface DocBlock {
   id: string;
-  type: DocBlockType;
-  content: string;
-  calloutTitle?: string;
-  checklistItems?: DocChecklistItem[];
-  language?: string;
-  embeddedTaskKey?: string;
+  type: Api['DocBlockType'];
+  props: Record<string, unknown>;
+  content?: unknown;
+  children: DocBlock[];
 }
 
 export type DocKind = Api['DocKind'];

@@ -658,7 +658,7 @@ export interface components {
          * DocBlockType
          * @enum {string}
          */
-        DocBlockType: "heading1" | "heading2" | "paragraph" | "bullet" | "checklist" | "callout" | "quote" | "code" | "divider" | "task-embed";
+        DocBlockType: "paragraph" | "callout" | "quote" | "divider" | "heading" | "bulletListItem" | "numberedListItem" | "checkListItem" | "toggleListItem" | "codeBlock" | "table" | "image" | "taskEmbed" | "heading1" | "heading2" | "bullet" | "checklist" | "code" | "task-embed";
         /**
          * DocKind
          * @enum {string}
@@ -749,7 +749,12 @@ export interface components {
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
-                content: string;
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description Text, a list or a table. A block without text has none. */
+                content?: unknown;
+                children?: unknown[];
                 calloutTitle?: string;
                 language?: string;
                 embeddedTaskKey?: string;
@@ -782,7 +787,12 @@ export interface components {
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
-                content: string;
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description Text, a list or a table. A block without text has none. */
+                content?: unknown;
+                children?: unknown[];
                 calloutTitle?: string;
                 language?: string;
                 embeddedTaskKey?: string;
@@ -868,7 +878,12 @@ export interface components {
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
-                content: string;
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description Text, a list or a table. A block without text has none. */
+                content?: unknown;
+                children?: unknown[];
                 calloutTitle?: string;
                 language?: string;
                 embeddedTaskKey?: string;
@@ -910,7 +925,12 @@ export interface components {
             content?: {
                 id: string;
                 type: components["schemas"]["DocBlockType"];
-                content: string;
+                props?: {
+                    [key: string]: unknown;
+                };
+                /** @description Text, a list or a table. A block without text has none. */
+                content?: unknown;
+                children?: unknown[];
                 calloutTitle?: string;
                 language?: string;
                 embeddedTaskKey?: string;
