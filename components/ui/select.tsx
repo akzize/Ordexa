@@ -4,7 +4,7 @@ import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { fieldStyles } from './field-styles';
+import { fieldStyles, quietFieldStyles } from './field-styles';
 
 const Select = SelectPrimitive.Root;
 const SelectGroup = SelectPrimitive.Group;
@@ -140,6 +140,7 @@ SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
 export interface StyledSelectOption {
   value: string;
   label: string;
+  icon?: React.ReactNode;
 }
 
 export interface StyledSelectGroup {
@@ -155,6 +156,8 @@ interface StyledSelectProps {
   placeholder?: string;
   ariaLabel?: string;
   size?: 'xs' | 'sm' | 'md';
+  /** Looks like text until it is pointed at. */
+  quiet?: boolean;
   className?: string;
   contentClassName?: string;
   disabled?: boolean;
@@ -168,6 +171,7 @@ export function StyledSelect({
   placeholder,
   ariaLabel,
   size = 'md',
+  quiet = false,
   className,
   contentClassName,
   disabled,
@@ -181,7 +185,7 @@ export function StyledSelect({
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger aria-label={ariaLabel} className={cn(sizeClass, className)}>
+      <SelectTrigger aria-label={ariaLabel} className={cn(sizeClass, quiet && quietFieldStyles, className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className={contentClassName}>
@@ -198,7 +202,14 @@ export function StyledSelect({
             ))
           : options.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
+                {opt.icon ? (
+                  <span className="flex min-w-0 items-center gap-2">
+                    {opt.icon}
+                    <span className="truncate">{opt.label}</span>
+                  </span>
+                ) : (
+                  opt.label
+                )}
               </SelectItem>
             ))}
       </SelectContent>

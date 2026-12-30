@@ -2,19 +2,22 @@
 
 import React, { useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Bug, CheckCircle2 } from 'lucide-react';
+import { Bug, Calendar, CircleDot, Flag, Folder, Tag } from 'lucide-react';
 import { ApiDateField } from '@/components/ApiDateField';
 import { ApiField, ApiForm } from '@/components/ApiForm';
 import { TagInput } from '@/components/TagInput';
+import { PropertyRow } from '@/components/TaskParts';
+import { priorityOptions, statusOptions } from '@/components/TaskSignals';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { quietFieldStyles } from '@/components/ui/field-styles';
 import { StyledSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { useT } from '@/lib/i18n';
-import { priorityOptions, statusOptions, todayString } from '@/lib/tasks';
+import { todayString } from '@/lib/tasks';
 import type { TaskPriority, TaskStatus } from '@/types/ordexa';
 
 export function CreateTaskDialog() {
@@ -26,14 +29,10 @@ export function CreateTaskDialog() {
 
   return (
     <Dialog open={createTaskModalOpen} onOpenChange={(open) => !open && closeCreateTaskModal()}>
-      <DialogContent aria-label={isBug ? t('Log bug') : t('Create task')}>
+      <DialogContent className="max-w-lg" aria-label={isBug ? t('Log bug') : t('Create task')}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-8">
-            {isBug ? (
-              <Bug className="size-5 text-destructive" />
-            ) : (
-              <CheckCircle2 className="size-5 text-primary" />
-            )}
+            {isBug && <Bug aria-hidden="true" className="size-5 text-destructive" />}
             <span>{isBug ? t('Log bug report') : t('Create new task')}</span>
           </DialogTitle>
         </DialogHeader>
@@ -101,68 +100,76 @@ function CreateTaskForm() {
     >
       {(errors) => (
         <>
-          <ApiField
-            label={t('Title')}
-            name="title"
-            autoFocus
-            maxLength={500}
-            placeholder={isBug ? t('e.g. Fix OAuth redirect on Safari') : t('e.g. Write the welcome email')}
-            error={errors.title}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">{t('Project')}</span>
+          <div className="flex flex-col gap-1 rounded-lg border border-input px-3 py-2.5 transition-colors focus-within:border-ring">
+            <ApiField
+              label={t('Title')}
+              hideLabel
+              name="title"
+              variant="inline"
+              autoFocus
+              maxLength={500}
+              placeholder={isBug ? t('e.g. Fix OAuth redirect on Safari') : t('e.g. Write the welcome email')}
+              error={errors.title}
+              className="w-full font-title text-title-lg placeholder:font-normal placeholder:text-muted-foreground focus-visible:outline-0"
+            />
+            <Textarea
+              name="description"
+              variant="inline"
+              rows={3}
+              maxLength={20000}
+              aria-label={t('Notes (optional)')}
+              placeholder={t('Details or acceptance criteria...')}
+              className="w-full resize-none font-body text-body-md placeholder:text-muted-foreground focus-visible:outline-0"
+            />
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <PropertyRow icon={Folder} label={t('Project')}>
               <StyledSelect
+                quiet
                 ariaLabel={t('Project')}
                 value={projectId}
                 onValueChange={setProjectId}
                 className="w-full"
                 options={projects.map((p) => ({ value: p.id, label: p.name }))}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">{t('Priority')}</span>
+            </PropertyRow>
+            <PropertyRow icon={CircleDot} label={t('Status')}>
               <StyledSelect
-                ariaLabel={t('Priority')}
-                value={priority}
-                onValueChange={(v) => setPriority(v as TaskPriority)}
-                className="w-full"
-                options={priorityOptions()}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md">{t('Status')}</span>
-              <StyledSelect
+                quiet
                 ariaLabel={t('Status')}
                 value={status}
                 onValueChange={(v) => setStatus(v as TaskStatus)}
                 className="w-full"
                 options={statusOptions()}
               />
-            </div>
-            <ApiDateField
-              label={t('Due date (optional)')}
-              name="due_date"
-              value={dueDate}
-              onValueChange={setDueDate}
-              error={errors.due_date}
-            />
+            </PropertyRow>
+            <PropertyRow icon={Flag} label={t('Priority')}>
+              <StyledSelect
+                quiet
+                ariaLabel={t('Priority')}
+                value={priority}
+                onValueChange={(v) => setPriority(v as TaskPriority)}
+                className="w-full"
+                options={priorityOptions()}
+              />
+            </PropertyRow>
+            <PropertyRow icon={Calendar} label={t('Due date')}>
+              <div className="w-full">
+                <ApiDateField
+                  label={t('Due date (optional)')}
+                  hideLabel
+                  name="due_date"
+                  value={dueDate}
+                  onValueChange={setDueDate}
+                  error={errors.due_date}
+                  className={quietFieldStyles}
+                />
+              </div>
+            </PropertyRow>
+            <PropertyRow icon={Tag} label={t('Tags')}>
+              <TagInput tags={tags} onChange={setTags} />
+            </PropertyRow>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md">{t('Tags (optional)')}</span>
-            <TagInput tags={tags} onChange={setTags} />
-          </div>
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md">{t('Notes (optional)')}</span>
-            <Textarea
-              name="description"
-              rows={2}
-              maxLength={20000}
-              placeholder={t('Details or acceptance criteria...')}
-            />
-          </label>
         </>
       )}
     </ApiForm>

@@ -136,7 +136,7 @@ export function WorkspaceSelectionView() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span className="font-label text-label-lg">{t('Create workspace')}</span>
@@ -185,7 +185,7 @@ export function WorkspaceSelectionView() {
                   type="button"
                   onClick={() => handleOpenWorkspace(ws.id)}
                   disabled={openingId !== null}
-                  className="text-left h-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col justify-between gap-5 hover:-translate-y-0.5 hover:border-lavender transition-all"
+                  className="text-left h-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col justify-between gap-5 hover:border-lavender transition-colors"
                 >
                   <div className="flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-2">

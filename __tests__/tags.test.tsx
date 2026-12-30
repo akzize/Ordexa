@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyTasksView } from '@/components/MyTasksView';
-import { TagInput } from '@/components/TagInput';
+import { TagInput, TagList } from '@/components/TagInput';
 import { TaskDrawer } from '@/components/TaskDrawer';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { tagTone } from '@/lib/tasks';
@@ -110,6 +110,13 @@ it('finds tasks by tag, and gives Backlog its own column', async () => {
   fireEvent.change(screen.getByPlaceholderText('Search tasks...'), { target: { value: 'urgent' } });
   expect(screen.getByText('Fix login')).toBeInTheDocument();
   expect(screen.queryByText('Draw logo')).not.toBeInTheDocument();
+});
+
+it('counts the tags that do not fit on one line', () => {
+  render(<TagList tags={['one', 'two', 'three', 'four', 'five']} max={3} />);
+  expect(screen.getByText('three')).toBeInTheDocument();
+  expect(screen.queryByText('four')).not.toBeInTheDocument();
+  expect(screen.getByText('+2')).toBeInTheDocument();
 });
 
 it('gives a tag the same colour, whatever its capitals', () => {

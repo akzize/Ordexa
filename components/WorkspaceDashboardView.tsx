@@ -124,7 +124,7 @@ export function WorkspaceDashboardView() {
             <button
               type="button"
               onClick={() => openCreateTaskModal('task')}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               <ListPlus className="w-4 h-4" />
               <span className="font-label text-label-md">{t('New task')}</span>
@@ -219,7 +219,7 @@ export function WorkspaceDashboardView() {
               <Link
                 key={proj.id}
                 href="/tasks"
-                className="h-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:border-lavender transition-all"
+                className="h-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 density-card flex flex-col justify-between gap-4 hover:border-lavender transition-colors"
               >
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
@@ -247,14 +247,14 @@ export function WorkspaceDashboardView() {
                     <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                       {t('{done} of {total} tasks done', { done: doneCount, total: projectTasks.length })}
                     </span>
-                    <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                    <span className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
                       {progress}%
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
                     <div className={`h-full rounded-full ${barColor}`} style={{ width: `${progress}%` }} />
                   </div>
-                  <span className="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                  <span className="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
                     {t.count(openBugCount, '{count} open bug', '{count} open bugs')}
                   </span>
                 </div>

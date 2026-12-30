@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, type LucideIcon } from 'lucide-react';
 import { ApiFieldLayout, ApiForm } from '@/components/ApiForm';
 import { PersonAvatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/FormDialog';
@@ -41,14 +41,23 @@ export function TaskSaveStatus({ taskKey }: { taskKey: string }) {
   }
   return (
     <span
-      className={`font-label text-label-sm whitespace-nowrap ${
-        status.state === 'saved'
-          ? 'text-on-mint-container dark:text-mint'
-          : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
-      }`}
+      className="whitespace-nowrap font-body text-body-sm text-muted-foreground"
     >
       {status.state === 'saved' ? t('Saved') : t('Saving…')}
     </span>
+  );
+}
+
+/** One property of a task: its name with an icon, and the control that changes it. */
+export function PropertyRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="flex h-8 w-28 shrink-0 items-center gap-2 font-body text-[13px] text-muted-foreground">
+        <Icon aria-hidden="true" className="size-4 shrink-0" />
+        <span className="truncate">{label}</span>
+      </span>
+      <div className="flex min-w-0 flex-1 items-center">{children}</div>
+    </div>
   );
 }
 

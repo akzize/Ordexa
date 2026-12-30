@@ -427,7 +427,6 @@ export const fr = {
   'Type': 'Type',
   'Backlog': 'Backlog',
   'Tags': 'Étiquettes',
-  'Tags (optional)': 'Étiquettes (facultatives)',
   'Add a tag': 'Ajouter une étiquette',
   'Remove tag {tag}': 'Retirer l’étiquette {tag}',
   'All tags': 'Toutes les étiquettes',
@@ -473,7 +472,6 @@ export const fr = {
   'Create a task to get started.': 'Créez une tâche pour commencer.',
   'Reset filters': 'Effacer les filtres',
   'Loading tasks...': 'Chargement des tâches...',
-  'Nothing here yet': 'Rien pour le moment',
   'Drag a card here or mark it complete.': 'Glissez une carte ici ou marquez une tâche comme terminée.',
   'Open as page': 'Ouvrir en pleine page',
   'Open {key} as page': 'Ouvrir {key} en pleine page',
@@ -500,7 +498,6 @@ export const fr = {
   'Task detail drawer': 'Volet de la tâche',
   'Close drawer': 'Fermer le volet',
   'Close detail drawer': 'Fermer le volet',
-  'Edit full Notion task page': 'Modifier la page complète de la tâche',
   'Task page content': 'Contenu de la page',
   'Task page outline': 'Plan de la page',
   'Task properties': 'Propriétés de la tâche',
@@ -516,8 +513,6 @@ export const fr = {
   'This task was deleted, or it belongs to another workspace.':
     'Cette tâche a été supprimée, ou elle appartient à un autre espace de travail.',
   "Couldn't load the rest of this task.": 'Impossible de charger la suite de cette tâche.',
-  'Write headings, checklists, callouts & code with / commands':
-    'Ajoutez des titres, listes, encadrés et du code avec /',
   'Type /h1 or /h2 to add sections': 'Tapez /h1 ou /h2 pour ajouter des sections',
   'Not saved': 'Non enregistré',
   "Your text isn't saved yet. {reason}": 'Votre texte n’est pas encore enregistré. {reason}',

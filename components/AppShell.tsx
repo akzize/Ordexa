@@ -45,6 +45,7 @@ import { MobileNavigation } from '@/components/MobileNavigation';
 import { isJournal } from '@/lib/docs';
 import { currentGitHubResult } from '@/lib/github-connection';
 import { useT, type Message } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { currentSocialResult } from '@/lib/social-auth';
 import { projectTasksHref } from '@/lib/tasks';
 import type { ProjectItem } from '@/types/ordexa';
@@ -339,7 +340,7 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               onClick={openCommandPalette}
               aria-label={t('Open command palette')}
-              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors ${
+              className={`flex items-center justify-between gap-2 h-9 px-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-lavender transition-colors ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
               }`}
             >
@@ -357,7 +358,7 @@ export function AppShell({ children }: AppShellProps) {
           </SidebarTooltip>
 
           {/* Primary Navigation */}
-          <nav aria-label={t('Workspace navigation')} className="flex flex-col gap-1">
+          <nav aria-label={t('Workspace navigation')} className="flex flex-col gap-0.5">
             {!sidebarCollapsed && <span className="px-3 py-1 font-label text-label-sm text-muted-foreground">{t('Workspace')}</span>}
             <SidebarLink
               href="/workspaces"
@@ -385,18 +386,16 @@ export function AppShell({ children }: AppShellProps) {
                 onClick={() => {
                   setNotifOpen((p) => !p);
                 }}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
-                  sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-                }`}
+                className={sidebarRow(false, sidebarCollapsed)}
               >
                 <span className="flex items-center gap-2.5">
                   <Inbox className="w-[18px] h-[18px] shrink-0" />
-                  {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">{t('Inbox')}</span>}
+                  {!sidebarCollapsed && <span className="whitespace-nowrap">{t('Inbox')}</span>}
                 </span>
-                {!sidebarCollapsed && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {unreadCount > 0 && <span className="w-2 h-2 rounded-full bg-coral" />}
-                    <span>{unreadCount}</span>
+                {!sidebarCollapsed && unreadCount > 0 && (
+                  <span className="inline-flex items-center gap-1.5 text-body-sm tabular-nums">
+                    <span className="size-1.5 rounded-full bg-coral" />
+                    {unreadCount}
                   </span>
                 )}
               </button>
@@ -433,7 +432,7 @@ export function AppShell({ children }: AppShellProps) {
             />
           </nav>
 
-          <nav aria-label={t('Projects')} className="flex flex-col gap-1 border-t border-border pt-2">
+          <nav aria-label={t('Projects')} className="flex flex-col gap-0.5 border-t border-border pt-3">
             {!sidebarCollapsed && (
               <div className="flex items-center justify-between px-3 py-1">
                 <span className="font-label text-label-sm text-muted-foreground">{t('Projects')}</span>
@@ -455,12 +454,12 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               aria-label={t('Settings')}
               onClick={openSettingsModal}
-              className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors ${
-                sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
-              }`}
+              className={sidebarRow(false, sidebarCollapsed)}
             >
-              <Settings className="w-[18px] h-[18px] shrink-0" />
-              {!sidebarCollapsed && <span className="font-label text-label-lg whitespace-nowrap">{t('Settings')}</span>}
+              <span className="flex items-center gap-2.5">
+                <Settings className="w-[18px] h-[18px] shrink-0" />
+                {!sidebarCollapsed && <span className="whitespace-nowrap">{t('Settings')}</span>}
+              </span>
             </button>
           </SidebarTooltip>
           <div className={`px-2 py-1.5 ${sidebarCollapsed ? 'lg:px-0' : ''}`}>
@@ -500,7 +499,7 @@ export function AppShell({ children }: AppShellProps) {
                   {t('My tasks')}
                 </Link>
                 <ChevronRight className="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" />
-                <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary whitespace-nowrap">
+                <span className="font-mono text-mono-sm text-foreground whitespace-nowrap">
                   {activeTaskRouteKey}
                 </span>
               </>
@@ -514,13 +513,9 @@ export function AppShell({ children }: AppShellProps) {
           <div className="flex items-center gap-3 relative shrink-0">
             {activeTaskRouteKey ? (
               <TaskSaveStatus taskKey={activeTaskRouteKey} />
-            ) : pathname === '/docs' ? (
-              <span className="font-label text-label-sm text-on-mint-container dark:text-mint whitespace-nowrap">
-                {t('Saved')}
-              </span>
-            ) : (
+            ) : pathname === '/docs' ? null : (
               <div
-                className="inline-flex items-center p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-border dark:border-dark-border gap-1"
+                className="inline-flex h-9 items-center p-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container gap-1"
                 role="group"
                 aria-label={t('Interface density')}
               >
@@ -553,7 +548,7 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               onClick={toggleTheme}
               aria-label={t('Toggle theme')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               <span className="font-label text-label-md">{theme === 'dark' ? t('Light') : t('Dark')}</span>
@@ -568,7 +563,7 @@ export function AppShell({ children }: AppShellProps) {
                   }
                   showToast(t('Link copied'));
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors whitespace-nowrap shrink-0"
               >
                 <Share2 className="w-4 h-4" />
                 <span className="font-label text-label-md">{t('Share')}</span>
@@ -590,10 +585,10 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={handlePrimaryCta}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span className="font-label text-label-lg">{primaryCtaLabel}</span>
+              <span className="font-label text-label-md">{primaryCtaLabel}</span>
             </button>
 
             {/* Notification Inbox Popover */}
@@ -784,9 +779,7 @@ function TasksLink({ active, collapsed, count }: { active: boolean; collapsed: b
       active={active}
       collapsed={collapsed}
       badge={
-        <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums">
-          {count}
-        </span>
+        <span className="text-body-sm text-muted-foreground tabular-nums">{count}</span>
       }
     />
   );
@@ -813,6 +806,15 @@ function ProjectLinks({ projects, collapsed, activeId }: { projects: ProjectItem
   });
 }
 
+/** Every row of the sidebar has the same height, so the icons and labels line up. */
+function sidebarRow(active: boolean, collapsed: boolean) {
+  return cn(
+    'flex h-9 shrink-0 items-center justify-between gap-2 rounded-lg px-3 font-body text-body-md transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+    collapsed && 'lg:justify-center lg:px-0',
+    active ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-surface/70 hover:text-foreground'
+  );
+}
+
 function SidebarLink({
   href,
   icon,
@@ -837,17 +839,11 @@ function SidebarLink({
         onClick={onClick}
         aria-label={collapsed ? label : undefined}
         aria-current={active ? 'page' : undefined}
-        className={`flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-          collapsed ? 'lg:justify-center lg:px-0' : ''
-        } ${
-          active
-            ? 'border-primary/30 bg-accent font-semibold text-primary'
-            : 'border-transparent text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:text-light-on-surface dark:hover:text-dark-on-surface'
-        }`}
+        className={sidebarRow(active, collapsed)}
       >
         <span className="flex min-w-0 items-center gap-2.5">
           {icon}
-          {!collapsed && <span className="truncate font-label text-label-lg">{label}</span>}
+          {!collapsed && <span className="truncate">{label}</span>}
         </span>
         {!collapsed && badge}
       </Link>

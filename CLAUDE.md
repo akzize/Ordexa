@@ -65,6 +65,8 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 - Requests about one task run one at a time (`enqueue`), so an old answer can't replace a newer one. New requests about a task should do the same.
 - `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
 - `tags` is a list of names on the task itself: there is no list of tags to manage. `allTags(tasks)` gives the ones in use, and `tagTone` always gives a name the same colour. Edit them with `TagInput` and show them with `TagList` (`components/TagInput.tsx`).
+- Show a status, priority or due date with `StatusLabel`, `PriorityLabel` and `DueLabel` (`components/TaskSignals.tsx`): an icon with a colour, and plain text. Coloured badges are not used for them. The property lists in the dialog, the drawer and the task page are made of `PropertyRow` (`components/TaskParts.tsx`) with `quiet` selects.
+- Rows and cards in `MyTasksView` move to their new place with `motion`. They are only measured when `order` changes, because the timer renders the view every second.
 - Changes by teammates appear when the page is loaded or the task is opened. There are no live updates yet, and the last save wins.
 
 ### Docs and the journal

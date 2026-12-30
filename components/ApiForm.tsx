@@ -90,6 +90,8 @@ export interface FieldDescription {
   label: string;
   error?: string;
   hint?: string;
+  /** Keeps the label for screen readers only, where the placeholder and the place say enough. */
+  hideLabel?: boolean;
 }
 
 type FieldAttributes = {
@@ -98,7 +100,7 @@ type FieldAttributes = {
   'aria-describedby'?: string;
 };
 
-export function ApiFieldLayout({ label, error, hint, children }: FieldDescription & {
+export function ApiFieldLayout({ label, error, hint, hideLabel, children }: FieldDescription & {
   children: (attributes: FieldAttributes) => React.ReactNode;
 }) {
   const id = useId();
@@ -106,7 +108,7 @@ export function ApiFieldLayout({ label, error, hint, children }: FieldDescriptio
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label text-label-md">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'font-label text-label-md'}>
         {label}
       </label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': note ? `${id}-note` : undefined })}
@@ -123,9 +125,9 @@ export function ApiFieldLayout({ label, error, hint, children }: FieldDescriptio
   );
 }
 
-export function ApiField({ label, error, hint, ...props }: FieldDescription & React.ComponentProps<typeof Input>) {
+export function ApiField({ label, error, hint, hideLabel, ...props }: FieldDescription & React.ComponentProps<typeof Input>) {
   return (
-    <ApiFieldLayout label={label} error={error} hint={hint}>
+    <ApiFieldLayout label={label} error={error} hint={hint} hideLabel={hideLabel}>
       {(attributes) => <Input required {...attributes} {...props} />}
     </ApiFieldLayout>
   );
