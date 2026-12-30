@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Bug, CheckCircle2 } from 'lucide-react';
 import { ApiDateField } from '@/components/ApiDateField';
 import { ApiField, ApiForm } from '@/components/ApiForm';
+import { TagInput } from '@/components/TagInput';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StyledSelect } from '@/components/ui/select';
@@ -13,8 +14,8 @@ import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { useT } from '@/lib/i18n';
-import { priorityOptions, todayString } from '@/lib/tasks';
-import type { TaskPriority } from '@/types/ordexa';
+import { priorityOptions, statusOptions, todayString } from '@/lib/tasks';
+import type { TaskPriority, TaskStatus } from '@/types/ordexa';
 
 export function CreateTaskDialog() {
   const t = useT();
@@ -72,6 +73,8 @@ function CreateTaskForm() {
     projects.find((project) => project.id === scopedProjectId)?.id ?? projects[0].id
   );
   const [priority, setPriority] = useState<TaskPriority>('Medium');
+  const [status, setStatus] = useState<TaskStatus>('todo');
+  const [tags, setTags] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState<string | null>(todayString);
   const isBug = kind === 'bug';
 
@@ -86,8 +89,10 @@ function CreateTaskForm() {
           title: String(data.get('title')),
           description: String(data.get('description')),
           projectId,
+          status,
           priority,
           kind,
+          tags,
           dueDate: String(data.get('due_date')) || null,
         });
         showToast(isBug ? t('Bug {key} created!', { key: task.key }) : t('Task {key} created!', { key: task.key }));
@@ -126,13 +131,29 @@ function CreateTaskForm() {
               />
             </div>
           </div>
-          <ApiDateField
-            label={t('Due date (optional)')}
-            name="due_date"
-            value={dueDate}
-            onValueChange={setDueDate}
-            error={errors.due_date}
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md">{t('Status')}</span>
+              <StyledSelect
+                ariaLabel={t('Status')}
+                value={status}
+                onValueChange={(v) => setStatus(v as TaskStatus)}
+                className="w-full"
+                options={statusOptions()}
+              />
+            </div>
+            <ApiDateField
+              label={t('Due date (optional)')}
+              name="due_date"
+              value={dueDate}
+              onValueChange={setDueDate}
+              error={errors.due_date}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md">{t('Tags (optional)')}</span>
+            <TagInput tags={tags} onChange={setTags} />
+          </div>
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-label-md">{t('Notes (optional)')}</span>
             <Textarea

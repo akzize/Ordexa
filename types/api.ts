@@ -781,6 +781,7 @@ export interface components {
             status?: components["schemas"]["TaskStatus"];
             priority?: components["schemas"]["TaskPriority"];
             kind?: components["schemas"]["TaskKind"];
+            tags?: string[];
             assignee_id?: number | null;
             /** Format: date */
             due_date?: string | null;
@@ -841,6 +842,7 @@ export interface components {
             status: components["schemas"]["TaskStatus"];
             priority: components["schemas"]["TaskPriority"];
             kind: components["schemas"]["TaskKind"];
+            tags: string[];
             assignee_id: number | null;
             created_by: number | null;
             due_date: string | null;
@@ -859,7 +861,7 @@ export interface components {
          * TaskStatus
          * @enum {string}
          */
-        TaskStatus: "todo" | "in-progress" | "in-review" | "done";
+        TaskStatus: "backlog" | "todo" | "in-progress" | "in-review" | "done";
         /**
          * Tone
          * @enum {string}
@@ -919,6 +921,7 @@ export interface components {
             status?: components["schemas"]["TaskStatus"];
             priority?: components["schemas"]["TaskPriority"];
             kind?: components["schemas"]["TaskKind"];
+            tags?: string[];
             assignee_id?: number | null;
             /** Format: date */
             due_date?: string | null;

@@ -64,6 +64,7 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 - `updateTask(key, patch)` shows the change at once. Changes wait in a draft on top of the saved task until the API confirms them. Text (`TEXT_FIELDS`) is saved after a pause in typing, and is kept and sent again when saving fails. Choices such as status (`CHOICE_FIELDS`) are undone with a toast. `<TaskSaveStatus>` shows which of these is happening.
 - Requests about one task run one at a time (`enqueue`), so an old answer can't replace a newer one. New requests about a task should do the same.
 - `dueDate` is `YYYY-MM-DD` or null. Use `dueLabel`, `isDueToday`, `needsAttention` and `compareDueDates`.
+- `tags` is a list of names on the task itself: there is no list of tags to manage. `allTags(tasks)` gives the ones in use, and `tagTone` always gives a name the same colour. Edit them with `TagInput` and show them with `TagList` (`components/TagInput.tsx`).
 - Changes by teammates appear when the page is loaded or the task is opened. There are no live updates yet, and the last save wins.
 
 ### Docs and the journal

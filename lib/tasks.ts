@@ -50,6 +50,8 @@ export function toTask(task: ApiTask): TaskItem {
     status: task.status,
     priority: task.priority,
     kind: task.kind,
+    // An API from before tags doesn't send them.
+    tags: task.tags ?? [],
     assigneeId: task.assignee_id === null ? null : String(task.assignee_id),
     dueDate: task.due_date,
     details: null,
@@ -100,11 +102,25 @@ export async function fetchTasks(workspaceId: string): Promise<TaskItem[]> {
 }
 
 export const STATUS_LABELS: Record<TaskStatus, Message> = {
+  backlog: 'Backlog',
   todo: 'Todo',
   'in-progress': 'In progress',
   'in-review': 'In review',
   done: 'Done',
 };
+
+/** Every tag in use, in alphabetical order. */
+export function allTags(tasks: TaskItem[]): string[] {
+  return [...new Set(tasks.flatMap((task) => task.tags))].sort((a, b) => a.localeCompare(b));
+}
+
+const TAG_TONES = ['default', 'sky', 'mint', 'amber', 'coral'] as const;
+
+/** A colour for the tag's badge. The same name always gets the same one, so it doesn't have to be saved. */
+export function tagTone(tag: string): (typeof TAG_TONES)[number] {
+  const sum = [...tag.toLowerCase()].reduce((total, letter) => (total * 31 + letter.codePointAt(0)!) % 9973, 0);
+  return TAG_TONES[sum % TAG_TONES.length];
+}
 
 const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Medium', 'Low'];
 

@@ -12,12 +12,14 @@ import {
   Folder,
   Layers,
   Plus,
+  Tag,
   User,
 } from 'lucide-react';
 import { useOpenTask, useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { BlockEditor } from '@/components/BlockEditor';
+import { TagInput } from '@/components/TagInput';
 import {
   CommentRow,
   DeleteTaskButton,
@@ -277,6 +279,14 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
                 { value: 'bug', label: t('Bug') },
               ]}
             />
+          </div>
+
+          <div className="sm:col-span-2 flex items-start gap-4 px-2.5 py-1.5">
+            <span className="flex h-8 items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              <Tag className="w-3.5 h-3.5" />
+              <span>{t('Tags')}</span>
+            </span>
+            <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
           </div>
         </section>
 

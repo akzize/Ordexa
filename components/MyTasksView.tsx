@@ -21,8 +21,12 @@ import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/ui/input';
 import { StyledSelect } from '@/components/ui/select';
 import { useT, type Message } from '@/lib/i18n';
-import { compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
+import { TagList } from '@/components/TagInput';
+import { allTags, compareDueDates, dueLabel, isDueToday, needsAttention, STATUS_LABELS } from '@/lib/tasks';
 import { ProjectItem, TaskItem, TaskStatus } from '@/types/ordexa';
+
+/** Longer than a tag can be, so it is never one. */
+const ANY_TAG = 'every tag, and tasks without any';
 
 type FilterMode = 'all' | 'today' | 'in-progress' | 'in-review' | 'bugs';
 type SortMode = 'due' | 'priority' | 'project';
@@ -52,6 +56,7 @@ function MyTasksContent() {
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
   const [sortMode, setSortMode] = useState<SortMode>('due');
   const [searchQuery, setSearchQuery] = useState('');
+  const [chosenTag, setChosenTag] = useState(ANY_TAG);
   const [draggedTaskKey, setDraggedTaskKey] = useState<string | null>(null);
 
   if (initialFilterParam !== prevFilterParam) {
@@ -62,6 +67,10 @@ function MyTasksContent() {
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const selectedProject = projectParam === null ? undefined : projectsById.get(projectParam);
 
+  const tags = useMemo(() => allTags(tasks), [tasks]);
+  // The last task with the chosen tag may have lost it.
+  const tagFilter = tags.includes(chosenTag) ? chosenTag : ANY_TAG;
+
   const { groups, openCount } = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const scopedTasks = projectParam === null
@@ -69,7 +78,11 @@ function MyTasksContent() {
       : selectedProject
         ? tasks.filter((task) => task.projectId === selectedProject.id)
         : [];
-    const all = q ? scopedTasks.filter((task) => task.title.toLowerCase().includes(q) || task.key.toLowerCase().includes(q)) : scopedTasks;
+    const all = scopedTasks.filter(
+      (task) =>
+        (tagFilter === ANY_TAG || task.tags.includes(tagFilter)) &&
+        (!q || [task.title, task.key, ...task.tags].some((text) => text.toLowerCase().includes(q)))
+    );
     const open = all.filter((task) => task.status !== 'done');
     return {
       openCount: open.length,
@@ -81,7 +94,7 @@ function MyTasksContent() {
         bugs: open.filter((task) => task.kind === 'bug'),
       },
     };
-  }, [tasks, searchQuery, projectParam, selectedProject]);
+  }, [tasks, searchQuery, tagFilter, projectParam, selectedProject]);
 
   const filteredTasks = useMemo(() => {
     return [...groups[filterMode]].sort((a, b) => {
@@ -96,9 +109,14 @@ function MyTasksContent() {
     });
   }, [groups, projectsById, filterMode, sortMode]);
 
-  const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '';
+  const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '' || tagFilter !== ANY_TAG;
 
   const kanbanColumns: { id: TaskStatus; titleTone: string; countTone: string }[] = [
+    {
+      id: 'backlog',
+      titleTone: 'text-light-on-surface-muted dark:text-dark-on-surface-muted',
+      countTone: 'bg-light-surface dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted',
+    },
     {
       id: 'todo',
       titleTone: 'text-light-on-surface dark:text-dark-on-surface',
@@ -225,6 +243,15 @@ function MyTasksContent() {
                 className="pl-9 w-44 sm:w-52 bg-light-surface dark:bg-dark-surface text-body-sm"
               />
             </div>
+            {tags.length > 0 && (
+              <StyledSelect
+                ariaLabel={t('Filter by tag')}
+                value={tagFilter}
+                onValueChange={setChosenTag}
+                className="min-w-[120px]"
+                options={[{ value: ANY_TAG, label: t('All tags') }, ...tags.map((tag) => ({ value: tag, label: tag }))]}
+              />
+            )}
             <div className="inline-flex items-center gap-1.5">
               <ArrowUpDown className="w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
               <StyledSelect
@@ -259,6 +286,7 @@ function MyTasksContent() {
                 onClick={() => {
                   setFilterMode('all');
                   setSearchQuery('');
+                  setChosenTag(ANY_TAG);
                 }}
                 className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border font-label text-label-md"
               >
@@ -373,6 +401,7 @@ function MyTasksContent() {
                       </button>
                     </div>
                   </div>
+                  <TagList tags={task.tags} />
                   <div className="flex items-center justify-between pt-2 border-t border-light-border dark:border-dark-border">
                     <span className={`px-2 py-0.5 rounded-md font-label text-label-sm ${statusTone}`}>
                       {t(STATUS_LABELS[task.status])}
@@ -393,8 +422,8 @@ function MyTasksContent() {
           </section>
         </>
       ) : (
-        /* KANBAN VIEW (4-Column Board with Drag-and-Drop) */
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+        /* KANBAN VIEW (A Column per Status, with Drag-and-Drop) */
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
           {kanbanColumns.map((col) => {
             const colTasks = filteredTasks.filter((task) => task.status === col.id);
             return (
@@ -467,6 +496,7 @@ function MyTasksContent() {
                           >
                             {task.title}
                           </button>
+                          <TagList tags={task.tags} />
                           <div className="flex items-center justify-between pt-1">
                             <span
                               className={`font-mono text-mono-sm tabular-nums ${
@@ -568,6 +598,7 @@ function TaskTableRow({
             >
               {task.title}
             </button>
+            <TagList tags={task.tags} className="mt-1" />
           </div>
           <button
             type="button"

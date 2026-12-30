@@ -50,6 +50,7 @@ export const apiTask = (id: number, key: string, changes: Record<string, unknown
   status: 'todo',
   priority: 'Medium',
   kind: 'task',
+  tags: [],
   assignee_id: null,
   due_date: null,
   ...changes,

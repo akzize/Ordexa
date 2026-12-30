@@ -61,6 +61,7 @@ export interface TaskItem {
   status: TaskStatus;
   priority: TaskPriority;
   kind: TaskKind;
+  tags: string[];
   /** YYYY-MM-DD */
   dueDate: string | null;
   assigneeId: string | null;
@@ -69,7 +70,7 @@ export interface TaskItem {
 
 /** The changes a person can make to a task. */
 export type TaskPatch = Partial<
-  Pick<TaskItem, 'title' | 'description' | 'projectId' | 'status' | 'priority' | 'kind' | 'dueDate' | 'assigneeId'>
+  Pick<TaskItem, 'title' | 'description' | 'projectId' | 'status' | 'priority' | 'kind' | 'tags' | 'dueDate' | 'assigneeId'>
 > & { blocks?: DocBlock[] };
 
 export interface ProjectItem {

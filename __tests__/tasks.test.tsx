@@ -540,6 +540,8 @@ describe('creating a task', () => {
     expect(bodies(POST)[1]).toEqual({
       title: 'New',
       description: '',
+      status: 'todo',
+      tags: [],
       project_id: 10,
       priority: 'Medium',
       kind: 'task',

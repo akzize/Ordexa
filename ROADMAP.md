@@ -56,12 +56,14 @@ Done when planning a week in Ordexa is faster than in the tool it replaces.
 - [ ] **11. Live boards.** Task changes appear for everyone without a refresh.
 - [ ] **12. Flexible views.** Filter, group and sort the list and board, then save the result as a personal or shared view.
 - [ ] **13. Calendar view.** Show tasks by due date and drag them to reschedule. Replaces separate calendar events.
+- [x] **Tags and a Backlog status.** Added early. A tag is a name on a task: renaming one everywhere is not possible yet.
 - [ ] **14. Inbox.** Notify people when they are assigned or mentioned, or when a linked PR needs their review.
 
 ## Phase 4: Complete version 1 (about 4 weeks)
 
 - [x] **15. Docs and journal on the server.** Warn instead of overwriting when someone else has changed the page.
   - Done early, out of order. Docs kept in a browser before were not moved: the server started empty. The author and workspace owners can delete a page.
+  - The editor is now BlockNote, for tables, formatted text, dragging blocks and pasting Markdown. Images only work by address: uploading them needs storage on the server.
 - [ ] **16. Rule builder.** Start with four triggers (status changed, task created, PR opened, PR merged) and three actions (set status, assign, notify). First rule to ship: PR merged moves the task to Done. Rules must not be able to trigger each other forever.
 - [ ] **17. Reports.** Replace the fixed sample numbers with real ones from the event log.
 
