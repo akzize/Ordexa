@@ -45,7 +45,8 @@ Done when the team manages its real work in Ordexa every day.
 Done when nobody has to copy information between GitHub and Ordexa.
 
 - [ ] **7. Connect GitHub.** A GitHub App installed on chosen repos, each linked to one project. Verify every incoming update is really from GitHub, and process it in the background with retries.
-- [ ] **8. Show PRs on tasks.** A task key in a branch name, commit or PR title links it to the task, with its current state.
+- [x] **8. Show PRs on tasks.** A task key in a branch name, commit or PR title links it to the task, with its current state.
+  - Shown in the task drawer and on the task page, not yet in the list or on the board. Needs the Pull request event in the GitHub App (step 7 of `DEPLOYMENT.md`).
 - [ ] **9. Create branches.** A button on the task creates a branch named after its key, so its PR links automatically.
 - [ ] **10. Sync issues.** Issues become tasks. Title and text are read-only in Ordexa. Closing or reopening works from both sides. Priority, due date and notes stay in Ordexa.
 

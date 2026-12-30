@@ -63,6 +63,8 @@ export function toTaskDetails(task: ApiTaskWithDetails): TaskDetails {
     blocks: task.content && toBlocks(task.content),
     subtasks: task.subtasks.map(toSubtask),
     comments: task.comments.map(toComment),
+    // An API from before pull requests doesn't send them.
+    pullRequests: (task.pull_requests ?? []).map((pullRequest) => ({ ...pullRequest, id: String(pullRequest.id) })),
   };
 }
 

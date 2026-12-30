@@ -187,8 +187,8 @@ export const fr = {
     'Si vous vous connectez avec GitHub ou Google : le numéro de votre compte et votre photo de profil, ainsi que votre nom d’utilisateur GitHub. Ordexa ne voit jamais votre mot de passe sur ces services, et ne peut rien faire dans ces comptes.',
   'Your work: the workspaces, projects, tasks, subtasks, comments, docs and journal entries that you add, and a history of the changes to tasks.':
     'Votre travail : les espaces de travail, projets, tâches, sous-tâches, commentaires, docs et entrées de journal que vous ajoutez, et l’historique des modifications des tâches.',
-  'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses.':
-    'Si votre équipe associe GitHub : les noms des comptes et des dépôts GitHub qu’elle choisit.',
+  'If your team connects GitHub: the names of the GitHub accounts and repositories that it chooses, and the number, title and state of the pull requests that mention a task.':
+    'Si votre équipe associe GitHub : les noms des comptes et des dépôts GitHub qu’elle choisit, ainsi que le numéro, le titre et l’état des pull requests qui mentionnent une tâche.',
   'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.':
     'Pendant votre session : un cookie qui maintient la connexion. Le serveur conserve avec elle votre adresse IP et le nom de votre navigateur.',
   'The calendar, your language, the light or dark mode, and how you view, sort and group tasks are only saved in your browser. They are not sent to the server.':
@@ -322,6 +322,8 @@ export const fr = {
   'Connect another GitHub account': 'Associer un autre compte GitHub',
   'Connect a GitHub account or organization, then link each project to one of its repositories.':
     'Associez un compte ou une organisation GitHub, puis associez chaque projet à l’un de ses dépôts.',
+  "Put a task's key, such as WEB-12, in a branch name, commit or pull request title. The pull request then shows on the task.":
+    'Mettez la clé d’une tâche, comme WEB-12, dans le nom d’une branche, un commit ou le titre d’une pull request. La pull request s’affiche alors sur la tâche.',
   'Disconnect {account}': 'Dissocier {account}',
   'Disconnect {account}?': 'Dissocier {account} ?',
   "Projects linked to its repositories will be unlinked. Ordexa stays installed on GitHub, where the account's owner can remove it.":
@@ -525,6 +527,11 @@ export const fr = {
   'Deleted {key}': 'Tâche {key} supprimée',
   "“{title}” will be deleted for everyone, with its page, subtasks and comments. You can't undo this.":
     '« {title} » sera supprimée pour tout le monde, avec sa page, ses sous-tâches et ses commentaires. Cette action est définitive.',
+  'Pull requests': 'Pull requests',
+  'Draft': 'Brouillon',
+  'Ready for review': 'Prête à relire',
+  'Merged': 'Fusionnée',
+  'Closed without merging': 'Fermée sans fusion',
   'Subtasks': 'Sous-tâches',
   'New subtask': 'Nouvelle sous-tâche',
   'Add subtask': 'Ajouter la sous-tâche',

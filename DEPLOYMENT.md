@@ -237,12 +237,14 @@ On GitHub, open Settings → Developer settings → GitHub Apps → New GitHub A
 - **Webhook secret:** a long random text. `openssl rand -hex 32` makes one.
 - **Repository permissions:** Pull requests, read-only. GitHub adds Metadata by itself.
 - **Organization permissions:** Members, read-only. Ordexa uses it to check that whoever connects an organization owns it. Leave everything else at "No access".
-- **Subscribe to events:** Repository.
+- **Subscribe to events:** Repository and Pull request.
 - **Where can this app be installed?** "Any account", so that other people's accounts and organizations can use it. With "Only on this account", it works only for the account that owns the app.
 
 After creating it, note the **App ID** and the **Client ID**. Under Credentials, generate a **client secret**, and a **private key**: GitHub downloads a `.pem` file.
 
 An app created before owners could connect accounts themselves needs the Callback URL, the OAuth option and the Members permission added. GitHub then asks every account that installed the app to accept the new permission.
+
+An app created before tasks showed their pull requests needs the **Pull request** event added, under Permissions & events. Nobody has to accept anything for that. Pull requests from before then appear after choosing Connect GitHub again, or running `php artisan github:connect`.
 
 ### Add it to the API
 
@@ -389,6 +391,7 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 | GitHub stays on its own page after installing | "Request user authorization (OAuth) during installation" is off in the app's settings |
 | New repositories don't appear | On GitHub, the app's page → Advanced → Recent Deliveries shows what GitHub sent. **401:** the webhook secret differs. **404:** the app's settings or key file are missing, or `optimize` was not run. **202:** the cron job isn't running, or look at `php artisan queue:failed` |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
+| A pull request doesn't appear on its task | Its project isn't linked to that repository, or the app doesn't subscribe to the Pull request event (step 7). If that is right, look at the previous row |
 | No GitHub or Google button | Its two keys are missing from `.env`, or `optimize` was not run after adding them |
 | GitHub says the redirect_uri is not associated with the application, or Google shows `redirect_uri_mismatch` | The callback address at GitHub or Google is not exactly the one in step 6. It must start with `APP_URL` |
 | "Something went wrong with GitHub" (or Google) after choosing an account | Usually a wrong secret. The API's log has the details |

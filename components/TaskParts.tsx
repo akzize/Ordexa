@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Pencil, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  GitMerge,
+  GitPullRequest,
+  GitPullRequestClosed,
+  GitPullRequestDraft,
+  Pencil,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { ApiFieldLayout, ApiForm } from '@/components/ApiForm';
 import { PersonAvatar } from '@/components/Avatar';
 import { ConfirmDialog } from '@/components/FormDialog';
@@ -13,9 +21,10 @@ import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { errorMessage } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, type Message } from '@/lib/i18n';
 import { timeLabel } from '@/lib/tasks';
-import type { Subtask, TaskComment, TaskItem } from '@/types/ordexa';
+import { cn } from '@/lib/utils';
+import type { PullRequest, Subtask, TaskComment, TaskItem } from '@/types/ordexa';
 
 /** Whether the latest changes to a task have reached the server. */
 export function TaskSaveStatus({ taskKey }: { taskKey: string }) {
@@ -58,6 +67,47 @@ export function PropertyRow({ icon: Icon, label, children }: { icon: LucideIcon;
       </span>
       <div className="flex min-w-0 flex-1 items-center">{children}</div>
     </div>
+  );
+}
+
+const PULL_REQUEST_STATES: Record<PullRequest['state'], [LucideIcon, string, Message]> = {
+  draft: [GitPullRequestDraft, 'text-muted-foreground', 'Draft'],
+  open: [GitPullRequest, 'text-emerald-600 dark:text-mint', 'Ready for review'],
+  merged: [GitMerge, 'text-primary', 'Merged'],
+  closed: [GitPullRequestClosed, 'text-rose-600 dark:text-coral', 'Closed without merging'],
+};
+
+/** The property with the task's pull requests on GitHub. Left out while there are none. */
+export function PullRequestsRow({ pullRequests = [] }: { pullRequests?: PullRequest[] }) {
+  const t = useT();
+  if (pullRequests.length === 0) return null;
+
+  return (
+    <PropertyRow icon={GitPullRequest} label={t('Pull requests')}>
+      <ul className="flex min-w-0 flex-1 flex-col">
+        {pullRequests.map(({ id, repository, number, title, state, url }) => {
+          const [Icon, tone, label] = PULL_REQUEST_STATES[state];
+          return (
+            <li key={id}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-start gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', tone)} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="break-words font-body text-[13px] leading-5">{title}</span>
+                  <span className="break-words font-body text-body-sm text-muted-foreground">
+                    {`${t(label)} · ${repository} #${number}`}
+                  </span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </PropertyRow>
   );
 }
 
