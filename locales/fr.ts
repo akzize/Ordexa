@@ -465,6 +465,7 @@ export const fr = {
   'Task filters': 'Filtres des tâches',
   'All': 'Toutes',
   'Search tasks...': 'Rechercher...',
+  'Reverse the order': 'Inverser l’ordre',
   'Sort tasks': 'Trier les tâches',
   'No tasks match this filter': 'Aucune tâche ne correspond à ce filtre',
   'No tasks here yet': 'Aucune tâche pour le moment',

@@ -6,7 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
 import { LayoutGroup, motion, MotionConfig } from 'motion/react';
 import {
-  ArrowUpDown,
+  ArrowDown,
+  ArrowUp,
   Columns3,
   Maximize2,
   Plus,
@@ -24,26 +25,29 @@ import { useT, type Message } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { TagList } from '@/components/TagInput';
 import { CompleteButton, DueLabel, PriorityLabel, StatusIcon, StatusLabel } from '@/components/TaskSignals';
-import { allTags, compareDueDates, isDueToday, STATUS_LABELS } from '@/lib/tasks';
+import { allTags, compareDueDates, isDueToday, PRIORITIES, STATUS_LABELS } from '@/lib/tasks';
 import { ProjectItem, TaskItem, TaskStatus } from '@/types/ordexa';
 
 /** Longer than a tag can be, so it is never one. */
 const ANY_TAG = 'every tag, and tasks without any';
 
 type FilterMode = 'all' | 'today' | 'in-progress' | 'in-review' | 'bugs';
-type SortMode = 'due' | 'priority' | 'project';
+type SortColumn = 'key' | 'title' | 'project' | 'status' | 'priority' | 'due';
+
+/** The columns of the list, which are also the choices in the menu. */
+const SORT_COLUMNS: { id: SortColumn; label: Message }[] = [
+  { id: 'key', label: 'Key' },
+  { id: 'title', label: 'Task' },
+  { id: 'project', label: 'Project' },
+  { id: 'status', label: 'Status' },
+  { id: 'priority', label: 'Priority' },
+  { id: 'due', label: 'Due' },
+];
 
 const COLUMNS = Object.keys(STATUS_LABELS) as TaskStatus[];
 
 /** Rows and cards glide to their new place, so that people can follow them. */
 const MOVE = { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] } as const;
-
-const PRIORITY_WEIGHT: Record<string, number> = {
-  Urgent: 0,
-  High: 1,
-  Medium: 2,
-  Low: 3,
-};
 
 function MyTasksContent() {
   const t = useT();
@@ -61,7 +65,7 @@ function MyTasksContent() {
     initialFilterParam === 'bugs' ? 'bugs' : 'all'
   );
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
-  const [sortMode, setSortMode] = useState<SortMode>('due');
+  const [sort, setSort] = useState<{ by: SortColumn; descending: boolean }>({ by: 'due', descending: false });
   const [searchQuery, setSearchQuery] = useState('');
   const [chosenTag, setChosenTag] = useState(ANY_TAG);
   const [draggedTaskKey, setDraggedTaskKey] = useState<string | null>(null);
@@ -105,17 +109,22 @@ function MyTasksContent() {
   }, [tasks, searchQuery, tagFilter, projectParam, selectedProject]);
 
   const filteredTasks = useMemo(() => {
+    const nameOf = (task: TaskItem) => projectsById.get(task.projectId)?.name ?? '';
+    const compare: Record<SortColumn, (a: TaskItem, b: TaskItem) => number> = {
+      // WEB-9 comes before WEB-10.
+      key: (a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }),
+      title: (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }),
+      project: (a, b) => nameOf(a).localeCompare(nameOf(b)),
+      status: (a, b) => COLUMNS.indexOf(a.status) - COLUMNS.indexOf(b.status),
+      priority: (a, b) => PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority),
+      due: compareDueDates,
+    };
     return [...groups[filterMode]].sort((a, b) => {
-      if (sortMode === 'priority') {
-        return (PRIORITY_WEIGHT[a.priority] ?? 9) - (PRIORITY_WEIGHT[b.priority] ?? 9);
-      }
-      if (sortMode === 'project') {
-        const nameOf = (task: TaskItem) => projectsById.get(task.projectId)?.name ?? '';
-        return nameOf(a).localeCompare(nameOf(b));
-      }
-      return compareDueDates(a, b);
+      // Tasks without a date stay last, whatever the direction.
+      const undated = sort.by === 'due' && (a.dueDate === null || b.dueDate === null);
+      return compare[sort.by](a, b) * (sort.descending && !undated ? -1 : 1);
     });
-  }, [groups, projectsById, filterMode, sortMode]);
+  }, [groups, projectsById, filterMode, sort]);
 
   const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '' || tagFilter !== ANY_TAG;
 
@@ -239,18 +248,22 @@ function MyTasksContent() {
                 />
               )}
               <div className="inline-flex items-center gap-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('Reverse the order')}
+                  title={t('Reverse the order')}
+                  onClick={() => setSort({ ...sort, descending: !sort.descending })}
+                >
+                  {sort.descending ? <ArrowDown /> : <ArrowUp />}
+                </Button>
                 <StyledSelect
                   ariaLabel={t('Sort tasks')}
-                  value={sortMode}
-                  onValueChange={(v) => setSortMode(v as SortMode)}
+                  value={sort.by}
+                  onValueChange={(by) => setSort({ by: by as SortColumn, descending: false })}
                   size="sm"
                   className="min-w-[112px] bg-surface shadow-none"
-                  options={[
-                    { value: 'due', label: t('Due date') },
-                    { value: 'priority', label: t('Priority') },
-                    { value: 'project', label: t('Project') },
-                  ]}
+                  options={SORT_COLUMNS.map((column) => ({ value: column.id, label: t(column.label) }))}
                 />
               </div>
             </div>
@@ -294,12 +307,34 @@ function MyTasksContent() {
                   <thead>
                     <tr className="h-9 border-b border-border font-body text-body-sm text-muted-foreground">
                       <th className="w-10 pl-4" />
-                      <th className="px-3 font-normal">{t('Key')}</th>
-                      <th className="px-3 font-normal">{t('Task')}</th>
-                      <th className="px-3 font-normal">{t('Project')}</th>
-                      <th className="px-3 font-normal">{t('Status')}</th>
-                      <th className="px-3 font-normal">{t('Priority')}</th>
-                      <th className="pl-3 pr-4 text-right font-normal">{t('Due')}</th>
+                      {SORT_COLUMNS.map((column) => {
+                        const active = sort.by === column.id;
+                        const Arrow = active && sort.descending ? ArrowDown : ArrowUp;
+                        const last = column.id === 'due';
+                        return (
+                          <th
+                            key={column.id}
+                            aria-sort={active ? (sort.descending ? 'descending' : 'ascending') : undefined}
+                            className={cn('px-3 font-normal', last && 'pr-4')}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSort({ by: column.id, descending: active && !sort.descending })}
+                              className={cn(
+                                'group/sort flex items-center gap-1 whitespace-nowrap rounded transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                                last && 'ml-auto flex-row-reverse',
+                                active && 'text-foreground'
+                              )}
+                            >
+                              {t(column.label)}
+                              <Arrow
+                                aria-hidden="true"
+                                className={cn('size-3 shrink-0', !active && 'opacity-0 group-hover/sort:opacity-60')}
+                              />
+                            </button>
+                          </th>
+                        );
+                      })}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-border dark:divide-dark-border">
