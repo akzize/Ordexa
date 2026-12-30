@@ -244,7 +244,7 @@ After creating it, note the **App ID** and the **Client ID**. Under Credentials,
 
 An app created before owners could connect accounts themselves needs the Callback URL, the OAuth option and the Members permission added. GitHub then asks every account that installed the app to accept the new permission.
 
-An app created before tasks showed their pull requests needs the **Pull request** event added, under Permissions & events. Nobody has to accept anything for that. Pull requests from before then appear after choosing Connect GitHub again, or running `php artisan github:connect`.
+An app created before tasks showed their pull requests needs the **Pull request** event added, under Permissions & events. Nobody has to accept anything for that. To bring in pull requests from before then, set the project to **No repository** in Ordexa's settings and choose its repository again, or run `php artisan github:connect` on the server.
 
 ### Add it to the API
 
@@ -288,7 +288,7 @@ Only someone who owns the GitHub account, or is an owner of the organization, ca
 
 To move an account to another workspace, run `php artisan github:connect` on the server, and choose the account and the workspace. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
 
-Repositories that are added or renamed on GitHub later appear by themselves, through the cron job above. If one doesn't, choose Connect GitHub again, or run `php artisan github:connect`: both fetch the whole list.
+Repositories that are added or renamed on GitHub later appear by themselves, through the cron job above. If one doesn't, run `php artisan github:connect` on the server and choose the same account and workspace again: that fetches the whole list. Connect GitHub in the settings only adds accounts that aren't connected yet.
 
 ## 8. Check that it works
 
@@ -388,6 +388,7 @@ Ordexa can't be used between `down` and `up`. If a step fails, stop there and fi
 | No reset email | Look in Resend's log first, then in the API's log |
 | No "GitHub repositories" in the settings | You are not an owner of the workspace, or `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET` are missing from `.env`, or `optimize` was not run after adding them |
 | "Only the owner of a GitHub account or organization can connect it" for your own organization | The app lacks the Members permission (step 7), or that permission is waiting to be accepted on GitHub, under the organization's Settings → GitHub Apps |
+| Connecting an organization opens the installation on your personal account | The app can only be installed on the account that owns it. On the app's page → Advanced, choose "Make public", then install it on the organization. If it is installed there already, look at the previous row |
 | GitHub stays on its own page after installing | "Request user authorization (OAuth) during installation" is off in the app's settings |
 | New repositories don't appear | On GitHub, the app's page → Advanced → Recent Deliveries shows what GitHub sent. **401:** the webhook secret differs. **404:** the app's settings or key file are missing, or `optimize` was not run. **202:** the cron job isn't running, or look at `php artisan queue:failed` |
 | Error 500 | Read the newest file in `~/ordexa-api/storage/logs/` |
