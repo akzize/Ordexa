@@ -81,7 +81,7 @@ bun run api:types                               # types/api.ts from ../Ordexa-ba
 
 `context/OrdexaContext.tsx` holds everything that has not moved to the API. `useOrdexa()` exposes that data, its mutations, and global UI state (modals, task drawer, command palette, toast).
 
-- **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v2` on every change. Theme, density, and the sort and grouping of the task list (`MyTasksView`) have their own keys. Other UI state is plain `useState` and is not saved.
+- **Persisted data** is the single `PersistedState` object, saved to localStorage under `ordexa-app-state-v2` on every change. Theme, density, and the view (list or board), sort and grouping of the tasks (`MyTasksView`) have their own keys. Other UI state is plain `useState` and is not saved.
 - **Initial data** is empty. Saved state is shallow-merged over it in an effect. Adding a top-level key to `PersistedState` is therefore safe for existing users, but changing the shape of a nested item (a calendar event) is not migrated. Browsers used before tasks and docs moved to the API still have `tasks` and `docs` lists in there, which are kept but not used.
 - **To add a mutation**, update three places: the `OrdexaContextValue` interface, the callback, and the `value` object at the bottom of the provider.
 - While the timer runs, state changes every second, so every `useOrdexa()` consumer re-renders and localStorage is rewritten each second.

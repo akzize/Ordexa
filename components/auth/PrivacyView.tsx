@@ -61,7 +61,7 @@ export function PrivacyView() {
           </ul>
           <p>
             {t(
-              'The calendar, your language, the light or dark mode, and how you sort and group tasks are only saved in your browser. They are not sent to the server.'
+              'The calendar, your language, the light or dark mode, and how you view, sort and group tasks are only saved in your browser. They are not sent to the server.'
             )}
           </p>
         </Section>

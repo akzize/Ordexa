@@ -818,7 +818,18 @@ describe('remembering how the list is shown', () => {
     expect(grouping()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it.each(['not json', 'null', '{"sort":{"by":"gone"},"collapsed":"done"}'])(
+  it('opens on the board again after it was left there', async () => {
+    await open(answers, <MyTasksView />);
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Kanban' }));
+
+    cleanup();
+    await open(answers, <MyTasksView />);
+    expect(screen.getByRole('tab', { name: 'Kanban' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it.each(['not json', 'null', '{"view":"gone","sort":{"by":"gone"},"collapsed":"done"}'])(
     'starts with the defaults when %s is saved',
     async (saved) => {
       window.localStorage.setItem('ordexa-task-list', saved);
