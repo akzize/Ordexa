@@ -320,6 +320,19 @@ export const fr = {
   "Couldn't load the GitHub repositories.": 'Impossible de charger les dépôts GitHub.',
   'Connect GitHub': 'Associer GitHub',
   'Connect another GitHub account': 'Associer un autre compte GitHub',
+  'Choose which GitHub account to connect.': 'Choisissez le compte GitHub à associer.',
+  'Which GitHub account?': 'Quel compte GitHub ?',
+  'Choose the account whose repositories you want to use in {workspace}.':
+    'Choisissez le compte dont vous voulez utiliser les dépôts dans {workspace}.',
+  'Connected to this workspace': 'Associé à cet espace de travail',
+  'Connected to {workspace}': 'Associé à {workspace}',
+  'Connected to another workspace': 'Associé à un autre espace de travail',
+  'Connect {account}': 'Associer {account}',
+  'Move {account} here': 'Déplacer {account} ici',
+  'Move here': 'Déplacer ici',
+  'Moving an account unlinks its repositories from the projects of its old workspace.':
+    'Déplacer un compte dissocie ses dépôts des projets de son ancien espace de travail.',
+  'Add an account that is not listed': 'Ajouter un compte absent de la liste',
   'Connect a GitHub account or organization, then link each project to one of its repositories.':
     'Associez un compte ou une organisation GitHub, puis associez chaque projet à l’un de ses dépôts.',
   "Put a task's key, such as WEB-12, in a branch name, commit or pull request title. The pull request then shows on the task.":

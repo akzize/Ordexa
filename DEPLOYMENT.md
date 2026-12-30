@@ -281,14 +281,14 @@ With a slower schedule, updates arrive later, but nothing is lost. An update tha
 ### Connect an account
 
 1. In Ordexa, an owner of the workspace opens Settings → GitHub repositories and chooses **Connect GitHub**.
-2. GitHub asks them to authorize the app. If it isn't installed on one of their accounts yet, GitHub then shows where to install it, and which repositories Ordexa may see.
+2. GitHub asks them to authorize the app. If it isn't installed on one of their accounts yet, GitHub then shows where to install it, and which repositories Ordexa may see. Someone with the app on several accounts chooses one of them back in Ordexa.
 3. Back in Ordexa, they choose a repository for each project.
 
-Only someone who owns the GitHub account, or is an owner of the organization, can connect it. An organization member can ask for the app on GitHub, and connect it once an owner has approved it there. An account stays with the first workspace that connects it.
+Only someone who owns the GitHub account, or is an owner of the organization, can connect it. An organization member can ask for the app on GitHub, and connect it once an owner has approved it there. An account belongs to one workspace. An owner of both workspaces can move it: choose Connect GitHub in the new one, then **Move here** next to the account.
 
-To move an account to another workspace, run `php artisan github:connect` on the server, and choose the account and the workspace. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
+To move an account in any other case, run `php artisan github:connect` on the server, and choose the account and the workspace. Check the email addresses shown with the workspace: anyone with an Ordexa account can create a workspace with any name.
 
-Repositories that are added or renamed on GitHub later appear by themselves, through the cron job above. If one doesn't, run `php artisan github:connect` on the server and choose the same account and workspace again: that fetches the whole list. Connect GitHub in the settings only adds accounts that aren't connected yet.
+Repositories that are added or renamed on GitHub later appear by themselves, through the cron job above. If one doesn't, run `php artisan github:connect` on the server and choose the same account and workspace again: that fetches the whole list. Connect GitHub in the settings doesn't do that for an account that is already connected to the workspace.
 
 ## 8. Check that it works
 

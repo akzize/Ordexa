@@ -147,6 +147,69 @@ describe('connecting GitHub', () => {
     expect(window.location.search).toBe('');
   });
 
+  describe('choosing an account', () => {
+    const ACCOUNTS = 'GET /api/github/workspaces/1/accounts';
+    const accounts = {
+      status: 200,
+      body: {
+        data: [
+          { id: 78, account: 'acme', connected: 'elsewhere', workspace: 'Agency', can_connect: true },
+          { id: 79, account: 'other', connected: 'elsewhere', workspace: null, can_connect: false },
+          { id: 77, account: 'sam', connected: 'free', workspace: null, can_connect: true },
+        ],
+        meta: { install_url: 'https://github.com/apps/ordexa-app/installations/new?state=abc' },
+      },
+    };
+
+    it('connects only the chosen account', async () => {
+      const { sent } = mockApi({
+        ...BASE,
+        [LIST]: [CONNECTABLE, acme(null, true)],
+        [ACCOUNTS]: accounts,
+        'PUT /api/github/workspaces/1/accounts/77': { status: 204 },
+      });
+      open('/?github=choose');
+
+      const dialog = await screen.findByRole('dialog', { name: 'Which GitHub account?' });
+      expect(await within(dialog).findByRole('button', { name: 'Move acme here' })).toBeInTheDocument();
+      expect(within(dialog).getByText('Connected to Agency')).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /other/ })).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('link', { name: 'Add an account that is not listed' })).toHaveAttribute(
+        'href',
+        'https://github.com/apps/ordexa-app/installations/new?state=abc'
+      );
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Connect sam' }));
+
+      expect(await screen.findByText('GitHub is connected. Link each project to its repository below.')).toBeInTheDocument();
+      expect(await screen.findByLabelText('Repository of Website')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Which GitHub account?' })).not.toBeInTheDocument();
+      expect(sent('PUT /api/github/workspaces/1/accounts/77')).toHaveLength(1);
+    });
+
+    it('stays open and says why when the server refuses', async () => {
+      mockApi({
+        ...BASE,
+        [LIST]: CONNECTABLE,
+        [ACCOUNTS]: accounts,
+        'PUT /api/github/workspaces/1/accounts/78': { status: 409, body: { message: 'Taken.' } },
+      });
+      open('/?github=choose');
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Move acme here' }));
+
+      expect(await screen.findByText('Taken.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Move acme here' })).toBeEnabled();
+    });
+
+    it('asks to start again when the server no longer knows the accounts', async () => {
+      mockApi({ ...BASE, [LIST]: CONNECTABLE, [ACCOUNTS]: { status: 404 } });
+      open('/?github=choose');
+
+      expect(await screen.findByText('Something went wrong with GitHub. Try again.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Connect GitHub' })).toBeInTheDocument();
+    });
+  });
+
   it('offers another account once one is connected', async () => {
     mockApi({ ...BASE, [LIST]: acme(10, true) });
     open();

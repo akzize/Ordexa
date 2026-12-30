@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FormMessage } from '@/components/auth/AuthCard';
 import { ConfirmDialog } from '@/components/FormDialog';
+import { GitHubAccountDialog } from '@/components/GitHubAccountDialog';
 import { Button } from '@/components/ui/button';
 import { StyledSelect } from '@/components/ui/select';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { api, errorMessage, isGone, type ApiAnswer } from '@/lib/api';
-import { currentGitHubResult } from '@/lib/github-connection';
+import { currentGitHubResult, readGitHubResult } from '@/lib/github-connection';
 import { useT } from '@/lib/i18n';
 
 type Answer = ApiAnswer<'/workspaces/{workspace}/github', 'get'>;
@@ -119,7 +120,7 @@ export function GitHubRepositories() {
 
   return (
     <Section>
-      {result && (
+      {result && !result.choosing && (
         <FormMessage tone={result.succeeded ? 'success' : 'error'}>{t(result.message)}</FormMessage>
       )}
       {accounts.length === 0 ? (
@@ -189,6 +190,16 @@ export function GitHubRepositories() {
         </>
       )}
       {connectButton}
+      {result?.choosing && (
+        <GitHubAccountDialog
+          onClose={() => setResult(null)}
+          onConnected={() => {
+            setResult(readGitHubResult({ github: 'connected' }));
+            void load();
+          }}
+          onUnavailable={() => setResult(readGitHubResult({ github: 'failed' }))}
+        />
+      )}
       <ConfirmDialog
         open={disconnecting !== null}
         onClose={() => setDisconnecting(null)}
