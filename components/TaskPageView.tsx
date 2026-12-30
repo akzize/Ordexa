@@ -127,7 +127,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Link href="/tasks" className={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3' })}>
-              <ArrowLeft aria-hidden="true" className="size-4" />
+              <ArrowLeft aria-hidden="true" />
               {t('My tasks')}
             </Link>
             <span className="font-mono text-mono-sm text-muted-foreground">{task.key}</span>

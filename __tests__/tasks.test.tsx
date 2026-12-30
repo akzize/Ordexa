@@ -721,6 +721,40 @@ describe('task filters', () => {
   });
 });
 
+describe('sorting the list', () => {
+  it('sorts by the column that is clicked, and the other way on a second click', async () => {
+    await open(
+      {
+        ...TWO_WORKSPACES,
+        [LIST]: taskPage([
+          apiTask(1, 'WEB-10', { title: 'Banana', priority: 'Low', due_date: '2026-12-04' }),
+          apiTask(2, 'WEB-9', { title: 'Cherry', priority: 'Urgent', due_date: null }),
+          apiTask(3, 'WEB-2', { title: 'Apple', priority: 'High', due_date: '2026-12-10' }),
+        ]),
+      },
+      <MyTasksView />
+    );
+    const table = screen.getByRole('table');
+    const order = () => within(table).getAllByText(/^(Apple|Banana|Cherry)$/).map((title) => title.textContent);
+    const click = (name: string) => fireEvent.click(within(table).getByRole('button', { name }));
+
+    expect(order()).toEqual(['Banana', 'Apple', 'Cherry']);
+    // The task without a date stays last.
+    click('Due');
+    expect(order()).toEqual(['Apple', 'Banana', 'Cherry']);
+    expect(within(table).getByRole('columnheader', { name: 'Due' })).toHaveAttribute('aria-sort', 'descending');
+
+    click('Key');
+    expect(order()).toEqual(['Apple', 'Cherry', 'Banana']);
+    expect(within(table).getByRole('columnheader', { name: 'Due' })).not.toHaveAttribute('aria-sort');
+    click('Priority');
+    expect(order()).toEqual(['Cherry', 'Apple', 'Banana']);
+    click('Task');
+    click('Task');
+    expect(order()).toEqual(['Cherry', 'Banana', 'Apple']);
+  });
+});
+
 describe('the board', () => {
   it('moves a card to the column where it is dropped', async () => {
     const { bodies } = await open(
