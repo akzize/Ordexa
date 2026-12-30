@@ -51,6 +51,7 @@ const COLUMNS = Object.keys(STATUS_LABELS) as TaskStatus[];
 type GroupHeading = { heading: TaskStatus; count: number; open: boolean };
 
 interface ListSettings {
+  view: 'list' | 'kanban';
   sort: { by: SortColumn; descending: boolean };
   grouped: boolean;
   /** The groups that are closed. */
@@ -59,7 +60,7 @@ interface ListSettings {
 
 const LIST_SETTINGS_KEY = 'ordexa-task-list';
 
-/** How the person left the list in this browser. Anything missing or unknown falls back to the default. */
+/** How the person left the page in this browser. Anything missing or unknown falls back to the default. */
 function readListSettings(): ListSettings {
   let saved: Partial<ListSettings> | null = null;
   try {
@@ -69,6 +70,7 @@ function readListSettings(): ListSettings {
   }
   const by = SORT_COLUMNS.find((column) => column.id === saved?.sort?.by)?.id;
   return {
+    view: saved?.view === 'kanban' ? 'kanban' : 'list',
     sort: by ? { by, descending: saved?.sort?.descending === true } : { by: 'due', descending: false },
     grouped: saved?.grouped !== false,
     collapsed: COLUMNS.filter((status) => Array.isArray(saved?.collapsed) && saved.collapsed.includes(status)),
@@ -89,12 +91,12 @@ function MyTasksContent() {
   const { tasks, toggleTaskComplete, updateTaskStatus } = useTasks();
   const { activeWorkspace, projects } = useWorkspaces();
 
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [savedSettings] = useState(readListSettings);
+  const [viewMode, setViewMode] = useState(savedSettings.view);
   const [filterMode, setFilterMode] = useState<FilterMode>(
     initialFilterParam === 'bugs' ? 'bugs' : 'all'
   );
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
-  const [savedSettings] = useState(readListSettings);
   const [sort, setSort] = useState(savedSettings.sort);
   const [grouped, setGrouped] = useState(savedSettings.grouped);
   const [collapsed, setCollapsed] = useState(savedSettings.collapsed);
@@ -105,11 +107,11 @@ function MyTasksContent() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(LIST_SETTINGS_KEY, JSON.stringify({ sort, grouped, collapsed } satisfies ListSettings));
+      localStorage.setItem(LIST_SETTINGS_KEY, JSON.stringify({ view: viewMode, sort, grouped, collapsed } satisfies ListSettings));
     } catch {
       // Ignore storage write errors
     }
-  }, [sort, grouped, collapsed]);
+  }, [viewMode, sort, grouped, collapsed]);
 
   if (initialFilterParam !== prevFilterParam) {
     setPrevFilterParam(initialFilterParam);
