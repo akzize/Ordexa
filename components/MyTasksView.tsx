@@ -8,7 +8,9 @@ import { LayoutGroup, motion, MotionConfig } from 'motion/react';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   Columns3,
+  Layers,
   Maximize2,
   Plus,
   Search,
@@ -46,6 +48,8 @@ const SORT_COLUMNS: { id: SortColumn; label: Message }[] = [
 
 const COLUMNS = Object.keys(STATUS_LABELS) as TaskStatus[];
 
+type GroupHeading = { heading: TaskStatus; count: number; open: boolean };
+
 /** Rows and cards glide to their new place, so that people can follow them. */
 const MOVE = { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] } as const;
 
@@ -66,6 +70,8 @@ function MyTasksContent() {
   );
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
   const [sort, setSort] = useState<{ by: SortColumn; descending: boolean }>({ by: 'due', descending: false });
+  const [grouped, setGrouped] = useState(true);
+  const [collapsed, setCollapsed] = useState<TaskStatus[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [chosenTag, setChosenTag] = useState(ANY_TAG);
   const [draggedTaskKey, setDraggedTaskKey] = useState<string | null>(null);
@@ -126,10 +132,28 @@ function MyTasksContent() {
     });
   }, [groups, projectsById, filterMode, sort]);
 
+  /** What the list shows from top to bottom: tasks, and the heading of each status when they are grouped. */
+  const rows = useMemo<(TaskItem | GroupHeading)[]>(() => {
+    if (!grouped) return filteredTasks;
+    const statuses = sort.by === 'status' && sort.descending ? [...COLUMNS].reverse() : COLUMNS;
+    return statuses.flatMap((status) => {
+      const members = filteredTasks.filter((task) => task.status === status);
+      if (members.length === 0) return [];
+      const open = !collapsed.includes(status);
+      return [{ heading: status, count: members.length, open }, ...(open ? members : [])];
+    });
+  }, [filteredTasks, grouped, collapsed, sort]);
+
+  const toggleGroup = (status: TaskStatus) =>
+    setCollapsed((current) =>
+      current.includes(status) ? current.filter((other) => other !== status) : [...current, status]
+    );
+
   const isFiltered = filterMode !== 'all' || searchQuery.trim() !== '' || tagFilter !== ANY_TAG;
 
   // Places are only measured again when this changes, and not on every tick of the timer.
   const order = filteredTasks.map((task) => `${task.id}:${task.status}`).join();
+  const listOrder = rows.map((row) => ('heading' in row ? row.heading : row.id)).join();
 
   return (
     <MotionConfig reducedMotion="user" transition={MOVE}>
@@ -247,6 +271,18 @@ function MyTasksContent() {
                   options={[{ value: ANY_TAG, label: t('All tags') }, ...tags.map((tag) => ({ value: tag, label: tag }))]}
                 />
               )}
+              {viewMode === 'list' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={grouped}
+                  onClick={() => setGrouped(!grouped)}
+                  className={cn('text-muted-foreground', grouped && 'bg-accent text-primary')}
+                >
+                  <Layers aria-hidden="true" />
+                  {t('Group by status')}
+                </Button>
+              )}
               <div className="inline-flex items-center gap-1.5">
                 <Button
                   variant="ghost"
@@ -338,17 +374,26 @@ function MyTasksContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-light-border dark:divide-dark-border">
-                    {filteredTasks.map((task) => (
-                      <TaskTableRow
-                        key={task.id}
-                        order={order}
-                        task={task}
-                        project={projectsById.get(task.projectId)}
-                        onToggle={() => toggleTaskComplete(task.key)}
-                        onOpen={() => openTaskDrawer(task.key)}
-                        onOpenPage={() => router.push(`/tasks/${task.key}`)}
-                      />
-                    ))}
+                    {/* One flat list, so that a task keeps its row and glides when it changes group. */}
+                    {rows.map((row) =>
+                      'heading' in row ? (
+                        <motion.tr key={row.heading} layout="position" layoutDependency={listOrder} className="bg-muted/50">
+                          <td colSpan={SORT_COLUMNS.length + 1} className="p-0">
+                            <GroupToggle group={row} onToggle={() => toggleGroup(row.heading)} />
+                          </td>
+                        </motion.tr>
+                      ) : (
+                        <TaskTableRow
+                          key={row.id}
+                          order={listOrder}
+                          task={row}
+                          project={projectsById.get(row.projectId)}
+                          onToggle={() => toggleTaskComplete(row.key)}
+                          onOpen={() => openTaskDrawer(row.key)}
+                          onOpenPage={() => router.push(`/tasks/${row.key}`)}
+                        />
+                      )
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -356,42 +401,48 @@ function MyTasksContent() {
 
             {/* LIST VIEW — Mobile Card Stack */}
             <section className="md:hidden flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-              {filteredTasks.map((task) => (
-                <motion.article
-                  key={task.id}
-                  layout="position"
-                  layoutDependency={order}
-                  className="flex items-start gap-3 px-3 py-3"
-                >
-                  <span className="flex h-5 items-center">
-                    <CompleteButton task={task} onToggle={() => toggleTaskComplete(task.key)} />
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <button type="button" onClick={() => openTaskDrawer(task.key)} className="min-w-0 text-left">
-                      <span className={cn('block font-body text-body-md', task.status === 'done' && 'text-muted-foreground line-through')}>
-                        {task.title}
-                      </span>
-                      <span className="font-body text-body-sm text-muted-foreground">
-                        {task.key} · {projectsById.get(task.projectId)?.name}
-                      </span>
-                    </button>
-                    <TagList tags={task.tags} />
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-                      <StatusLabel status={task.status} />
-                      <PriorityLabel priority={task.priority} />
-                      <DueLabel task={task} />
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => router.push(`/tasks/${task.key}`)}
-                    aria-label={t('Open {key} as page', { key: task.key })}
+              {rows.map((row) =>
+                'heading' in row ? (
+                  <motion.div key={row.heading} layout="position" layoutDependency={listOrder} className="bg-muted/50">
+                    <GroupToggle group={row} onToggle={() => toggleGroup(row.heading)} />
+                  </motion.div>
+                ) : (
+                  <motion.article
+                    key={row.id}
+                    layout="position"
+                    layoutDependency={listOrder}
+                    className="flex items-start gap-3 px-3 py-3"
                   >
-                    <Maximize2 />
-                  </Button>
-                </motion.article>
-              ))}
+                    <span className="flex h-5 items-center">
+                      <CompleteButton task={row} onToggle={() => toggleTaskComplete(row.key)} />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <button type="button" onClick={() => openTaskDrawer(row.key)} className="min-w-0 text-left">
+                        <span className={cn('block font-body text-body-md', row.status === 'done' && 'text-muted-foreground line-through')}>
+                          {row.title}
+                        </span>
+                        <span className="font-body text-body-sm text-muted-foreground">
+                          {row.key} · {projectsById.get(row.projectId)?.name}
+                        </span>
+                      </button>
+                      <TagList tags={row.tags} />
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+                        <StatusLabel status={row.status} />
+                        <PriorityLabel priority={row.priority} />
+                        <DueLabel task={row} />
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => router.push(`/tasks/${row.key}`)}
+                      aria-label={t('Open {key} as page', { key: row.key })}
+                    >
+                      <Maximize2 />
+                    </Button>
+                  </motion.article>
+                )
+              )}
             </section>
           </>
         ) : (
@@ -492,6 +543,26 @@ export function MyTasksView() {
     <Suspense fallback={<div className="p-6 font-body text-body-md">{t('Loading tasks...')}</div>}>
       <MyTasksContent />
     </Suspense>
+  );
+}
+
+function GroupToggle({ group, onToggle }: { group: GroupHeading; onToggle: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      aria-expanded={group.open}
+      onClick={onToggle}
+      className="flex h-9 w-full items-center gap-2 px-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+    >
+      <ChevronDown
+        aria-hidden="true"
+        className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !group.open && '-rotate-90')}
+      />
+      <StatusIcon status={group.heading} />
+      <span className="font-label text-label-md">{t(STATUS_LABELS[group.heading])}</span>
+      <span className="font-body text-body-sm text-muted-foreground tabular-nums">{group.count}</span>
+    </button>
   );
 }
 

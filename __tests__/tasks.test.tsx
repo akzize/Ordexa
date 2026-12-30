@@ -755,6 +755,43 @@ describe('sorting the list', () => {
   });
 });
 
+describe('grouping the list by status', () => {
+  it('shows each status with its tasks, and can close a group or turn grouping off', async () => {
+    await open(
+      {
+        ...TWO_WORKSPACES,
+        [LIST]: taskPage([
+          apiTask(1, 'WEB-1', { title: 'Apple', status: 'done', due_date: '2026-12-01' }),
+          apiTask(2, 'WEB-2', { title: 'Banana', status: 'todo', due_date: '2026-12-03' }),
+          apiTask(3, 'WEB-3', { title: 'Cherry', status: 'todo', due_date: '2026-12-02' }),
+        ]),
+      },
+      <MyTasksView />
+    );
+    const table = screen.getByRole('table');
+    const shown = () =>
+      within(table).getAllByRole('button', { name: /^(Apple|Banana|Cherry|Todo ?\d|Done ?\d)$/ }).map((row) => row.textContent);
+
+    // Sorted inside each group, and a status without tasks is left out.
+    expect(shown()).toEqual(['Todo2', 'Cherry', 'Banana', 'Done1', 'Apple']);
+
+    const todo = within(table).getByRole('button', { name: /^Todo/ });
+    fireEvent.click(todo);
+    expect(todo).toHaveAttribute('aria-expanded', 'false');
+    expect(shown()).toEqual(['Todo2', 'Done1', 'Apple']);
+    fireEvent.click(todo);
+
+    // Sorting by status the other way turns the groups around.
+    fireEvent.click(within(table).getByRole('button', { name: 'Status' }));
+    fireEvent.click(within(table).getByRole('button', { name: 'Status' }));
+    expect(shown()[0]).toBe('Done1');
+
+    fireEvent.click(within(table).getByRole('button', { name: 'Due' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Group by status' }));
+    expect(shown()).toEqual(['Apple', 'Cherry', 'Banana']);
+  });
+});
+
 describe('the board', () => {
   it('moves a card to the column where it is dropped', async () => {
     const { bodies } = await open(
