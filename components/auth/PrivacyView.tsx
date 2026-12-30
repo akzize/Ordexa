@@ -6,7 +6,7 @@ import { AUTH_LINK_CLASS, AuthCard } from '@/components/auth/AuthCard';
 import { useT } from '@/lib/i18n';
 
 /** The day this text last changed. Update it with the text. */
-const UPDATED = new Date(2026, 11, 23);
+const UPDATED = new Date(2026, 11, 30);
 
 /**
  * What Ordexa keeps about people. Google asks for this page before people can
@@ -61,7 +61,7 @@ export function PrivacyView() {
           </ul>
           <p>
             {t(
-              'The calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.'
+              'The calendar, your language, the light or dark mode, and how you sort and group tasks are only saved in your browser. They are not sent to the server.'
             )}
           </p>
         </Section>

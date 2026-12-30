@@ -191,8 +191,8 @@ export const fr = {
     'Si votre équipe associe GitHub : les noms des comptes et des dépôts GitHub qu’elle choisit.',
   'While you are signed in: a cookie that keeps you signed in. The server keeps your IP address and the name of your browser with it.':
     'Pendant votre session : un cookie qui maintient la connexion. Le serveur conserve avec elle votre adresse IP et le nom de votre navigateur.',
-  'The calendar, your language and the light or dark mode are only saved in your browser. They are not sent to the server.':
-    'Le calendrier, votre langue et le mode clair ou sombre sont enregistrés uniquement dans votre navigateur. Ils ne sont pas envoyés au serveur.',
+  'The calendar, your language, the light or dark mode, and how you sort and group tasks are only saved in your browser. They are not sent to the server.':
+    'Le calendrier, votre langue, le mode clair ou sombre, ainsi que le tri et le regroupement des tâches sont enregistrés uniquement dans votre navigateur. Ils ne sont pas envoyés au serveur.',
   'Who sees it': 'Qui y a accès',
   'The people in your workspaces see your name, your email address and your picture, and what you add to those workspaces.':
     'Les membres de vos espaces de travail voient votre nom, votre adresse e-mail et votre photo, ainsi que ce que vous ajoutez à ces espaces.',

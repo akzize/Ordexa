@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTransitionRouter } from '@/lib/useTransitionRouter';
@@ -50,6 +50,31 @@ const COLUMNS = Object.keys(STATUS_LABELS) as TaskStatus[];
 
 type GroupHeading = { heading: TaskStatus; count: number; open: boolean };
 
+interface ListSettings {
+  sort: { by: SortColumn; descending: boolean };
+  grouped: boolean;
+  /** The groups that are closed. */
+  collapsed: TaskStatus[];
+}
+
+const LIST_SETTINGS_KEY = 'ordexa-task-list';
+
+/** How the person left the list in this browser. Anything missing or unknown falls back to the default. */
+function readListSettings(): ListSettings {
+  let saved: Partial<ListSettings> | null = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(LIST_SETTINGS_KEY) ?? 'null');
+  } catch {
+    // Ignore storage access errors
+  }
+  const by = SORT_COLUMNS.find((column) => column.id === saved?.sort?.by)?.id;
+  return {
+    sort: by ? { by, descending: saved?.sort?.descending === true } : { by: 'due', descending: false },
+    grouped: saved?.grouped !== false,
+    collapsed: COLUMNS.filter((status) => Array.isArray(saved?.collapsed) && saved.collapsed.includes(status)),
+  };
+}
+
 /** Rows and cards glide to their new place, so that people can follow them. */
 const MOVE = { duration: 0.2, ease: [0.2, 0.8, 0.2, 1] } as const;
 
@@ -69,13 +94,22 @@ function MyTasksContent() {
     initialFilterParam === 'bugs' ? 'bugs' : 'all'
   );
   const [prevFilterParam, setPrevFilterParam] = useState<string | null>(initialFilterParam);
-  const [sort, setSort] = useState<{ by: SortColumn; descending: boolean }>({ by: 'due', descending: false });
-  const [grouped, setGrouped] = useState(true);
-  const [collapsed, setCollapsed] = useState<TaskStatus[]>([]);
+  const [savedSettings] = useState(readListSettings);
+  const [sort, setSort] = useState(savedSettings.sort);
+  const [grouped, setGrouped] = useState(savedSettings.grouped);
+  const [collapsed, setCollapsed] = useState(savedSettings.collapsed);
   const [searchQuery, setSearchQuery] = useState('');
   const [chosenTag, setChosenTag] = useState(ANY_TAG);
   const [draggedTaskKey, setDraggedTaskKey] = useState<string | null>(null);
   const [dropColumn, setDropColumn] = useState<TaskStatus | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIST_SETTINGS_KEY, JSON.stringify({ sort, grouped, collapsed } satisfies ListSettings));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [sort, grouped, collapsed]);
 
   if (initialFilterParam !== prevFilterParam) {
     setPrevFilterParam(initialFilterParam);

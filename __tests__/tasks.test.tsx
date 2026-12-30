@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/AppShell';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -790,6 +790,43 @@ describe('grouping the list by status', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Group by status' }));
     expect(shown()).toEqual(['Apple', 'Cherry', 'Banana']);
   });
+});
+
+describe('remembering how the list is shown', () => {
+  const answers = {
+    ...TWO_WORKSPACES,
+    [LIST]: taskPage([apiTask(1, 'WEB-1', { status: 'todo' }), apiTask(2, 'WEB-2', { status: 'done' })]),
+  };
+  const table = () => within(screen.getByRole('table'));
+  const grouping = () => screen.getByRole('button', { name: 'Group by status' });
+
+  it('keeps the sort, the closed groups and the grouping for the next visit', async () => {
+    await open(answers, <MyTasksView />);
+    fireEvent.click(table().getByRole('button', { name: 'Priority' }));
+    fireEvent.click(table().getByRole('button', { name: 'Priority' }));
+    fireEvent.click(table().getByRole('button', { name: /^Done/ }));
+
+    cleanup();
+    await open(answers, <MyTasksView />);
+    expect(table().getByRole('columnheader', { name: 'Priority' })).toHaveAttribute('aria-sort', 'descending');
+    expect(table().getByRole('button', { name: /^Done/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(table().getByRole('button', { name: /^Todo/ })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(grouping());
+
+    cleanup();
+    await open(answers, <MyTasksView />);
+    expect(grouping()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each(['not json', 'null', '{"sort":{"by":"gone"},"collapsed":"done"}'])(
+    'starts with the defaults when %s is saved',
+    async (saved) => {
+      window.localStorage.setItem('ordexa-task-list', saved);
+      await open(answers, <MyTasksView />);
+      expect(table().getByRole('columnheader', { name: 'Due' })).toHaveAttribute('aria-sort', 'ascending');
+      expect(table().getByRole('button', { name: /^Done/ })).toHaveAttribute('aria-expanded', 'true');
+    }
+  );
 });
 
 describe('the board', () => {
