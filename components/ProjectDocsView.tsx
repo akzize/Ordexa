@@ -71,11 +71,7 @@ function DocSaveStatus({ doc }: { doc: DocPage }) {
   }
   return (
     <span
-      className={`font-label text-label-sm whitespace-nowrap ${
-        status.state === 'saved'
-          ? 'text-on-mint-container dark:text-mint'
-          : 'text-light-on-surface-muted dark:text-dark-on-surface-muted'
-      }`}
+      className="whitespace-nowrap font-body text-body-sm text-muted-foreground"
     >
       {status.state === 'saved' ? t('Saved') : t('Saving…')}
     </span>
@@ -231,10 +227,10 @@ export function ProjectDocsView() {
         type="button"
         onClick={() => setActiveDocId(doc.id)}
         aria-current={isSelected ? 'page' : undefined}
-        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors ${
+        className={`flex h-8 items-center gap-2 rounded-lg px-2 text-left font-body text-[13px] transition-colors ${
           isSelected
-            ? 'bg-primary-container text-on-primary-container font-label text-label-md'
-            : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-body text-body-sm'
+            ? 'bg-accent text-foreground'
+            : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-muted hover:text-foreground'
         }`}
       >
         <Icon className="w-4 h-4 shrink-0" />
@@ -253,7 +249,7 @@ export function ProjectDocsView() {
         {/* Developer Journal Section */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
+            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               {t('Developer Journal')}
             </span>
             <button
@@ -266,13 +262,13 @@ export function ProjectDocsView() {
               <Plus className="w-4 h-4" />
             </button>
           </div>
-          <nav className="flex flex-col gap-1">{journalPages.map(pageButton)}</nav>
+          <nav className="flex flex-col gap-0.5">{journalPages.map(pageButton)}</nav>
         </div>
 
         {/* Project Docs Section */}
         <div className="flex flex-col gap-2 pt-3 border-t border-light-border dark:border-dark-border">
           <div className="flex items-center justify-between">
-            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
+            <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
               {t('Project Docs')}
             </span>
             <button
@@ -285,7 +281,7 @@ export function ProjectDocsView() {
               <Plus className="w-4 h-4" />
             </button>
           </div>
-          <nav className="flex flex-col gap-1">{docPages.map(pageButton)}</nav>
+          <nav className="flex flex-col gap-0.5">{docPages.map(pageButton)}</nav>
         </div>
       </aside>
 
@@ -325,46 +321,36 @@ export function ProjectDocsView() {
           </button>
         </div>
 
-        {/* Playful Pastel Cover Header (Editable Meta) */}
-        <div
-          className={`rounded-2xl border border-light-border dark:border-dark-border p-4 flex flex-wrap items-center justify-between gap-3 ${
-            journal ? 'bg-amber-container/50 dark:bg-dark-surface-container' : 'bg-primary-container/60 dark:bg-dark-surface-container'
-          }`}
-        >
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <span className="w-11 h-11 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-primary dark:text-dark-primary inline-flex items-center justify-center shadow-sm shrink-0">
-              {journal ? <BookOpen className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <Input
-                variant="inline"
-                type="text"
-                value={activeDoc.badgeText}
-                onChange={(e) => updateDoc(activeDoc.id, { badgeText: e.target.value })}
-                aria-label={t('Page category badge')}
-                maxLength={255}
-                className="w-full bg-transparent border-0 font-label text-label-sm text-on-primary-container dark:text-dark-primary"
-              />
-              <Input
-                variant="inline"
-                type="text"
-                value={activeDoc.linkedInfo}
-                onChange={(e) => updateDoc(activeDoc.id, { linkedInfo: e.target.value })}
-                aria-label={t('Linked project or task')}
-                maxLength={255}
-                className="w-full bg-transparent border-0 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted"
-              />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setInsertSignal((s) => s + 1)}
-            disabled={blocks === null}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors shrink-0 disabled:opacity-50"
-          >
-            <span>/ {t('Insert block')}</span>
-          </button>
+        {/* Category and linked project, both editable */}
+        <div className="flex items-center gap-2 text-muted-foreground">
+          {journal ? (
+            <BookOpen aria-hidden="true" className="size-4 shrink-0" />
+          ) : (
+            <FileText aria-hidden="true" className="size-4 shrink-0" />
+          )}
+          <Input
+            variant="inline"
+            type="text"
+            value={activeDoc.badgeText}
+            onChange={(e) => updateDoc(activeDoc.id, { badgeText: e.target.value })}
+            aria-label={t('Page category badge')}
+            maxLength={255}
+            className="min-w-8 max-w-[40%] rounded font-body text-[13px] [field-sizing:content]"
+          />
+          <span aria-hidden="true">/</span>
+          <Input
+            variant="inline"
+            type="text"
+            value={activeDoc.linkedInfo}
+            onChange={(e) => updateDoc(activeDoc.id, { linkedInfo: e.target.value })}
+            aria-label={t('Linked project or task')}
+            maxLength={255}
+            className="flex-1 rounded font-body text-[13px]"
+          />
+          <Button variant="ghost" size="sm" onClick={() => setInsertSignal((s) => s + 1)} disabled={blocks === null}>
+            <Plus aria-hidden="true" />
+            {t('Insert block')}
+          </Button>
         </div>
 
         {/* Document / Journal Title & Author Meta */}
@@ -389,7 +375,7 @@ export function ProjectDocsView() {
             <span aria-hidden="true">·</span>
             <span className="font-body text-body-sm">{timeLabel(activeDoc.updatedAt)}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-mono-sm tabular-nums">
+            <span className="font-body text-body-sm tabular-nums">
               {t.count(wordStats.words, '{count} word', '{count} words')} ·{' '}
               {t('{count} min read', { count: wordStats.readMin })}
             </span>
@@ -433,7 +419,7 @@ export function ProjectDocsView() {
 
       {/* Right Table of Contents (xl desktop) */}
       <aside aria-label={t('Document outline')} className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
-        <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
+        <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
           {t('On this page')}
         </span>
         <nav className="flex flex-col gap-1.5 border-l border-light-border dark:border-dark-border pl-3">

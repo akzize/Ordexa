@@ -274,6 +274,15 @@ body.density-compact .density-row {
   padding-bottom: 6px;
 }
 
+body.density-compact td.density-row {
+  height: 36px;
+}
+
+/* Chrome's arrow in a text box with suggestions. The suggestions still open while typing. */
+.no-list-arrow::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

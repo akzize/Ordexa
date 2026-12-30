@@ -8,10 +8,11 @@ import {
   Bug,
   Calendar,
   Check,
-  CheckCircle2,
+  CircleDot,
+  Flag,
   Folder,
-  Layers,
   Plus,
+  Shapes,
   Tag,
   User,
 } from 'lucide-react';
@@ -20,20 +21,24 @@ import { useWorkspaces } from '@/context/WorkspaceContext';
 import { Avatar } from '@/components/Avatar';
 import { BlockEditor } from '@/components/BlockEditor';
 import { TagInput } from '@/components/TagInput';
+import { priorityOptions, statusOptions } from '@/components/TaskSignals';
 import {
   CommentRow,
   DeleteTaskButton,
+  PropertyRow,
   SubtaskRow,
   TaskDetailsPlaceholder,
   TaskSaveStatus,
   useTextForm,
 } from '@/components/TaskParts';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { quietFieldStyles } from '@/components/ui/field-styles';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
-import { StyledSelect } from '@/components/ui/select';
+import { StyledSelect, type StyledSelectOption } from '@/components/ui/select';
 import { headings } from '@/lib/blocks';
 import { useT } from '@/lib/i18n';
-import { priorityOptions, statusOptions } from '@/lib/tasks';
 import { DocBlock, TaskKind, TaskPriority, TaskStatus } from '@/types/ordexa';
 
 const NOBODY = 'nobody';
@@ -106,9 +111,9 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
     );
   }
 
-  const assigneeOptions = [
+  const assigneeOptions: StyledSelectOption[] = [
     { value: NOBODY, label: t('Nobody') },
-    ...members.map((m) => ({ value: m.id, label: m.name })),
+    ...members.map((m) => ({ value: m.id, label: m.name, icon: <Avatar memberId={m.id} size="xs" /> })),
   ];
   if (task.assigneeId && !members.some((m) => m.id === task.assigneeId)) {
     assigneeOptions.push({ value: task.assigneeId, label: memberName(task.assigneeId) });
@@ -121,21 +126,16 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
         {/* Top Action Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Link
-              href="/tasks"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t('My tasks')}</span>
+            <Link href="/tasks" className={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3' })}>
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              {t('My tasks')}
             </Link>
-            <span className="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container font-mono text-mono-sm">
-              {task.key}
-            </span>
+            <span className="font-mono text-mono-sm text-muted-foreground">{task.key}</span>
             {task.kind === 'bug' && (
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-coral-container text-on-coral-container font-label text-label-sm">
-                <Bug className="w-3.5 h-3.5" />
-                <span>{t('Bug')}</span>
-              </span>
+              <Badge variant="coral">
+                <Bug aria-hidden="true" className="size-3.5" />
+                {t('Bug')}
+              </Badge>
             )}
             {/* The desktop header already shows this. */}
             <span className="lg:hidden">
@@ -146,26 +146,18 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           <div className="flex flex-wrap items-center gap-2">
             {/* Replaces the page, so that Back doesn't return to a deleted task. */}
             <DeleteTaskButton task={task} onDeleted={() => router.replace('/tasks')} />
-            <button
-              type="button"
-              disabled={!details}
-              onClick={() => setInsertSignal((s) => s + 1)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface hover:border-lavender transition-colors"
-            >
-              <span>/ {t('Insert block')}</span>
-            </button>
-            <button
-              type="button"
+            <Button variant="ghost" size="sm" disabled={!details} onClick={() => setInsertSignal((s) => s + 1)}>
+              <Plus aria-hidden="true" />
+              {t('Insert block')}
+            </Button>
+            <Button
+              size="sm"
+              variant={task.status === 'done' ? 'secondary' : 'default'}
               onClick={() => toggleTaskComplete(task.key)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-label text-label-md transition-colors ${
-                task.status === 'done'
-                  ? 'bg-mint-container text-on-mint-container'
-                  : 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90'
-              }`}
             >
-              <Check className="w-4 h-4" />
-              <span>{task.status === 'done' ? t('Completed') : t('Mark complete')}</span>
-            </button>
+              <Check aria-hidden="true" />
+              {task.status === 'done' ? t('Completed') : t('Mark complete')}
+            </Button>
           </div>
         </div>
 
@@ -182,111 +174,75 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           />
         </header>
 
-        {/* Notion-style Task Properties Grid */}
         <section
           aria-label={t('Task properties')}
-          className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+          className="grid grid-cols-1 gap-x-6 gap-y-0.5 border-b border-border pb-5 sm:grid-cols-2"
         >
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{t('Status')}</span>
-            </span>
+          <PropertyRow icon={CircleDot} label={t('Status')}>
             <StyledSelect
+              quiet
               ariaLabel={t('Status')}
-              size="sm"
               value={task.status}
               onValueChange={(v) => updateTask(task.key, { status: v as TaskStatus })}
-              className="min-w-[116px] bg-light-surface-container dark:bg-dark-surface-container"
+              className="w-full"
               options={statusOptions()}
             />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <Layers className="w-3.5 h-3.5" />
-              <span>{t('Priority')}</span>
-            </span>
+          </PropertyRow>
+          <PropertyRow icon={Flag} label={t('Priority')}>
             <StyledSelect
+              quiet
               ariaLabel={t('Priority')}
-              size="sm"
               value={task.priority}
               onValueChange={(v) => updateTask(task.key, { priority: v as TaskPriority })}
-              className="min-w-[104px] bg-light-surface-container dark:bg-dark-surface-container"
+              className="w-full"
               options={priorityOptions()}
             />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <User className="w-3.5 h-3.5" />
-              <span>{t('Assignee')}</span>
-            </span>
-            <div className="flex items-center gap-1.5 min-w-0">
-              {task.assigneeId && <Avatar memberId={task.assigneeId} size="xs" />}
-              <StyledSelect
-                ariaLabel={t('Assignee')}
-                size="sm"
-                value={task.assigneeId ?? NOBODY}
-                onValueChange={(v) => updateTask(task.key, { assigneeId: v === NOBODY ? null : v })}
-                className="min-w-0 bg-light-surface-container dark:bg-dark-surface-container"
-                options={assigneeOptions}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <Folder className="w-3.5 h-3.5" />
-              <span>{t('Project')}</span>
-            </span>
+          </PropertyRow>
+          <PropertyRow icon={User} label={t('Assignee')}>
             <StyledSelect
+              quiet
+              ariaLabel={t('Assignee')}
+              value={task.assigneeId ?? NOBODY}
+              onValueChange={(v) => updateTask(task.key, { assigneeId: v === NOBODY ? null : v })}
+              className="w-full"
+              options={assigneeOptions}
+            />
+          </PropertyRow>
+          <PropertyRow icon={Folder} label={t('Project')}>
+            <StyledSelect
+              quiet
               ariaLabel={t('Project')}
-              size="sm"
               value={task.projectId}
               onValueChange={(v) => updateTask(task.key, { projectId: v })}
-              className="max-w-[144px] bg-light-surface-container dark:bg-dark-surface-container"
+              className="w-full"
               options={projects.map((p) => ({ value: p.id, label: p.name }))}
             />
-          </div>
-
-          <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>{t('Due')}</span>
-            </span>
+          </PropertyRow>
+          <PropertyRow icon={Calendar} label={t('Due')}>
             <DatePicker
               aria-label={t('Due date')}
               value={task.dueDate}
               onValueChange={(dueDate) => updateTask(task.key, { dueDate })}
-              className="w-36 h-8"
+              className={quietFieldStyles}
             />
-          </label>
-
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg hover:bg-light-surface-container/60 dark:hover:bg-dark-surface-container/60">
-            <span className="flex items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <Bug className="w-3.5 h-3.5" />
-              <span>{t('Type')}</span>
-            </span>
+          </PropertyRow>
+          <PropertyRow icon={Shapes} label={t('Type')}>
             <StyledSelect
+              quiet
               ariaLabel={t('Type')}
-              size="sm"
               value={task.kind}
               onValueChange={(v) => updateTask(task.key, { kind: v as TaskKind })}
-              className="min-w-[92px] bg-light-surface-container dark:bg-dark-surface-container"
+              className="w-full"
               options={[
                 { value: 'task', label: t('Task') },
                 { value: 'bug', label: t('Bug') },
               ]}
             />
-          </div>
-
-          <div className="sm:col-span-2 flex items-start gap-4 px-2.5 py-1.5">
-            <span className="flex h-8 items-center gap-2 font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-              <Tag className="w-3.5 h-3.5" />
-              <span>{t('Tags')}</span>
-            </span>
-            <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
+          </PropertyRow>
+          <div className="sm:col-span-2">
+            <PropertyRow icon={Tag} label={t('Tags')}>
+              <TagInput tags={task.tags} onChange={(tags) => updateTask(task.key, { tags })} />
+            </PropertyRow>
           </div>
         </section>
 
@@ -382,7 +338,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
 
       {/* Right Table of Contents (xl desktop) */}
       <aside aria-label={t('Task page outline')} className="hidden xl:flex w-56 p-6 flex-col gap-3 shrink-0">
-        <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tracking-wide">
+        <span className="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
           {t('On this page')}
         </span>
         <nav className="flex flex-col gap-1.5 border-l border-light-border dark:border-dark-border pl-3">

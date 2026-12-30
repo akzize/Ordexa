@@ -116,24 +116,13 @@ export function allTags(tasks: TaskItem[]): string[] {
 
 const TAG_TONES = ['default', 'sky', 'mint', 'amber', 'coral'] as const;
 
-/** A colour for the tag's badge. The same name always gets the same one, so it doesn't have to be saved. */
+/** A colour for the tag's dot. The same name always gets the same one, so it doesn't have to be saved. */
 export function tagTone(tag: string): (typeof TAG_TONES)[number] {
   const sum = [...tag.toLowerCase()].reduce((total, letter) => (total * 31 + letter.codePointAt(0)!) % 9973, 0);
   return TAG_TONES[sum % TAG_TONES.length];
 }
 
-const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Medium', 'Low'];
-
-/** For a select. The component must also call `useT`, as with the labels below. */
-export function statusOptions() {
-  const t = getT();
-  return Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label: t(label) }));
-}
-
-export function priorityOptions() {
-  const t = getT();
-  return PRIORITIES.map((priority) => ({ value: priority, label: t(priority) }));
-}
+export const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Medium', 'Low'];
 
 /** The calendar day where the person is, in the format of `dueDate`. */
 export function toDateString(date: Date): string {
