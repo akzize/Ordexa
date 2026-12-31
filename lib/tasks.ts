@@ -124,6 +124,25 @@ export function tagTone(tag: string): (typeof TAG_TONES)[number] {
   return TAG_TONES[sum % TAG_TONES.length];
 }
 
+/** A name for a git branch, such as web-12-fix-the-login. The key in it links its pull request to the task. */
+export function branchName({ key, title }: Pick<TaskItem, 'key' | 'title'>): string {
+  const words = title
+    .toLowerCase()
+    .replaceAll('œ', 'oe')
+    .replaceAll('æ', 'ae')
+    // Splits é into e and an accent, which is then left out.
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  let name = key.toLowerCase();
+  for (const word of words) {
+    if (name.length + word.length >= 50) break;
+    name += `-${word}`;
+  }
+  return name;
+}
+
 export const PRIORITIES: TaskPriority[] = ['Urgent', 'High', 'Medium', 'Low'];
 
 /** The calendar day where the person is, in the format of `dueDate`. */

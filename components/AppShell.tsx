@@ -860,7 +860,7 @@ export function ToastBanner({ message }: { message: string | null }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
           transition={{ duration: 0.16 }}
-          className="fixed bottom-20 lg:bottom-6 right-6 z-50 px-4 py-2.5 rounded-lg bg-light-on-surface dark:bg-dark-surface text-light-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border shadow-lg flex items-center gap-2"
+          className="fixed bottom-20 lg:bottom-6 right-6 z-[90] px-4 py-2.5 rounded-lg bg-light-on-surface dark:bg-dark-surface text-light-surface dark:text-dark-on-surface border border-light-border dark:border-dark-border shadow-lg flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 text-mint shrink-0" />
           <span className="font-label text-label-md">{message}</span>

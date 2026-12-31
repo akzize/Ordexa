@@ -540,6 +540,9 @@ export const fr = {
   'Deleted {key}': 'Tâche {key} supprimée',
   "“{title}” will be deleted for everyone, with its page, subtasks and comments. You can't undo this.":
     '« {title} » sera supprimée pour tout le monde, avec sa page, ses sous-tâches et ses commentaires. Cette action est définitive.',
+  'Copy branch name': 'Copier le nom de branche',
+  'Copied {text}': 'Copié : {text}',
+  "Couldn't copy {text}": 'Impossible de copier {text}',
   'Pull requests': 'Pull requests',
   'Draft': 'Brouillon',
   'Ready for review': 'Prête à relire',
