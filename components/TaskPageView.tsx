@@ -24,6 +24,7 @@ import { TagInput } from '@/components/TagInput';
 import { priorityOptions, statusOptions } from '@/components/TaskSignals';
 import {
   CommentRow,
+  CopyBranchButton,
   DeleteTaskButton,
   PropertyRow,
   PullRequestsRow,
@@ -147,6 +148,7 @@ function TaskPage({ taskKey }: TaskPageViewProps) {
           <div className="flex flex-wrap items-center gap-2">
             {/* Replaces the page, so that Back doesn't return to a deleted task. */}
             <DeleteTaskButton task={task} onDeleted={() => router.replace('/tasks')} />
+            <CopyBranchButton task={task} />
             <Button variant="ghost" size="sm" disabled={!details} onClick={() => setInsertSignal((s) => s + 1)}>
               <Plus aria-hidden="true" />
               {t('Insert block')}

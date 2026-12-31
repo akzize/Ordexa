@@ -4,6 +4,7 @@ import React from 'react';
 import { CircleDot, Flag, Maximize2, Tag, X } from 'lucide-react';
 import {
   CommentRow,
+  CopyBranchButton,
   DeleteTaskButton,
   PropertyRow,
   PullRequestsRow,
@@ -85,6 +86,7 @@ function DrawerContent({ taskKey }: { taskKey: string }) {
             <TaskSaveStatus taskKey={task.key} />
           </div>
           <div className="flex items-center gap-1.5">
+            <CopyBranchButton task={task} compact />
             <Button variant="ghost" size="sm" onClick={openPage}>
               <Maximize2 aria-hidden="true" />
               {t('Open as page')}

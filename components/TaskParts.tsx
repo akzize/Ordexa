@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import {
+  GitBranch,
   GitMerge,
   GitPullRequest,
   GitPullRequestClosed,
@@ -22,7 +23,7 @@ import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
 import { errorMessage } from '@/lib/api';
 import { useT, type Message } from '@/lib/i18n';
-import { timeLabel } from '@/lib/tasks';
+import { branchName, timeLabel } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 import type { PullRequest, Subtask, TaskComment, TaskItem } from '@/types/ordexa';
 
@@ -144,6 +145,30 @@ export function SubtaskRow({ subtask, onToggle }: { subtask: Subtask; onToggle: 
         {subtask.title}
       </span>
     </label>
+  );
+}
+
+/** `compact` shows only the icon, also on large screens. */
+export function CopyBranchButton({ task, compact = false }: { task: TaskItem; compact?: boolean }) {
+  const t = useT();
+  const { showToast } = useOrdexa();
+
+  const copy = async () => {
+    const branch = branchName(task);
+    try {
+      // Browsers only offer the clipboard on https and localhost.
+      await navigator.clipboard.writeText(branch);
+      showToast(t('Copied {text}', { text: branch }));
+    } catch {
+      showToast(t("Couldn't copy {text}", { text: branch }));
+    }
+  };
+
+  return (
+    <Button variant="ghost" size="sm" title={t('Copy branch name')} onClick={copy}>
+      <GitBranch aria-hidden="true" />
+      <span className={compact ? 'sr-only' : 'max-sm:sr-only'}>{t('Copy branch name')}</span>
+    </Button>
   );
 }
 

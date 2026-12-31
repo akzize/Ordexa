@@ -48,6 +48,7 @@ Done when nobody has to copy information between GitHub and Ordexa.
 - [x] **8. Show PRs on tasks.** A task key in a branch name, commit or PR title links it to the task, with its current state.
   - Shown in the task drawer and on the task page, not yet in the list or on the board. Needs the Pull request event in the GitHub App (step 7 of `DEPLOYMENT.md`).
 - [ ] **9. Create branches.** A button on the task creates a branch named after its key, so its PR links automatically.
+  - For now, a button copies the branch name. Creating the branch needs write access to the code, which every connected account must approve.
 - [ ] **10. Sync issues.** Issues become tasks. Title and text are read-only in Ordexa. Closing or reopening works from both sides. Priority, due date and notes stay in Ordexa.
 
 ## Phase 3: Daily use (about 3 weeks)

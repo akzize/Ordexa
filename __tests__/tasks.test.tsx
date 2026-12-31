@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useOrdexa } from '@/context/OrdexaContext';
 import { useTasks } from '@/context/TaskContext';
 import { useWorkspaces } from '@/context/WorkspaceContext';
-import { compareDueDates, dueLabel, toDateString } from '@/lib/tasks';
+import { branchName, compareDueDates, dueLabel, toDateString } from '@/lib/tasks';
 import type { TaskItem } from '@/types/ordexa';
 import { apiProject, apiTask, AppProviders, mockApi, ok, SAM, taskPage, TWO_WORKSPACES, type Answer } from './helpers';
 
@@ -750,6 +750,40 @@ describe('pull requests of a task', () => {
     await open(ONE_TASK, <TaskPageView taskKey="WEB-1" />);
     await screen.findByText('No subtasks yet.');
     expect(screen.queryByText('Pull requests')).not.toBeInTheDocument();
+  });
+});
+
+describe('the branch name of a task', () => {
+  it.each([
+    ['Fix the login', 'web-12-fix-the-login'],
+    ['  Intégrer l’œuvre d’été (v2) !  ', 'web-12-integrer-l-oeuvre-d-ete-v2'],
+    ['../..~^: @{x}\\.lock', 'web-12-x-lock'],
+    ['إصلاح', 'web-12'],
+    ['A very long title that goes on and on until nobody reads it', 'web-12-a-very-long-title-that-goes-on-and-on-until'],
+  ])('of "%s" is %s', (title, name) => {
+    expect(branchName({ key: 'WEB-12', title })).toBe(name);
+  });
+
+  describe('button', () => {
+    const writeText = vi.fn();
+    beforeEach(() => {
+      writeText.mockReset();
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    });
+    afterEach(() => void Reflect.deleteProperty(navigator, 'clipboard'));
+
+    it('copies it, or shows it when the browser refuses', async () => {
+      writeText.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
+      const { now } = await open(ONE_TASK, <TaskPageView taskKey="WEB-1" />);
+      const button = await screen.findByRole('button', { name: 'Copy branch name' });
+
+      fireEvent.click(button);
+      await waitFor(() => expect(now().app.toastMessage).toBe('Copied web-1-task-1'));
+      expect(writeText).toHaveBeenCalledWith('web-1-task-1');
+
+      fireEvent.click(button);
+      await waitFor(() => expect(now().app.toastMessage).toBe("Couldn't copy web-1-task-1"));
+    });
   });
 });
 
